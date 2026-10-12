@@ -1,0 +1,1 @@
+export const themeConfig = { light: { background:'#f4f7fb', foreground:'#172a42' }, dark: { background:'#0a1624', foreground:'#f1f6fd' }, report: { navy:'#10263e', blue:'#226cc4', muted:'#52657d' }} as const;

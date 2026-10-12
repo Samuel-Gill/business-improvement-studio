@@ -1,0 +1,66 @@
+import {useEffect,useState} from 'react';
+import {NavLink,Outlet,useNavigate} from 'react-router-dom';
+import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck} from 'lucide-react';
+import {appConfig} from '../../config/appConfig';
+import {useStudioStore} from '../../store/useStudioStore';
+const currentLinks=[
+  {name:'Overview',to:'/',icon:Home},
+  {name:'New assessment',to:'/assess',icon:ClipboardCheck},
+  {name:'Admin workspace',to:'/admin',icon:LayoutDashboard},
+  {name:'Findings',to:'/findings',icon:ChartNoAxesCombined},
+  {name:'Process map',to:'/process-map',icon:GitBranch},
+  {name:'Improvement blueprint',to:'/blueprint',icon:Route},
+  {name:'Question bank',to:'/admin/questions',icon:FileQuestion},
+  {name:'Configuration',to:'/admin/settings',icon:Settings},
+];
+export function AppLayout(){
+  const theme=useStudioStore(s=>s.theme),setTheme=useStudioStore(s=>s.setTheme);
+  const storageError=useStudioStore(s=>s.storageError), records=useStudioStore(s=>s.records);
+  const navigate=useNavigate();const [menu,setMenu]=useState(false);
+  useEffect(()=>{
+    document.documentElement.classList.toggle('dark',theme==='dark');document.title=appConfig.branding.appName;
+    const favicon=document.querySelector<HTMLLinkElement>('link[rel="icon"]');if(favicon)favicon.href=appConfig.branding.appFavicon;
+    const meta=document.querySelector<HTMLMetaElement>('meta[name="description"]');if(meta)meta.content=appConfig.branding.appDescription;
+    let thumbnail=document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
+    if(!thumbnail){thumbnail=document.createElement('meta');thumbnail.setAttribute('property','og:image');document.head.appendChild(thumbnail);}
+    thumbnail.content=appConfig.branding.appThumbnail;
+  },[theme]);
+  const last=records.find(r=>r.stage==='submitted');
+  const navTo=(to:string)=>['/findings','/process-map','/blueprint'].includes(to)&&last?`${to}/${last.id}`:to;
+  return <div className="min-h-screen flex">
+    {menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}
+    <aside className={`fixed z-50 lg:sticky top-0 left-0 h-screen w-[264px] bg-navy-950 text-white flex flex-col transition-transform lg:translate-x-0 ${menu?'translate-x-0':'-translate-x-full'}`}>
+      <div className="px-6 pt-7 pb-7 border-b border-white/10 flex items-center gap-3">
+        <img src={appConfig.branding.appLogo} alt="Studio logo" className="w-11 h-11 rounded-xl"/>
+        <div><div className="font-extrabold text-lg leading-5">{appConfig.branding.appShortName}<span className="text-[#7ad8d9]"> Studio</span></div>
+          <div className="text-xs text-slate-300 mt-1 leading-snug">{appConfig.branding.appName}</div></div>
+        <button onClick={()=>setMenu(false)} className="ml-auto lg:hidden" aria-label="Close menu"><X/></button>
+      </div>
+      <div className="overflow-y-auto p-4 flex-1"><div className="px-3 pt-3 pb-3 text-[11px] uppercase tracking-widest font-semibold text-slate-400">Workspace</div>
+        <nav className="space-y-1" aria-label="Main navigation">{currentLinks.map(({name,to,icon:Icon})=><NavLink key={name} to={navTo(to)} onClick={()=>setMenu(false)}
+          className={({isActive})=>`flex items-center gap-3.5 px-4 py-3 text-sm font-semibold rounded-xl transition-colors ${isActive?'bg-[#225174] text-white':'text-slate-300 hover:bg-white/10 hover:text-white'}`}>
+          <Icon size={19}/>{name}</NavLink>)}</nav>
+        <div className="p-4 mt-7 rounded-2xl bg-[#1a3650] border border-[#2e4a64]">
+          <ShieldCheck className="text-[#85e0db] mb-3" size={25}/>
+          <div className="font-semibold text-sm">Built for clarity</div><p className="text-xs text-slate-300 mt-2 leading-5">Five areas. One practical view of improvement priorities.</p>
+          <button onClick={()=>{setMenu(false);navigate('/assess');}} className="text-[#8ce4e5] text-sm font-bold inline-flex items-center gap-1 mt-3">Start assessment<ChevronsRight size={17}/></button>
+        </div>
+      </div>
+      <div className="p-5 border-t border-white/10 text-xs text-slate-400">{appConfig.consultant.companyName}<div className="mt-1">Confidential · Self-reported</div></div>
+    </aside>
+    <div className="min-w-0 flex-1 flex flex-col">
+      <header className="h-[75px] shrink-0 flex items-center justify-between px-4 sm:px-8 bg-white/90 dark:bg-[#102237] backdrop-blur border-b border-slate-200 dark:border-slate-700/70 sticky top-0 z-30">
+        <div className="flex items-center gap-3 min-w-0"><button className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Open navigation" onClick={()=>setMenu(true)}><Menu size={24}/></button>
+          <div className="min-w-0"><div className="text-sm sm:text-base font-bold text-navy-900 dark:text-white truncate">{appConfig.branding.appName}</div>
+            <div className="hidden sm:block text-xs muted">Practical assessment & business improvement</div></div></div>
+        <div className="flex items-center gap-3"><span className="hidden md:inline-flex tiny-badge">Consulting workspace</span>
+          {appConfig.appearance.allowThemeToggle&&<button type="button" aria-label={theme==='light'?'Switch to dark mode':'Switch to light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button>}</div>
+      </header>
+      {storageError&&<div role="alert" className="bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100 p-3 text-sm font-medium px-8">{storageError}</div>}
+      <main className="w-full max-w-[1490px] mx-auto p-4 sm:p-7 lg:p-9 flex-1"><Outlet/></main>
+      <footer className="py-4 px-6 sm:px-9 text-xs muted border-t border-slate-200 dark:border-slate-800 flex flex-wrap justify-between gap-2">
+        <span>© {new Date().getFullYear()} {appConfig.consultant.companyName}</span><span>Guidance, not a certified audit or legal advice.</span></footer>
+    </div>
+  </div>;
+}

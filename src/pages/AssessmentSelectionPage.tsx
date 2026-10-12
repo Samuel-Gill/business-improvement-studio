@@ -1,0 +1,27 @@
+import {useNavigate} from 'react-router-dom';
+import {ArrowRight,Clock3,Zap,ClipboardList,CheckCircle2,BarChart3,FileText} from 'lucide-react';
+import {appConfig} from '../config/appConfig';
+import {PageHeading} from '../components/ui/Elements';
+const choices=[
+  {type:'quick',label:'Quick business assessment',time:'5–8 minutes',questions:'25 focused questions',icon:Zap,
+    desc:'A practical health check that quickly highlights the most important risks and opportunities.',
+    items:['Five essential business dimensions','High-level maturity and risk indicators','Concise feedback and next steps','Findings clearly marked preliminary'],featured:true},
+  {type:'detailed',label:'Detailed business assessment',time:'20–35 minutes',questions:'75 in-depth questions',icon:ClipboardList,
+    desc:'A fuller view with deeper diagnosis, supporting context and a prioritized implementation roadmap.',
+    items:['More detailed practices and control checks','Subcategory breakdowns and evidence prompts','Root-cause hypotheses and prioritization','90-day improvement blueprint'],featured:false}
+] as const;
+export function AssessmentSelectionPage(){const navigate=useNavigate();return <div>
+  <PageHeading eyebrow="STEP 01 / GET STARTED" title="Choose your assessment" description="Select the depth that fits your goals and time. Both options cover five essential areas and use the same underlying scoring framework."/>
+  <div className="grid md:grid-cols-2 gap-6 max-w-[1080px]">{choices.filter(c=>c.type==='quick'?appConfig.assessment.enableQuickAssessment:appConfig.assessment.enableDetailedAssessment).map(c=>{
+    const Icon=c.icon;return <div key={c.type} className={`panel p-6 sm:p-8 flex flex-col relative ${c.featured?'border-brand-500 dark:border-[#51aae7]':''}`}>
+      {c.featured&&<span className="absolute right-5 top-5 rounded-full px-3 py-1 text-xs bg-brand-50 dark:bg-[#204b6b] text-brand-700 dark:text-sky-200 font-bold">Best for a first look</span>}
+      <div className="p-4 rounded-2xl bg-[#e8f3fd] dark:bg-[#1b405c] w-fit"><Icon size={30} className="text-brand-600 dark:text-[#7ed2ed]"/></div>
+      <h2 className="mt-5 font-extrabold text-2xl text-navy-900 dark:text-white leading-tight">{c.label}</h2>
+      <p className="muted text-sm mt-3 leading-relaxed">{c.desc}</p>
+      <div className="flex flex-wrap gap-2 mt-5"><span className="tiny-badge"><Clock3 size={13}/>{c.time}</span><span className="tiny-badge"><BarChart3 size={13}/>{c.questions}</span></div>
+      <div className="mt-7 border-t border-slate-200 dark:border-slate-700 pt-5 space-y-3 flex-1">{c.items.map(t=><div key={t} className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200"><CheckCircle2 size={18} className="text-teal-600 dark:text-teal-300 shrink-0"/>{t}</div>)}</div>
+      <button type="button" onClick={()=>navigate(`/assess/company?type=${c.type}`)} className={`mt-8 ${c.featured?'btn-primary':'btn-secondary'} w-full`}>Choose {c.type==='quick'?'quick':'detailed'}<ArrowRight size={18}/></button>
+    </div>})}</div>
+  <p className="muted text-sm mt-6 flex gap-2 items-start"><FileText size={17} className="shrink-0 mt-0.5"/>You can upgrade a completed Quick Assessment to Detailed later without repeating compatible questions.</p>
+  </div>;
+}

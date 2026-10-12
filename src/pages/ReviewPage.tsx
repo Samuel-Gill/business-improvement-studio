@@ -1,0 +1,60 @@
+import {useMemo,useState} from 'react';
+import {useNavigate,useParams} from 'react-router-dom';
+import {CheckCircle2,ArrowLeft,Send,AlertTriangle} from 'lucide-react';
+import {appConfig} from '../config/appConfig';
+import {DOMAIN_KEYS,DOMAIN_LABELS} from '../types/assessment';
+import {useStudioStore} from '../store/useStudioStore';
+import {getMissingRequired,getQuestions,isAnswered} from '../services/assessmentService';
+import {emailAssessmentToAdmin} from '../services/emailService';
+import {PageHeading,InfoBanner} from '../components/ui/Elements';
+import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
+const pretty=(v:unknown)=>v===undefined||v===null||v===''?'Not answered':v==='unknown'?"Don't Know / Needs Review":v==='not_applicable'?'Not Applicable':Array.isArray(v)?v.join(', '):String(v);
+export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
+  const record=records.find(r=>r.id===id);
+  const [token,setToken]=useState(''),[sending,setSending]=useState(false),[message,setMessage]=useState('');
+  const questions=useMemo(()=>record?getQuestions(record):[],[record]);
+  if(!record)return <div className="panel p-8">Assessment not found. It may have been deleted from this browser.</div>;
+  if(record.stage==='submitted')return <div className="panel p-8"><p className="mb-4">This assessment has already been submitted.</p><button className="btn-primary" onClick={()=>navigate(`/results/${record.id}`)}>View results</button></div>;
+  const missing=getMissingRequired(record),answered=questions.filter(q=>isAnswered(record.answers,q.id)).length;
+  const submit=async()=>{
+    if(sending)return;
+    if(missing.length){setMessage(`Please answer ${missing.length} required question(s) before submitting.`);return;}
+    setSending(true);setMessage('');
+    const submitted={...record,stage:'submitted' as const,submittedAt:new Date().toISOString(),emailStatus:'not_sent' as const};
+    await upsert(submitted);
+    if(!appConfig.reports.autoEmailAdmin){navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. Automated email is disabled by configuration.'}});return;}
+    if(!token){await upsert({...submitted,emailStatus:'failed',emailError:'Email verification is unavailable or incomplete. Retry from results after configuring email.'});
+      navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. The report was not emailed; use Retry on the results page.'}});return;}
+    await upsert({...submitted,emailStatus:'sending'});
+    try{const deliveryId=await emailAssessmentToAdmin(submitted,token);
+      await upsert({...submitted,emailStatus:'sent',deliveryId,emailError:undefined});
+      navigate(`/results/${record.id}`,{state:{submissionMessage:'Email provider accepted the administrator report with a PDF attachment.'}});
+    }catch(err){const reason=err instanceof Error?err.message:'Unable to send report';
+      await upsert({...submitted,emailStatus:'failed',emailError:reason});
+      navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. Email was not accepted; you can retry from your results.'}});
+    }finally{setSending(false);}
+  };
+  return <div className="max-w-[1040px]"><PageHeading eyebrow="STEP 04 / FINAL REVIEW" title="Review your assessment" description="Check your answers and add any final context. You can return to any question without losing your work."/>
+    <div className="panel p-6 mb-6 flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-bold text-lg text-navy-900 dark:text-white">{record.company.organizationName}</h2><p className="muted text-sm mt-1">{record.type==='quick'?'Quick':'Detailed'} Assessment · Question bank {record.questionBankVersion}</p></div>
+      <div className="text-right"><div className="text-2xl font-extrabold text-brand-700 dark:text-sky-300">{questions.length?Math.round(answered/questions.length*100):0}%</div><p className="muted text-xs">{answered} / {questions.length} responded</p></div></div>
+    {missing.length>0&&<div className="mb-5"><InfoBanner tone="warning">{missing.length} required question(s) still need an answer. Follow the highlighted links below. You can select “Don't Know / Needs Review” if the information is genuinely unavailable.</InfoBanner></div>}
+    {DOMAIN_KEYS.map(domain=>{
+      const dQuestions=questions.filter(q=>q.domain===domain);if(!dQuestions.length)return null;
+      return <div key={domain} className="panel mb-4 overflow-hidden"><div className="flex justify-between items-center px-5 py-4 bg-slate-50 dark:bg-[#1b3449] border-b border-slate-200 dark:border-slate-700"><h2 className="font-bold text-navy-900 dark:text-white">{DOMAIN_LABELS[domain]}</h2><span className="text-xs muted">{dQuestions.filter(q=>isAnswered(record.answers,q.id)).length}/{dQuestions.length}</span></div>
+        <div className="divide-y divide-slate-100 dark:divide-slate-700">{dQuestions.map(q=>{
+          const i=questions.findIndex(item=>item.id===q.id),isMissing=missing.some(x=>x.id===q.id),ans=record.answers[q.id];
+          return <div key={q.id} className="px-5 py-4 flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-sm font-medium text-navy-900 dark:text-white leading-relaxed">{q.question}</p>
+            <p className={`text-xs mt-1.5 ${isMissing?'text-rose-700 dark:text-rose-300':'muted'}`}>{pretty(ans?.value)}{isMissing?' · Required':''}</p>{ans?.comment&&<p className="muted text-xs italic mt-1">“{ans.comment}”</p>}</div>
+            <button className="text-brand-700 dark:text-sky-300 text-xs font-bold shrink-0 py-1 hover:underline" onClick={()=>navigate(`/assess/questions/${record.id}?n=${i}`)}>Edit</button></div>;
+        })}</div></div>;
+    })}
+    <div className="panel p-6 sm:p-8 mt-7 space-y-5"><div className="flex items-start gap-3"><CheckCircle2 size={24} className="text-teal-600 dark:text-teal-300 shrink-0"/><div><h2 className="font-bold text-lg text-navy-900 dark:text-white">Ready to submit?</h2>
+      <p className="muted mt-2 text-sm leading-relaxed">Your answers will be scored and a professional report will be generated. If email delivery is configured, an administrator PDF is sent to <strong>{appConfig.consultant.companyName}</strong>. Email service acceptance does not guarantee arrival in the recipient's inbox.</p></div></div>
+      {appConfig.reports.autoEmailAdmin&&<TurnstileWidget onToken={setToken}/>}
+      <InfoBanner>The assessment and email delivery are separate steps. If sending fails, your completed assessment remains in local IndexedDB for retry and permitted downloads.</InfoBanner>
+      {message&&<div role="alert" className="text-rose-600 flex items-start gap-2 text-sm"><AlertTriangle size={18}/>{message}</div>}
+      <div className="flex flex-wrap justify-between gap-3"><button type="button" className="btn-secondary" disabled={sending} onClick={()=>navigate(`/assess/questions/${record.id}`)}><ArrowLeft size={17}/>Back to questions</button>
+        <button type="button" className="btn-primary" disabled={sending||missing.length>0} onClick={()=>void submit()}>{sending?'Generating and sending report…':'Complete assessment'}{!sending&&<Send size={17}/>}</button></div>
+    </div>
+  </div>;
+}

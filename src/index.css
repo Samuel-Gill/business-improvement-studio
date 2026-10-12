@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root{--chart-label:#52657a;--chart-tooltip-bg:#ffffff;--chart-tooltip-fg:#14283f;--chart-tooltip-border:#d9e3ed;font-family:Inter,system-ui,Arial,sans-serif;color-scheme:light;font-synthesis:none;-webkit-font-smoothing:antialiased}
+:root.dark{color-scheme:dark;--chart-label:#d9e5f2;--chart-tooltip-bg:#13273a;--chart-tooltip-fg:#edf5ff;--chart-tooltip-border:#40576c}
+body{margin:0;background:#f3f6fb;color:#1b2c42;min-width:320px}
+.dark body{background:#0a1624;color:#e8f1fb}
+*{box-sizing:border-box}
+button,input,textarea,select{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #59bbeb;outline-offset:3px}
+@layer components{
+ .panel{@apply bg-white dark:bg-[#13273a] border border-slate-200 dark:border-slate-700/70 rounded-2xl shadow-panel}
+ .soft-panel{@apply bg-[#f5f9fd] dark:bg-[#183048] border border-slate-200/80 dark:border-slate-700/60 rounded-xl}
+ .btn{@apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 text-[15px] min-h-[46px]}
+ .btn-primary{@apply btn bg-brand-600 hover:bg-brand-700 text-white}
+ .btn-secondary{@apply btn border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700}
+ .btn-ghost{@apply btn hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-100}
+ .input{@apply w-full min-h-[46px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#102237] text-slate-900 dark:text-slate-100 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 placeholder:text-slate-500 dark:placeholder:text-slate-400}
+ .field-label{@apply block text-[14px] font-semibold mb-2 text-slate-700 dark:text-slate-200}
+ .eyebrow{@apply text-xs font-bold tracking-[.14em] uppercase text-brand-700 dark:text-[#7ac7ff]}
+ .section-title{@apply text-2xl sm:text-[27px] font-extrabold tracking-tight text-navy-900 dark:text-white}
+ .muted{@apply text-slate-600 dark:text-slate-300}
+ .tiny-badge{@apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-100}
+}
+.recharts-cartesian-axis-tick-value{font-size:12px;fill:currentColor}
+.recharts-polar-angle-axis-tick-value{font-size:13px!important;fill:currentColor}
+@media(max-width:380px){.compact-title{font-size:23px}.recharts-polar-angle-axis-tick-value{font-size:10px!important}}
+@media print{.no-print{display:none!important}body{background:white}}

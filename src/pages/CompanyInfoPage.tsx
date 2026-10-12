@@ -1,0 +1,46 @@
+import {useNavigate,useSearchParams} from 'react-router-dom';
+import {useForm} from 'react-hook-form';
+import {zodResolver} from '@hookform/resolvers/zod';
+import {z} from 'zod';
+import {ArrowRight,LockKeyhole} from 'lucide-react';
+import {PageHeading,InfoBanner} from '../components/ui/Elements';
+import {companySchema,createAssessment} from '../services/assessmentService';
+import {useStudioStore} from '../store/useStudioStore';
+import {appConfig} from '../config/appConfig';
+import type {AssessmentType} from '../types/assessment';
+type FormInput=z.input<typeof companySchema>;
+const industries=['Professional services','Retail & ecommerce','Manufacturing','Wholesale & distribution','Construction','Hospitality','Healthcare','Education','Technology','Financial services','Nonprofit','Other'];
+export function CompanyInfoPage(){const navigate=useNavigate();const [params]=useSearchParams();const type:AssessmentType=params.get('type')==='detailed'?'detailed':'quick';
+  const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides);
+  const {register,handleSubmit,formState:{errors,isSubmitting}}=useForm<FormInput>({resolver:zodResolver(companySchema),defaultValues:{assessmentType:type,consent:false}});
+  const onSubmit=async (raw:FormInput)=>{const company=companySchema.parse(raw);const record=createAssessment(company,type,overrides);await upsert(record);navigate(`/assess/questions/${record.id}`);};
+  const field=(name:'organizationName'|'countryState'|'website'|'contactPerson'|'contactEmail'|'contactPhone',label:string,placeholder='',required=false,kind='text')=><div key={name}>
+    <label className="field-label" htmlFor={`field-${name}`}>{label} {required&&<span className="text-rose-600">*</span>}</label>
+    <input id={`field-${name}`} type={kind} placeholder={placeholder} className="input" {...register(name)}/>
+    {(errors as Record<string,{message?:string}>)[name]?.message&&<p role="alert" className="text-rose-600 text-xs mt-1.5">{(errors as Record<string,{message?:string}>)[name].message}</p>}
+  </div>;
+  return <div className="max-w-[1030px]"><PageHeading eyebrow="STEP 02 / YOUR ORGANIZATION" title="Tell us a little about your business" description="This helps personalize the assessment. Required fields are marked with an asterisk; do not include sensitive employee or account details."/>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+      <div className="panel p-6 sm:p-8"><h2 className="font-bold text-lg mb-6 text-navy-900 dark:text-white">Organization details</h2>
+        <div className="grid md:grid-cols-2 gap-5">{field('organizationName','Organization name','E.g. Riverbend Supply Co.',true)}
+          <div><label className="field-label" htmlFor="industry">Industry <span className="text-rose-600">*</span></label><select className="input" id="industry" {...register('industry')} defaultValue=""><option value="" disabled>Select your industry</option>{industries.map(x=><option key={x}>{x}</option>)}</select>{errors.industry&&<p className="text-rose-600 text-xs mt-1.5">{errors.industry.message}</p>}</div>
+          <div><label className="field-label" htmlFor="size">Organization size <span className="text-rose-600">*</span></label><select id="size" className="input" {...register('organizationSize')} defaultValue=""><option value="" disabled>Select company size</option>{['1–10 employees','11–50 employees','51–200 employees','201–500 employees','500+ employees'].map(x=><option key={x}>{x}</option>)}</select>{errors.organizationSize&&<p className="text-rose-600 text-xs mt-1.5">{errors.organizationSize.message}</p>}</div>
+          {field('countryState','Country / state','E.g. Dubai, UAE')}{field('website','Website','https://example.com')}
+          <div><label className="field-label" htmlFor="revenue">Annual revenue range (optional)</label><select className="input" id="revenue" {...register('revenueRange')}><option value="">Prefer not to say</option>{['Under 250K','250K–1M','1M–5M','5M–25M','Above 25M'].map(x=><option key={x}>{x}</option>)}</select></div>
+          <div><label className="field-label" htmlFor="years">Years in business (optional)</label><input type="number" min="0" max="300" id="years" className="input" {...register('yearsInBusiness',{setValueAs:v=>v===''?undefined:Number(v)})}/></div>
+          <div><label className="field-label" htmlFor="employees">Number of employees (optional)</label><input type="number" min="0" id="employees" className="input" {...register('employees',{setValueAs:v=>v===''?undefined:Number(v)})}/></div>
+        </div></div>
+      <div className="panel p-6 sm:p-8"><h2 className="font-bold text-lg mb-6 text-navy-900 dark:text-white">Your contact information</h2>
+        <div className="grid md:grid-cols-2 gap-5">{field('contactPerson','Contact person','Full name',true)}{field('contactEmail','Contact email','you@company.com',true,'email')}{field('contactPhone','Contact phone','Optional')}
+          <div><label className="field-label" htmlFor="reason">Reason for assessment (optional)</label><input className="input" id="reason" {...register('assessmentReason')} placeholder="E.g. Growth planning"/></div></div>
+        <div className="mt-5"><label className="field-label" htmlFor="challenges">Main business challenges (optional)</label><textarea className="input min-h-28" rows={3} id="challenges" {...register('mainChallenges')} placeholder="Tell us what you would most like to improve..."/></div>
+      </div>
+      <div className="panel p-6"><div className="flex gap-3"><LockKeyhole className="shrink-0 text-brand-600 dark:text-sky-300" size={21}/><div>
+        <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{appConfig.privacy.retentionNotice}</p>
+        <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>I understand and consent to my assessment data and report being processed and emailed to {appConfig.consultant.companyName}. <span className="text-rose-600">*</span></span></label>
+        {errors.consent&&<p role="alert" className="text-rose-600 text-sm mt-2">Please give consent before continuing.</p>}</div></div></div>
+      <InfoBanner>Selected path: <strong>{type==='quick'?'Quick Assessment (approximately 25 questions)':'Detailed Assessment (approximately 75 questions)'}</strong>. Answers are saved automatically on this device.</InfoBanner>
+      <div className="flex flex-wrap justify-end gap-3"><button type="button" onClick={()=>navigate('/assess')} className="btn-secondary">Back</button><button type="submit" className="btn-primary" disabled={isSubmitting}>Continue to assessment<ArrowRight size={18}/></button></div>
+    </form>
+  </div>;
+}
