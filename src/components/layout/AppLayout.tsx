@@ -16,7 +16,9 @@ export function AppLayout(){
   const theme=useStudioStore(s=>s.theme),setTheme=useStudioStore(s=>s.setTheme);
   const storageError=useStudioStore(s=>s.storageError), records=useStudioStore(s=>s.records);
   const navigate=useNavigate();const {pathname}=useLocation();const [menu,setMenu]=useState(false);
-  useLayoutEffect(()=>{window.scrollTo(0,0);},[pathname]);
+  // Keep the assessment journey focused; restore workspace navigation on results.
+  const inAssessmentFlow=pathname.startsWith('/assess/');
+  useLayoutEffect(()=>{window.scrollTo(0,0);setMenu(false);},[pathname]);
   useEffect(()=>{
     document.documentElement.classList.toggle('dark',theme==='dark');document.title=appConfig.branding.appName;
     const favicon=document.querySelector<HTMLLinkElement>('link[rel="icon"]');if(favicon)favicon.href=appConfig.branding.appFavicon;
@@ -28,8 +30,8 @@ export function AppLayout(){
   const last=records.find(r=>r.stage==='submitted');
   const navTo=(to:string)=>['/findings','/process-map','/blueprint'].includes(to)&&last?`${to}/${last.id}`:to;
   return <div className="min-h-screen flex">
-    {menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}
-    <aside className={`fixed z-50 lg:sticky top-0 left-0 h-screen w-[264px] bg-navy-950 text-white flex flex-col transition-transform lg:translate-x-0 ${menu?'translate-x-0':'-translate-x-full'}`}>
+    {!inAssessmentFlow&&menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}
+    {!inAssessmentFlow&&<aside className={`fixed z-50 lg:sticky top-0 left-0 h-screen w-[264px] bg-navy-950 text-white flex flex-col transition-transform lg:translate-x-0 ${menu?'translate-x-0':'-translate-x-full'}`}>
       <div className="px-6 pt-7 pb-7 border-b border-white/10 flex items-center gap-3">
         <img src={appConfig.branding.appLogo} alt="Studio logo" className="w-11 h-11 rounded-xl"/>
         <div><div className="font-extrabold text-lg leading-5">{appConfig.branding.appShortName}<span className="text-[#7ad8d9]"> Studio</span></div>
@@ -47,10 +49,10 @@ export function AppLayout(){
         </div>
       </div>
       <div className="p-5 border-t border-white/10 text-xs text-slate-400">{appConfig.consultant.companyName}<div className="mt-1">Assessment insights · Self-reported</div></div>
-    </aside>
+    </aside>}
     <div className="min-w-0 flex-1 flex flex-col">
       <header className="h-[75px] shrink-0 flex items-center justify-between px-4 sm:px-8 bg-white/90 dark:bg-[#102237] backdrop-blur border-b border-slate-200 dark:border-slate-700/70 sticky top-0 z-30">
-        <div className="flex items-center gap-3 min-w-0"><button className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Open navigation" onClick={()=>setMenu(true)}><Menu size={24}/></button>
+        <div className="flex items-center gap-3 min-w-0">{!inAssessmentFlow&&<button className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Open navigation" onClick={()=>setMenu(true)}><Menu size={24}/></button>}
           <div className="min-w-0"><div className="text-sm sm:text-base font-bold text-navy-900 dark:text-white truncate">{appConfig.branding.appName}</div>
             <div className="hidden sm:block text-xs muted">Practical assessment & business improvement</div></div></div>
         <div className="flex items-center gap-3"><span className="hidden md:inline-flex tiny-badge">Consulting workspace</span>
