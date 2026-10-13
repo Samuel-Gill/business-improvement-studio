@@ -27,7 +27,7 @@ export function AssessmentPage(){const navigate=useNavigate(),{id}=useParams();c
     void updateAnswer(record.id,question.id,{...previous,...patch,updatedAt:new Date().toISOString()});
   };
   return <div className="max-w-[1180px]">
-    {record.isDemo&&<div className="mb-4"><InfoBanner tone="warning">You are viewing fictional sample data. This record is for demonstration only.</InfoBanner></div>}
+    {record.isDemo&&<div className="mb-4"><InfoBanner tone="warning">Example assessment for {record.company.organizationName}: answers are fictional.</InfoBanner></div>}
     <div className="flex flex-wrap justify-between items-center gap-3 mb-5"><div><p className="eyebrow mb-1">{record.type.toUpperCase()} ASSESSMENT / {record.company.organizationName}</p><h1 className="section-title compact-title">Business capability assessment</h1></div>
       <span className="tiny-badge"><Save size={14}/>{appConfig.assessment.allowSaveDraft?'Auto-saved to this browser':'Draft saving disabled'}</span></div>
     <div className="panel px-5 sm:px-7 py-5 mb-6"><div className="flex justify-between items-center gap-3 text-sm mb-3"><div className="font-semibold">Question {index+1} of {questions.length}</div><span className="muted">{answered} answered · {Math.round(answered/questions.length*100)}% complete</span></div>

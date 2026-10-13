@@ -22,7 +22,7 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
     setSending(true);setMessage('');
     const submitted={...record,stage:'submitted' as const,submittedAt:new Date().toISOString(),emailStatus:'not_sent' as const};
     await upsert(submitted);
-    if(!shouldSendReportEmail){navigate(`/results/${record.id}`,{state:{submissionMessage:isPresentationMode?'Assessment complete. Your results are ready. This preview saves the assessment in this browser; no email was sent.':'Assessment saved locally. Automated email is disabled by configuration.'}});return;}
+    if(!shouldSendReportEmail){navigate(`/results/${record.id}`,{state:{submissionMessage:isPresentationMode?'Assessment complete. Your results are ready. The record is saved in this browser; no email was sent.':'Assessment saved locally. Automated email is disabled by configuration.'}});return;}
     if(!token){await upsert({...submitted,emailStatus:'failed',emailError:'Email verification is unavailable or incomplete. Retry from results after configuring email.'});
       navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. The report was not emailed; use Retry on the results page.'}});return;}
     await upsert({...submitted,emailStatus:'sending'});
@@ -49,7 +49,7 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
         })}</div></div>;
     })}
     <div className="panel p-6 sm:p-8 mt-7 space-y-5"><div className="flex items-start gap-3"><CheckCircle2 size={24} className="text-teal-600 dark:text-teal-300 shrink-0"/><div><h2 className="font-bold text-lg text-navy-900 dark:text-white">Ready to submit?</h2>
-      <p className="muted mt-2 text-sm leading-relaxed">{isPresentationMode&&!shouldSendReportEmail?'Your answers will be scored and you can explore the findings, recommendations and downloadable report. This preview saves the assessment in the current browser only.':'Your answers will be scored and a professional report will be generated. If email delivery is configured, an administrator PDF is sent to the consulting team. Email acceptance does not guarantee inbox delivery.'}</p></div></div>
+      <p className="muted mt-2 text-sm leading-relaxed">{isPresentationMode&&!shouldSendReportEmail?'Your answers will be scored to produce findings, recommendations and a downloadable report. The assessment is saved in this browser, and email delivery is not enabled.':'Your answers will be scored and a professional report will be generated. If email delivery is configured, an administrator PDF is sent to the consulting team. Email acceptance does not guarantee inbox delivery.'}</p></div></div>
       {shouldSendReportEmail&&<TurnstileWidget onToken={setToken}/>}
       {!isPresentationMode&&<InfoBanner>The assessment and email delivery are separate steps. If sending fails, your completed assessment remains in local storage for retry and permitted downloads.</InfoBanner>}
       {message&&<div role="alert" className="text-rose-600 flex items-start gap-2 text-sm"><AlertTriangle size={18}/>{message}</div>}

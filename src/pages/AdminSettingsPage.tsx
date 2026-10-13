@@ -19,7 +19,7 @@ export function AdminSettingsPage(){const navigate=useNavigate();return <div cla
         <li>Create a Cloudflare Turnstile widget for the domain. Set the public <code>VITE_TURNSTILE_SITE_KEY</code> and server-only <code>TURNSTILE_SECRET_KEY</code>.</li>
         <li>Configure <code>ALLOWED_ORIGIN</code> for the production hostname, deploy on Vercel, then perform a real test with a consenting test company.</li>
         <li>Verify a real provider acceptance ID and attachment in the administrator's mailbox. Test failure and retry paths.</li>
-      </ol><p className="muted text-sm">The email endpoint intentionally refuses submission until server credentials and anti-abuse verification are configured. A static Vite preview cannot send email.</p>
+      </ol><p className="muted text-sm">The email endpoint intentionally refuses submission until server credentials and anti-abuse verification are configured. Email delivery requires a deployed server function with valid credentials.</p>
       <div className="flex flex-wrap gap-3"><a className="btn-secondary" target="_blank" rel="noreferrer" href="https://resend.com/docs/send-with-attachments">Resend documentation<ExternalLink size={16}/></a>
         <a className="btn-secondary" target="_blank" rel="noreferrer" href="https://developers.cloudflare.com/turnstile/get-started/">Turnstile documentation<ExternalLink size={16}/></a><button className="btn-primary" onClick={()=>navigate('/admin')}>Admin workspace</button></div></div>
     <InfoBanner>Report downloads controlled only in the frontend are not confidentiality or authorization controls. For multi-device reports, secure authentication, encryption at rest and a managed storage backend are required.</InfoBanner>

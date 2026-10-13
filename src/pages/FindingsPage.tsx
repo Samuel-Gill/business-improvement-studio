@@ -10,13 +10,13 @@ import {PageHeading,PriorityBadge,InfoBanner} from '../components/ui/Elements';
 const printValue=(v:unknown):string=>v===undefined||v===null?'Unanswered':Array.isArray(v)?v.join(', '):v==='unknown'?"Don't Know":v==='not_applicable'?'Not Applicable':String(v);
 export function FindingsPage(){const {id}=useParams(),navigate=useNavigate(),records=useStudioStore(s=>s.records);
   const record=records.find(r=>r.id===id)||records.find(r=>r.stage==='submitted');const [filter,setFilter]=useState('all'),[search,setSearch]=useState('');
-  if(!record)return <div className="panel p-8">No assessment available. <button className="text-brand-700 dark:text-sky-300 underline" onClick={()=>navigate('/admin')}>Open workspace</button> to open a sample report or start an assessment.</div>;
+  if(!record)return <div className="panel p-8">No assessment available. <button className="text-brand-700 dark:text-sky-300 underline" onClick={()=>navigate('/admin')}>Open workspace</button> to select an assessment or start a new one.</div>;
   const score=analyzeAssessment(record),recommendations=getRecommendations(record);
   const findings=getQuestions(record).map(q=>({q,answer:record.answers[q.id],value:scoreQuestion(q,record.answers[q.id]),recommendation:recommendations.find(r=>r.supportingQuestionIds.includes(q.id))}))
     .filter(f=>f.value!==null&&f.value<3.4&&(!search||`${f.q.question} ${f.answer?.comment||''}`.toLowerCase().includes(search.toLowerCase()))&& (filter==='all'||f.q.domain===filter));
   return <div className="space-y-6"><PageHeading eyebrow="DIAGNOSTIC REVIEW" title="Response-linked findings" description={`What the answers for ${record.company.organizationName} reveal, with supporting responses and practical actions. These are not verified findings.`}
     action={<button className="btn-primary" onClick={()=>navigate(`/blueprint/${record.id}`)}>View improvement blueprint<ArrowRight size={18}/></button>}/>
-    {record.isDemo&&<InfoBanner tone="warning">Sample company data — all findings are illustrative.</InfoBanner>}
+    {record.isDemo&&<InfoBanner tone="warning">Example assessment: findings are based on fictional responses.</InfoBanner>}
     <div className="grid sm:grid-cols-3 gap-4"><div className="panel p-5"><p className="muted text-sm">Response-linked gaps</p><strong className="text-3xl mt-3 block">{recommendations.length}</strong></div>
       <div className="panel p-5"><p className="muted text-sm">Potential high-risk domains</p><strong className="text-3xl mt-3 block">{score.highRisk.length}</strong></div>
       <div className="panel p-5"><p className="muted text-sm">Coverage of questionnaire</p><strong className="text-3xl mt-3 block">{score.completion}%</strong></div></div>

@@ -94,7 +94,7 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   report.text(`Assessment date  ${new Date(record.submittedAt||record.createdAt).toLocaleDateString('en-GB')}`,M,217);
   report.text(`Prepared for  ${clean(record.company.contactPerson)}`,M,228);
   report.text('CONFIDENTIAL  |  MANAGEMENT USE',M,269);
-  if(record.isDemo){report.setFont('helvetica','bold');report.setFontSize(11);rgb(report,[255,226,169]);report.text('FICTIONAL DEMO DATA',M,252);}
+  if(record.isDemo){report.setFont('helvetica','bold');report.setFontSize(11);rgb(report,[255,226,169]);report.text('EXAMPLE REPORT - FICTIONAL DATA',M,252);}
   newPage('EXECUTIVE SUMMARY');
   head('Executive summary');
   para(`This ${record.type} assessment reviews five business capabilities for ${record.company.organizationName}. Results reflect client-supplied responses, not independent verification.`);

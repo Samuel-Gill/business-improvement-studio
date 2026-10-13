@@ -37,5 +37,5 @@ export const isPresentationMode = appConfig.presentation.enabled;
 export const shouldSendReportEmail = appConfig.reports.autoEmailAdmin &&
   !(isPresentationMode && appConfig.presentation.disableEmailDelivery);
 export const currentRetentionNotice = isPresentationMode
-  ? 'This presentation stores assessment data in this browser only. Reports are not emailed in presentation mode. Please use fictional details, not confidential client information.'
+  ? 'Assessment data is stored in this browser only and is not synchronized across devices. Email delivery is not enabled. Do not enter confidential information.'
   : appConfig.privacy.retentionNotice;
