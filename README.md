@@ -187,3 +187,18 @@ public/assets/*                   Logo and promotional artwork
 ---
 
 **Product readiness:** Complete functional source with a real provider adapter, but external accounts, credentials and DNS/domain verification must be supplied by the deployer. No live email has been sent or received in this package, and the production build could not be executed without installing packages. Treat the software as an implementation to be validated in your environment, **not** a deployed/verified production service.
+
+## Demo access (frontend-only sign-in)
+
+The React application includes a visual sign-in gate for showcasing the assessment workspace. All UI routes redirect to `/login` until an account signs in. Both configured roles currently have the **same access to features**. An administrator or client can sign out from the header (including during an assessment). A successfully signed-in account is remembered in the current tab's `sessionStorage` until sign-out or tab/session closure.
+
+Edit **`src/config/authConfig.ts`** to change the two sign-in accounts. Each supports a username or email address and a password. The initial demonstration credentials are:
+
+| Role | Username | Email | Password |
+|---|---|---|---|
+| Admin | `admin` | `admin@tsg.local` | `TSG-Admin-2026!` |
+| Client | `client` | `client@tsg.local` | `TSG-Client-2026!` |
+
+**Change the demonstration values before sharing the site.** Edit the file, rebuild, and redeploy. These values are bundled into publicly readable browser JavaScript regardless of their apparent complexity. This sign-in screen is **not secure authentication or authorization**: users can inspect credentials or alter session state using browser developer tools. It does not protect public assets or the `/api/send-report` endpoint. Both accounts share the same browser-local IndexedDB records if they use the same browser profile. Never store confidential client assessments in this version. For real use, replace this with a backend identity provider, server-side authorization checks, and separate client data access controls.
+
+The auth state and route guard are isolated in `src/auth/AuthProvider.tsx` and `src/components/auth/RequireAuth.tsx` for straightforward migration to production authentication later. The branded sign-in screen is `src/pages/LoginPage.tsx`, and its TSG logo is `public/assets/tsg-logo.png`.

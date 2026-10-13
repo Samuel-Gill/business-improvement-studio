@@ -1,8 +1,9 @@
 import {useEffect,useLayoutEffect,useState} from 'react';
 import {NavLink,Outlet,useLocation,useNavigate} from 'react-router-dom';
-import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck,LogOut,UserRound} from 'lucide-react';
 import {appConfig,isPresentationMode} from '../../config/appConfig';
 import {useStudioStore} from '../../store/useStudioStore';
+import {useAuth} from '../../auth/AuthProvider';
 const currentLinks=[
   {name:'Overview',to:'/',icon:Home},
   {name:'New assessment',to:'/assess',icon:ClipboardCheck},
@@ -13,9 +14,11 @@ const currentLinks=[
   ...(!isPresentationMode?[{name:'Question bank',to:'/admin/questions',icon:FileQuestion},{name:'Configuration',to:'/admin/settings',icon:Settings}]:[]),
 ];
 export function AppLayout(){
+  const {user,signOut}=useAuth();
   const theme=useStudioStore(s=>s.theme),setTheme=useStudioStore(s=>s.setTheme);
   const storageError=useStudioStore(s=>s.storageError), records=useStudioStore(s=>s.records);
   const navigate=useNavigate();const {pathname}=useLocation();const [menu,setMenu]=useState(false);
+  const logout=()=>{signOut();navigate('/login',{replace:true});};
   // Keep the assessment journey focused; restore workspace navigation on results.
   const inAssessmentFlow=pathname.startsWith('/assess/');
   useLayoutEffect(()=>{window.scrollTo(0,0);setMenu(false);},[pathname]);
@@ -48,16 +51,21 @@ export function AppLayout(){
           <button onClick={()=>{setMenu(false);navigate('/assess');}} className="text-[#8ce4e5] text-sm font-bold inline-flex items-center gap-1 mt-3">Start assessment<ChevronsRight size={17}/></button>
         </div>
       </div>
-      <div className="p-5 border-t border-white/10 text-xs text-slate-400">{appConfig.consultant.companyName}<div className="mt-1">Assessment insights · Self-reported</div></div>
+      <div className="p-5 border-t border-white/10">
+        <div className="flex items-center gap-2 mb-3 text-slate-200"><UserRound size={17}/><span className="text-xs font-semibold">{user?.displayName} · {user?.role==='admin'?'Admin':'Client'}</span></div>
+        <button type="button" onClick={logout} className="w-full flex items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2.5 text-sm font-semibold text-white hover:bg-white/10 transition-colors"><LogOut size={16}/> Sign out</button>
+        <div className="mt-3 text-xs text-slate-400">{appConfig.consultant.companyName}</div>
+      </div>
     </aside>}
     <div className="min-w-0 flex-1 flex flex-col">
       <header className="h-[75px] shrink-0 flex items-center justify-between px-4 sm:px-8 bg-white/90 dark:bg-[#102237] backdrop-blur border-b border-slate-200 dark:border-slate-700/70 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">{!inAssessmentFlow&&<button className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Open navigation" onClick={()=>setMenu(true)}><Menu size={24}/></button>}
           <div className="min-w-0"><div className="text-sm sm:text-base font-bold text-navy-900 dark:text-white truncate">{appConfig.branding.appName}</div>
             <div className="hidden sm:block text-xs muted">Practical assessment & business improvement</div></div></div>
-        <div className="flex items-center gap-3"><span className="hidden md:inline-flex tiny-badge">Consulting workspace</span>
+        <div className="flex items-center gap-2 sm:gap-3"><span className="hidden md:inline-flex tiny-badge">{user?.role==='admin'?'Admin workspace':'Client workspace'}</span>
           {appConfig.appearance.allowThemeToggle&&<button type="button" aria-label={theme==='light'?'Switch to dark mode':'Switch to light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button>}</div>
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button>}
+          <button type="button" onClick={logout} aria-label="Sign out" title="Sign out" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-600 px-2.5 sm:px-3 py-2.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold text-sm transition-colors"><LogOut size={18}/><span className="hidden sm:inline">Sign out</span></button></div>
       </header>
       {storageError&&<div role="alert" className="bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100 p-3 text-sm font-medium px-8">{storageError}</div>}
       <main className="w-full max-w-[1490px] mx-auto p-4 sm:p-7 lg:p-9 flex-1"><Outlet/></main>
