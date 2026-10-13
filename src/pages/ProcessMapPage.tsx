@@ -17,7 +17,7 @@ export function ProcessMapPage(){const {id}=useParams(),navigate=useNavigate(),r
   if(!record)return <div className="panel p-8">Load a completed assessment to explore a process map. <button className="underline text-brand-700 dark:text-sky-300" onClick={()=>navigate('/admin')}>Open workspace</button></div>;
   const recs=getRecommendations(record);const [name,description,domains]=stages[stage];const related=recs.filter(r=>domains.includes(r.domain));
   return <div className="space-y-6"><PageHeading eyebrow="OPERATIONS INTELLIGENCE" title="Process map" description="Explore a typical order-to-cash workflow and see which assessment findings could affect each stage. This is an illustrative process, not a verified map of the organization."/>
-    {record.isDemo&&<InfoBanner tone="warning">Illustrative workflow for the fictional Riverbend Supply Co. Map stages are generic, but findings are linked to actual sample answers.</InfoBanner>}
+    {record.isDemo&&<InfoBanner tone="warning">Illustrative workflow for the fictional Samuel Labs Map stages are generic, but findings are linked to actual sample answers.</InfoBanner>}
     <div className="panel p-6 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-lg">Order-to-cash process</h2><span className="tiny-badge">{record.company.organizationName}</span></div>
       <p className="muted text-sm mt-2 mb-7">Select a stage to review its linked improvement considerations.</p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">{stages.map(([n,,ds,Icon],i)=>{

@@ -1,12 +1,12 @@
 /** Public application settings. Do not place private API keys here. All user-facing components read from this object. */
 export const appConfig = {
   branding: {
-    appName: 'Business Improvement Studio', appShortName: 'BIS',
+    appName: 'Transcend Solution Group', appShortName: 'TSG',
     appDescription: 'Business Assessment and Improvement Platform',
     appLogo: '/assets/logo.svg', appFavicon: '/favicon.svg', appThumbnail: '/assets/thumbnail.svg'
   },
   consultant: {
-    companyName: 'Business Consulting Firm', email: 'admin@example.com',
+    companyName: 'Transcend Solution Group', email: 'admin@example.com',
     supportEmail: 'support@example.com'
   },
   assessment: {

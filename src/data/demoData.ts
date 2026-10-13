@@ -2,7 +2,7 @@ import {assessmentQuestions,QUESTION_BANK_VERSION} from './assessmentQuestions';
 import {resolveChoices} from '../services/scoringService';
 import type {Answer,AnswerValue,AssessmentRecord,AssessmentType,CompanyInfo,Domain} from '../types/assessment';
 const company:CompanyInfo={
-  organizationName:'Riverbend Supply Co.',industry:'Wholesale & distribution',organizationSize:'11–50 employees',
+  organizationName:'Samuel Labs',industry:'Wholesale & distribution',organizationSize:'11–50 employees',
   contactPerson:'Alex Morgan (fictional)',contactEmail:'demo@example.org', assessmentType:'detailed',consent:true,
   countryState:'Sample jurisdiction',revenueRange:'1M–5M',yearsInBusiness:8,employees:36,
   mainChallenges:'Manual inventory handoffs, inconsistent cash forecasting and aging technology.',

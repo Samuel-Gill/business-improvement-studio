@@ -32,7 +32,7 @@ export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),loca
   return <div className="space-y-6 max-w-[1270px]">
     <PageHeading eyebrow="ASSESSMENT RESULTS / CLIENT SUMMARY" title={record.company.organizationName} description={`${record.type==='quick'?'Quick / preliminary':'Detailed'} business readiness assessment · ${new Date(record.submittedAt||record.createdAt).toLocaleDateString()}`}
       action={appConfig.reports.allowClientDownload&&<button onClick={()=>void download()} disabled={downloading} className="btn-primary"><Download size={17}/>{downloading?'Preparing PDF…':'Download your assessment report'}</button>}/>
-    {record.isDemo&&<InfoBanner tone="warning"><strong>DEMO DATA:</strong> Riverbend Supply Co. is fictional. All scores, charts and actions below are generated from sample answers.</InfoBanner>}
+    {record.isDemo&&<InfoBanner tone="warning"><strong>DEMO DATA:</strong> Samuel Labs is fictional. All scores, charts and actions below are generated from sample answers.</InfoBanner>}
     {record.type==='quick'&&<InfoBanner tone="warning"><strong>Preliminary findings.</strong> A short screening assessment does not provide the same depth or confidence as a detailed review. Seek consultant validation before decisions.</InfoBanner>}
     {(notice||alert)&&<InfoBanner tone={alert?'warning':isPresentationMode&&!shouldSendReportEmail||record.emailStatus==='sent'?'success':'warning'}>{alert||notice}</InfoBanner>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">

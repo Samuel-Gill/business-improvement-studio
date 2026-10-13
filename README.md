@@ -120,7 +120,7 @@ Assessments are **not** official ISO, COSO or NIST certifications and do not rep
 
 ## 8. Sample data and PDF
 
-Select **Explore sample results** from the landing page, or **Load demo** from Admin Workspace. This seeds two **clearly labeled fictional** Riverbend Supply Co. records (Quick and Detailed). Scores, charts, recommendations and roadmap all derive from the answer records, and a sample PDF can be generated in the browser by using the report button or admin workspace.
+Select **Explore sample results** from the landing page, or **Load demo** from Admin Workspace. This seeds two **clearly labeled fictional** Samuel Labs records (Quick and Detailed). Scores, charts, recommendations and roadmap all derive from the answer records, and a sample PDF can be generated in the browser by using the report button or admin workspace.
 
 Use **Reset demo** to remove demo records without affecting real assessments. A separate sample PDF `Riverbend-Supply-Co-Sample-Assessment.pdf` is included in the delivery package as a static visual illustration; it is not needed to run the app.
 
