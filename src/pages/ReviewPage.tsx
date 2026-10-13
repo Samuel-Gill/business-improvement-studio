@@ -34,7 +34,7 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
       navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. Email was not accepted; you can retry from your results.'}});
     }finally{setSending(false);}
   };
-  return <div className="max-w-[1040px]"><PageHeading eyebrow="STEP 04 / FINAL REVIEW" title="Review your assessment" description="Check your answers and add any final context. You can return to any question without losing your work."/>
+  return <div className="mx-auto w-full min-w-0 max-w-[1040px]"><PageHeading eyebrow="STEP 04 / FINAL REVIEW" title="Review your assessment" description="Check your answers and add any final context. You can return to any question without losing your work."/>
     <div className="panel p-6 mb-6 flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-bold text-lg text-navy-900 dark:text-white">{record.company.organizationName}</h2><p className="muted text-sm mt-1">{record.type==='quick'?'Quick':'Detailed'} Assessment{!isPresentationMode&&` · Question bank ${record.questionBankVersion}`}</p></div>
       <div className="text-right"><div className="text-2xl font-extrabold text-brand-700 dark:text-sky-300">{questions.length?Math.round(answered/questions.length*100):0}%</div><p className="muted text-xs">{answered} / {questions.length} responded</p></div></div>
     {missing.length>0&&<div className="mb-5"><InfoBanner tone="warning">{missing.length} required question(s) still need an answer. Follow the highlighted links below. You can select “Don't Know / Needs Review” if the information is genuinely unavailable.</InfoBanner></div>}

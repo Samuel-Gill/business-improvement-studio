@@ -19,7 +19,7 @@ export function CompanyInfoPage(){const navigate=useNavigate();const [params]=us
     <input id={`field-${name}`} type={kind} placeholder={placeholder} className="input" {...register(name)}/>
     {(errors as Record<string,{message?:string}>)[name]?.message&&<p role="alert" className="text-rose-600 text-xs mt-1.5">{(errors as Record<string,{message?:string}>)[name].message}</p>}
   </div>;
-  return <div className="max-w-[1030px]"><PageHeading eyebrow="STEP 02 / YOUR ORGANIZATION" title="Tell us a little about your business" description="This helps personalize the assessment. Required fields are marked with an asterisk; do not include sensitive employee or account details."/>
+  return <div className="mx-auto w-full min-w-0 max-w-[1030px]"><PageHeading eyebrow="STEP 02 / YOUR ORGANIZATION" title="Tell us a little about your business" description="This helps personalize the assessment. Required fields are marked with an asterisk; do not include sensitive employee or account details."/>
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <div className="panel p-6 sm:p-8"><h2 className="font-bold text-lg mb-6 text-navy-900 dark:text-white">Organization details</h2>
         <div className="grid md:grid-cols-2 gap-5">{field('organizationName','Organization name','E.g. Samuel Labs',true)}

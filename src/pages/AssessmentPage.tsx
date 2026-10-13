@@ -26,7 +26,7 @@ export function AssessmentPage(){const navigate=useNavigate(),{id}=useParams();c
     const previous=record.answers[question.id]||{value:null,updatedAt:''};
     void updateAnswer(record.id,question.id,{...previous,...patch,updatedAt:new Date().toISOString()});
   };
-  return <div className="max-w-[1180px]">
+  return <div className="mx-auto w-full min-w-0 max-w-[1280px]">
     {record.isDemo&&<div className="mb-4"><InfoBanner tone="warning">Example assessment for {record.company.organizationName}: answers are fictional.</InfoBanner></div>}
     <div className="flex flex-wrap justify-between items-center gap-3 mb-5"><div><p className="eyebrow mb-1">{record.type.toUpperCase()} ASSESSMENT / {record.company.organizationName}</p><h1 className="section-title compact-title">Business capability assessment</h1></div>
       <span className="tiny-badge"><Save size={14}/>{appConfig.assessment.allowSaveDraft?'Auto-saved to this browser':'Draft saving disabled'}</span></div>
