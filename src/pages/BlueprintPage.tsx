@@ -5,6 +5,7 @@ import {useStudioStore} from '../store/useStudioStore';
 import {getRecommendations} from '../services/recommendationService';
 import {DOMAIN_LABELS,type Recommendation} from '../types/assessment';
 import {PageHeading,PriorityBadge,InfoBanner} from '../components/ui/Elements';
+import {isPresentationMode} from '../config/appConfig';
 const timeframes:Recommendation['timeframe'][]=['0–30 days','31–60 days','61–90 days','Longer term'];
 export function BlueprintPage(){const {id}=useParams(),navigate=useNavigate(),records=useStudioStore(s=>s.records),save=useStudioStore(s=>s.updateRecord);
   const record=records.find(r=>r.id===id)||records.find(r=>r.stage==='submitted');const [editing,setEditing]=useState<string|null>(null);
@@ -15,8 +16,8 @@ export function BlueprintPage(){const {id}=useParams(),navigate=useNavigate(),re
   const persist=async (id:string)=>{await save({...record,recommendationEdits:{...(record.recommendationEdits||{}),[id]:{...(record.recommendationEdits?.[id]||{}),...draft}}});setEditing(null);};
   return <div className="space-y-6"><PageHeading eyebrow="IMPROVEMENT BLUEPRINT" title="From insight to action" description={`A prioritized, editable plan for ${record.company.organizationName}. Suggested owners and timelines are starting points for consultant review.`}
     action={<button className="btn-secondary" onClick={()=>navigate(`/results/${record.id}`)}>Back to results<ArrowRight size={17}/></button>}/>
-    {record.isDemo&&<InfoBanner tone="warning">DEMO DATA — edits to improvement actions stay in this browser only.</InfoBanner>}
-    <InfoBanner>Use the Edit action to revise responsibilities, timeframes and recommendations. All proposals remain unverified until an authorized consultant validates them with the organization. Changes persist locally with this assessment.</InfoBanner>
+    {record.isDemo&&<InfoBanner tone="warning">Fictional sample company: suggested actions are illustrative.{isPresentationMode&&' Any adjustments stay in this browser.'}</InfoBanner>}
+    <InfoBanner>Use the Edit action to revise responsibilities, timeframes and recommendations. All proposals remain unverified until an authorized consultant validates them with the organization. Changes are saved with this assessment in the current browser.</InfoBanner>
     <div className="grid md:grid-cols-4 gap-3">{timeframes.map((t,i)=>{const count=getRecommendations(record).filter(r=>r.timeframe===t).length;return <button key={t} onClick={()=>setPhase(phase===t?'all':t)} aria-pressed={phase===t} className={`rounded-xl p-5 border text-left ${phase===t?'border-brand-600 bg-[#e7f3ff] dark:bg-[#204664]':'panel'}`}>
         <div className="text-xs font-semibold muted">PHASE {i+1}</div><div className="font-bold mt-2">{t}</div><div className="text-sm muted mt-2">{count} recommended actions</div></button>})}</div>
     <div className="flex flex-wrap justify-between items-center gap-3"><h2 className="section-title">Action register</h2><button className="text-sm text-brand-700 dark:text-sky-300 underline" onClick={()=>setPhase('all')}>Show all phases</button></div>

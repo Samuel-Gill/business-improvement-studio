@@ -1,0 +1,69 @@
+import {useState} from 'react';
+import {useNavigate} from 'react-router-dom';
+import {ArrowRight,Building2,ChartNoAxesColumnIncreasing,ClipboardCheck,Eye,FileDown,Search,TrendingUp} from 'lucide-react';
+import {useStudioStore} from '../store/useStudioStore';
+import {analyzeAssessment} from '../services/scoringService';
+import {downloadReport} from '../services/pdfService';
+import {appConfig} from '../config/appConfig';
+import {PageHeading,InfoBanner} from '../components/ui/Elements';
+
+/** Presentation-only consultant view. No authentication or remote storage is implied. */
+export function ConsultantOverviewPage(){
+  const navigate=useNavigate();
+  const records=useStudioStore(s=>s.records),seedDemo=useStudioStore(s=>s.seedDemo);
+  const [search,setSearch]=useState(''),[kind,setKind]=useState('all'),[error,setError]=useState('');
+  const completed=records.filter(r=>r.stage==='submitted');
+  const scored=completed.map(analyzeAssessment).map(result=>result.overall).filter((n):n is number=>n!==null);
+  const average=scored.length?(scored.reduce((a,b)=>a+b,0)/scored.length).toFixed(2):'—';
+  const visible=records.filter(r=>(kind==='all'||kind===r.type)&&
+    `${r.company.organizationName} ${r.company.industry}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const openSample=async()=>{
+    try{await seedDemo();navigate('/results/demo-riverbend-detailed');}
+    catch{setError('Unable to open the sample. Please refresh this page and try again.');}
+  };
+  const report=async(id:string)=>{
+    const record=records.find(r=>r.id===id);if(!record)return;
+    try{setError('');await downloadReport(record,'admin');}
+    catch{setError('The report could not be generated. Please try again.');}
+  };
+  return <div className="space-y-6">
+    <PageHeading eyebrow="CONSULTANT VIEW / ASSESSMENT OVERVIEW" title="Business assessment overview"
+      description="Explore business readiness, review individual assessments, and see where consultants can focus next."
+      action={<button className="btn-primary" onClick={()=>navigate('/assess')}><ClipboardCheck size={18}/>New assessment</button>}/>
+    <InfoBanner>Presentation preview: the records below are saved in this browser only, including any fictional samples. This is not yet a shared client inbox or an authenticated consultant portal.</InfoBanner>
+    {error&&<InfoBanner tone="warning">{error}</InfoBanner>}
+    <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{[
+      {label:'Assessments',value:records.length,icon:Building2,sub:'In this browser'},
+      {label:'Completed',value:completed.length,icon:ClipboardCheck,sub:'Ready to review'},
+      {label:'Quick / Detailed',value:`${records.filter(r=>r.type==='quick').length} / ${records.filter(r=>r.type==='detailed').length}`,icon:ChartNoAxesColumnIncreasing,sub:'Assessment formats'},
+      {label:'Average maturity',value:average,icon:TrendingUp,sub:'Completed assessments · out of 5'}
+    ].map(({label,value,icon:Icon,sub})=><div key={label} className="panel p-5">
+      <div className="flex items-center justify-between gap-3 text-sm font-semibold muted"><span>{label}</span><Icon size={19} className="text-brand-600 dark:text-sky-300"/></div>
+      <div className="text-3xl font-extrabold mt-5 text-navy-900 dark:text-white">{value}</div><div className="muted text-xs mt-2">{sub}</div>
+    </div>)}</div>
+    <section className="panel p-5 sm:p-7">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div><h2 className="section-title">Assessment records</h2><p className="muted text-sm mt-2">Select an organization to review its findings and improvement plan. Fictional samples are clearly marked.</p></div>
+        <button className="btn-secondary" onClick={()=>void openSample()}>View sample organization<ArrowRight size={17}/></button>
+      </div>
+      <div className="grid sm:grid-cols-[1fr_auto] gap-3 my-6">
+        <div className="relative"><Search size={18} className="absolute left-3 top-3.5 text-slate-400"/><input className="input pl-10" aria-label="Search assessments" placeholder="Search organization or industry" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+        <select className="input sm:w-44" aria-label="Filter assessment type" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All assessments</option><option value="quick">Quick</option><option value="detailed">Detailed</option></select>
+      </div>
+      <div className="space-y-3">{visible.map(r=>{
+        const result=analyzeAssessment(r);
+        return <article key={r.id} className="soft-panel p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-navy-900 dark:text-white">{r.company.organizationName}</h3>{r.isDemo&&<span className="tiny-badge">Fictional example</span>}</div>
+            <p className="text-sm muted mt-1">{r.company.industry} · {r.type==='quick'?'Quick':'Detailed'} assessment</p>
+            <p className="text-xs muted mt-2">{r.stage==='submitted'?'Completed':'In progress'} · {new Date(r.submittedAt||r.updatedAt).toLocaleDateString()}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <div className="text-left lg:text-right min-w-24"><div className="text-xs muted">Maturity score</div><div className="text-xl font-extrabold text-brand-700 dark:text-sky-300">{result.overall===null?'—':`${result.overall.toFixed(2)} / 5`}</div></div>
+            <button className="btn-primary" onClick={()=>navigate(r.stage==='submitted'?`/results/${r.id}`:`/assess/questions/${r.id}`)}><Eye size={17}/>{r.stage==='submitted'?'View results':'Continue'}</button>
+            {appConfig.reports.allowAdminDownload&&r.stage==='submitted'&&<button className="btn-secondary" onClick={()=>void report(r.id)}><FileDown size={17}/>Report PDF</button>}
+          </div>
+        </article>;
+      })}{!visible.length&&<div className="text-center p-10 muted">No assessments to show. Open the fictional sample or start a new assessment.</div>}</div>
+    </section>
+  </div>;
+}

@@ -10,6 +10,8 @@ import {ReviewPage} from './pages/ReviewPage';
 import {ResultsPage} from './pages/ResultsPage';
 import {ClientSummaryPage} from './pages/ClientSummaryPage';
 import {AdminDashboardPage} from './pages/AdminDashboardPage';
+import {ConsultantOverviewPage} from './pages/ConsultantOverviewPage';
+import {isPresentationMode} from './config/appConfig';
 import {FindingsPage} from './pages/FindingsPage';
 import {ProcessMapPage} from './pages/ProcessMapPage';
 import {BlueprintPage} from './pages/BlueprintPage';
@@ -30,7 +32,9 @@ function Bootstrap(){const hydrate=useStudioStore(s=>s.hydrate),hydrated=useStud
     <Route path="assess/questions/:id" element={<AssessmentPage/>}/>
     <Route path="assess/review/:id" element={<ReviewPage/>}/>
     <Route path="results/:id" element={<ResultsPage/>}/><Route path="client/:id" element={<ClientSummaryPage/>}/>
-    <Route path="admin" element={<AdminDashboardPage/>}/><Route path="admin/questions" element={<QuestionBankPage/>}/><Route path="admin/settings" element={<AdminSettingsPage/>}/>
+    <Route path="admin" element={isPresentationMode?<ConsultantOverviewPage/>:<AdminDashboardPage/>}/>
+    <Route path="admin/questions" element={isPresentationMode?<Navigate to="/" replace/>:<QuestionBankPage/>}/>
+    <Route path="admin/settings" element={isPresentationMode?<Navigate to="/" replace/>:<AdminSettingsPage/>}/>
     <Route path="findings" element={<FindingsPage/>}/><Route path="findings/:id" element={<FindingsPage/>}/>
     <Route path="process-map" element={<ProcessMapPage/>}/><Route path="process-map/:id" element={<ProcessMapPage/>}/>
     <Route path="blueprint" element={<BlueprintPage/>}/><Route path="blueprint/:id" element={<BlueprintPage/>}/>

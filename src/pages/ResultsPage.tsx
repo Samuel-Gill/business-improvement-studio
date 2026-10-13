@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ArrowRight,Download,Send,ShieldAlert,TrendingUp,AlertCircle,FileText,CheckCircle2,RotateCcw,Building2} from 'lucide-react';
 import {DOMAIN_LABELS} from '../types/assessment';
-import {appConfig} from '../config/appConfig';
+import {appConfig,isPresentationMode,shouldSendReportEmail} from '../config/appConfig';
 import {useStudioStore} from '../store/useStudioStore';
 import {upgradeAssessment} from '../services/assessmentService';
 import {analyzeAssessment} from '../services/scoringService';
@@ -15,7 +15,7 @@ import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
 const timeframes=['0–30 days','31–60 days','61–90 days','Longer term'] as const;
 export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
   const record=records.find(r=>r.id===id),[downloading,setDownloading]=useState(false),[retrying,setRetrying]=useState(false),[token,setToken]=useState(''),[alert,setAlert]=useState('');
-  if(!record)return <div className="panel p-8">Report not found in this browser. Assessments do not synchronize between devices. Use Admin Workspace to import a saved assessment file.</div>;
+  if(!record)return <div className="panel p-8">Report not found in this browser. Assessments are saved on this device and do not synchronize between browsers. Return to the home page to explore the sample report or begin an assessment.</div>;
   if(record.stage==='draft')return <div className="panel p-8"><h1 className="section-title mb-4">Finish your assessment first</h1><button className="btn-primary" onClick={()=>navigate(`/assess/questions/${record.id}`)}>Continue questions<ArrowRight size={17}/></button></div>;
   const data=analyzeAssessment(record),recommendations=getRecommendations(record);
   const validDomains=data.domains.filter(d=>d.score!==null).sort((a,b)=>(b.score||0)-(a.score||0));
@@ -34,7 +34,7 @@ export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),loca
       action={appConfig.reports.allowClientDownload&&<button onClick={()=>void download()} disabled={downloading} className="btn-primary"><Download size={17}/>{downloading?'Preparing PDF…':'Download your assessment report'}</button>}/>
     {record.isDemo&&<InfoBanner tone="warning"><strong>DEMO DATA:</strong> Riverbend Supply Co. is fictional. All scores, charts and actions below are generated from sample answers.</InfoBanner>}
     {record.type==='quick'&&<InfoBanner tone="warning"><strong>Preliminary findings.</strong> A short screening assessment does not provide the same depth or confidence as a detailed review. Seek consultant validation before decisions.</InfoBanner>}
-    {(notice||alert)&&<InfoBanner tone={record.emailStatus==='sent'?'success':'warning'}>{alert||notice}</InfoBanner>}
+    {(notice||alert)&&<InfoBanner tone={alert?'warning':isPresentationMode&&!shouldSendReportEmail||record.emailStatus==='sent'?'success':'warning'}>{alert||notice}</InfoBanner>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <div className="panel p-6 sm:col-span-2 xl:col-span-1"><div className="text-sm font-semibold muted">Overall business maturity</div>
         <div className="mt-5 flex items-center gap-5"><div className="w-[112px] h-[112px] shrink-0 rounded-full flex items-center justify-center" style={{background:`conic-gradient(#2985db ${(data.overall||0)/5*100}%,#d8e6f3 0)`}}>
@@ -65,11 +65,11 @@ export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),loca
     <div className="panel p-6 flex flex-col lg:flex-row gap-4 lg:items-center justify-between"><div><h2 className="font-bold text-lg">Next steps</h2><p className="muted text-sm mt-1">Review the findings, validate key assumptions and agree action owners.</p></div>
       <div className="flex flex-wrap gap-3">{record.type==='quick'&&appConfig.assessment.enableDetailedAssessment&&<button className="btn-primary" onClick={()=>void upgrade()}>Upgrade to detailed<ArrowRight size={17}/></button>}
         <button className="btn-secondary" onClick={()=>navigate(`/findings/${record.id}`)}>Explore findings</button></div></div>
-    <div className="panel p-6"><h2 className="font-bold text-lg flex items-center gap-2"><Send size={18}/>Administrator delivery status</h2>
+    {(!isPresentationMode||shouldSendReportEmail)&&<div className="panel p-6"><h2 className="font-bold text-lg flex items-center gap-2"><Send size={18}/>Administrator delivery status</h2>
       <p className="muted mt-2 text-sm">{record.emailStatus==='sent'?'The provider accepted the full administrator PDF for delivery. Inbox receipt is not guaranteed.':record.emailStatus==='failed'?`Not sent: ${record.emailError||'The last attempt was unsuccessful.'}`:record.emailStatus==='sending'?'Delivery started but not confirmed. You can attempt again if needed.':'No confirmed email submission.'}</p>
       {record.emailStatus==='sent'&&record.deliveryId&&<p className="muted text-xs mt-2">Provider reference: {record.deliveryId}</p>}
-      {!record.isDemo&&record.emailStatus!=='sent'&&appConfig.reports.autoEmailAdmin&&<div className="mt-5 max-w-xl space-y-3"><TurnstileWidget onToken={setToken}/><button className="btn-secondary" disabled={retrying||!token} onClick={()=>void retry()}><RotateCcw size={17}/>{retrying?'Sending…':'Retry sending report to administrator'}</button></div>}
-    </div>
+      {!record.isDemo&&record.emailStatus!=='sent'&&shouldSendReportEmail&&<div className="mt-5 max-w-xl space-y-3"><TurnstileWidget onToken={setToken}/><button className="btn-secondary" disabled={retrying||!token} onClick={()=>void retry()}><RotateCcw size={17}/>{retrying?'Sending…':'Retry sending report to administrator'}</button></div>}
+    </div>}
     <div className="text-xs muted leading-relaxed pb-3"><Building2 className="inline mr-1" size={14}/>{appConfig.privacy.limitationsNotice}</div>
   </div>;
 }

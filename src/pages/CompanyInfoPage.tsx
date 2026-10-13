@@ -6,7 +6,7 @@ import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {companySchema,createAssessment} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
-import {appConfig} from '../config/appConfig';
+import {appConfig,currentRetentionNotice,shouldSendReportEmail,isPresentationMode} from '../config/appConfig';
 import type {AssessmentType} from '../types/assessment';
 type FormInput=z.input<typeof companySchema>;
 const industries=['Professional services','Retail & ecommerce','Manufacturing','Wholesale & distribution','Construction','Hospitality','Healthcare','Education','Technology','Financial services','Nonprofit','Other'];
@@ -36,8 +36,8 @@ export function CompanyInfoPage(){const navigate=useNavigate();const [params]=us
         <div className="mt-5"><label className="field-label" htmlFor="challenges">Main business challenges (optional)</label><textarea className="input min-h-28" rows={3} id="challenges" {...register('mainChallenges')} placeholder="Tell us what you would most like to improve..."/></div>
       </div>
       <div className="panel p-6"><div className="flex gap-3"><LockKeyhole className="shrink-0 text-brand-600 dark:text-sky-300" size={21}/><div>
-        <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{appConfig.privacy.retentionNotice}</p>
-        <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>I understand and consent to my assessment data and report being processed and emailed to {appConfig.consultant.companyName}. <span className="text-rose-600">*</span></span></label>
+        <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{currentRetentionNotice}</p>
+        <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>{isPresentationMode&&!shouldSendReportEmail?'I agree to enter fictional demonstration information, which will be stored only in this browser and will not be emailed.':`I understand and consent to my assessment data and report being processed and emailed to ${appConfig.consultant.companyName}.`} <span className="text-rose-600">*</span></span></label>
         {errors.consent&&<p role="alert" className="text-rose-600 text-sm mt-2">Please give consent before continuing.</p>}</div></div></div>
       <InfoBanner>Selected path: <strong>{type==='quick'?'Quick Assessment (approximately 25 questions)':'Detailed Assessment (approximately 75 questions)'}</strong>. Answers are saved automatically on this device.</InfoBanner>
       <div className="flex flex-wrap justify-end gap-3"><button type="button" onClick={()=>navigate('/assess')} className="btn-secondary">Back</button><button type="submit" className="btn-primary" disabled={isSubmitting}>Continue to assessment<ArrowRight size={18}/></button></div>

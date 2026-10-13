@@ -1,6 +1,6 @@
 import {useNavigate} from 'react-router-dom';
 import {ArrowUpRight,ArrowRight,Check,ShieldCheck,Wallet,Workflow,UsersRound,MonitorSmartphone,Clock3,LockKeyhole,ChartNoAxesCombined,Sparkles,FileText} from 'lucide-react';
-import {appConfig} from '../config/appConfig';
+import {currentRetentionNotice,isPresentationMode} from '../config/appConfig';
 import {useStudioStore} from '../store/useStudioStore';
 const domains=[
   {name:'Legal & Compliance',icon:ShieldCheck,sub:'Manage obligations and exposure.',color:'text-sky-600 dark:text-sky-300'},
@@ -35,6 +35,6 @@ export function LandingPage(){const navigate=useNavigate();const seedDemo=useStu
     <section><div className="flex items-end justify-between gap-4 mb-5"><div><p className="eyebrow mb-2">A WHOLE-BUSINESS VIEW</p><h2 className="section-title">Five dimensions of better performance</h2></div><span className="hidden sm:block tiny-badge">Built around practical business controls</span></div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">{domains.map(({name,icon:Icon,sub,color})=><div key={name} className="panel p-5"><div className="p-3 inline-flex rounded-xl bg-slate-100 dark:bg-slate-800"><Icon className={color} size={24}/></div><h3 className="font-bold mt-4 text-sm leading-6 text-navy-900 dark:text-white">{name}</h3><p className="text-xs muted leading-5 mt-1">{sub}</p></div>)}</div>
     </section>
-    <section className="panel p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5"><div className="flex gap-4"><div className="shrink-0 p-3 rounded-xl bg-brand-50 dark:bg-[#193e5b]"><LockKeyhole className="text-brand-700 dark:text-sky-300"/></div><div><h3 className="font-bold text-navy-900 dark:text-white">Your privacy matters</h3><p className="muted text-sm mt-2 max-w-2xl leading-relaxed">{appConfig.privacy.retentionNotice} Assessment findings are indicative and require professional review. No account or paid database is required to start.</p></div></div><button onClick={()=>navigate('/assess')} className="btn-secondary whitespace-nowrap">Get started<ArrowRight size={17}/></button></section>
+    <section className="panel p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5"><div className="flex gap-4"><div className="shrink-0 p-3 rounded-xl bg-brand-50 dark:bg-[#193e5b]"><LockKeyhole className="text-brand-700 dark:text-sky-300"/></div><div><h3 className="font-bold text-navy-900 dark:text-white">Your privacy matters</h3><p className="muted text-sm mt-2 max-w-2xl leading-relaxed">{currentRetentionNotice} Assessment findings are indicative and require professional review.{!isPresentationMode&&' No account or paid database is required to start.'}</p></div></div><button onClick={()=>navigate('/assess')} className="btn-secondary whitespace-nowrap">Get started<ArrowRight size={17}/></button></section>
   </div>;
 }

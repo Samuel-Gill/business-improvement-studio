@@ -10,7 +10,7 @@ import {PageHeading,PriorityBadge,InfoBanner} from '../components/ui/Elements';
 const printValue=(v:unknown):string=>v===undefined||v===null?'Unanswered':Array.isArray(v)?v.join(', '):v==='unknown'?"Don't Know":v==='not_applicable'?'Not Applicable':String(v);
 export function FindingsPage(){const {id}=useParams(),navigate=useNavigate(),records=useStudioStore(s=>s.records);
   const record=records.find(r=>r.id===id)||records.find(r=>r.stage==='submitted');const [filter,setFilter]=useState('all'),[search,setSearch]=useState('');
-  if(!record)return <div className="panel p-8">No assessment available. <button className="text-brand-700 dark:text-sky-300 underline" onClick={()=>navigate('/admin')}>Open workspace</button> to load demo records or start an assessment.</div>;
+  if(!record)return <div className="panel p-8">No assessment available. <button className="text-brand-700 dark:text-sky-300 underline" onClick={()=>navigate('/admin')}>Open workspace</button> to open a sample report or start an assessment.</div>;
   const score=analyzeAssessment(record),recommendations=getRecommendations(record);
   const findings=getQuestions(record).map(q=>({q,answer:record.answers[q.id],value:scoreQuestion(q,record.answers[q.id]),recommendation:recommendations.find(r=>r.supportingQuestionIds.includes(q.id))}))
     .filter(f=>f.value!==null&&f.value<3.4&&(!search||`${f.q.question} ${f.answer?.comment||''}`.toLowerCase().includes(search.toLowerCase()))&& (filter==='all'||f.q.domain===filter));

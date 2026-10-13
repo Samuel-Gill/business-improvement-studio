@@ -1,17 +1,16 @@
 import {useEffect,useState} from 'react';
 import {NavLink,Outlet,useNavigate} from 'react-router-dom';
 import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck} from 'lucide-react';
-import {appConfig} from '../../config/appConfig';
+import {appConfig,isPresentationMode} from '../../config/appConfig';
 import {useStudioStore} from '../../store/useStudioStore';
 const currentLinks=[
   {name:'Overview',to:'/',icon:Home},
   {name:'New assessment',to:'/assess',icon:ClipboardCheck},
-  {name:'Admin workspace',to:'/admin',icon:LayoutDashboard},
+  {name:isPresentationMode?'Consultant view':'Admin workspace',to:'/admin',icon:LayoutDashboard},
   {name:'Findings',to:'/findings',icon:ChartNoAxesCombined},
   {name:'Process map',to:'/process-map',icon:GitBranch},
   {name:'Improvement blueprint',to:'/blueprint',icon:Route},
-  {name:'Question bank',to:'/admin/questions',icon:FileQuestion},
-  {name:'Configuration',to:'/admin/settings',icon:Settings},
+  ...(!isPresentationMode?[{name:'Question bank',to:'/admin/questions',icon:FileQuestion},{name:'Configuration',to:'/admin/settings',icon:Settings}]:[]),
 ];
 export function AppLayout(){
   const theme=useStudioStore(s=>s.theme),setTheme=useStudioStore(s=>s.setTheme);
@@ -46,14 +45,14 @@ export function AppLayout(){
           <button onClick={()=>{setMenu(false);navigate('/assess');}} className="text-[#8ce4e5] text-sm font-bold inline-flex items-center gap-1 mt-3">Start assessment<ChevronsRight size={17}/></button>
         </div>
       </div>
-      <div className="p-5 border-t border-white/10 text-xs text-slate-400">{appConfig.consultant.companyName}<div className="mt-1">Confidential · Self-reported</div></div>
+      <div className="p-5 border-t border-white/10 text-xs text-slate-400">{appConfig.consultant.companyName}<div className="mt-1">{isPresentationMode?'Illustrative preview · Self-reported':'Confidential · Self-reported'}</div></div>
     </aside>
     <div className="min-w-0 flex-1 flex flex-col">
       <header className="h-[75px] shrink-0 flex items-center justify-between px-4 sm:px-8 bg-white/90 dark:bg-[#102237] backdrop-blur border-b border-slate-200 dark:border-slate-700/70 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0"><button className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Open navigation" onClick={()=>setMenu(true)}><Menu size={24}/></button>
           <div className="min-w-0"><div className="text-sm sm:text-base font-bold text-navy-900 dark:text-white truncate">{appConfig.branding.appName}</div>
             <div className="hidden sm:block text-xs muted">Practical assessment & business improvement</div></div></div>
-        <div className="flex items-center gap-3"><span className="hidden md:inline-flex tiny-badge">Consulting workspace</span>
+        <div className="flex items-center gap-3"><span className="hidden md:inline-flex tiny-badge">{isPresentationMode?'Presentation preview':'Consulting workspace'}</span>
           {appConfig.appearance.allowThemeToggle&&<button type="button" aria-label={theme==='light'?'Switch to dark mode':'Switch to light mode'} onClick={()=>setTheme(theme==='light'?'dark':'light')}
             className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700">{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button>}</div>
       </header>
