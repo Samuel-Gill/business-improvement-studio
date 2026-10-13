@@ -36,7 +36,7 @@ export function AppLayout(){
     {!inAssessmentFlow&&menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}
     {!inAssessmentFlow&&<aside className={`fixed z-50 lg:sticky top-0 left-0 h-screen w-[264px] bg-navy-950 text-white flex flex-col transition-transform lg:translate-x-0 ${menu?'translate-x-0':'-translate-x-full'}`}>
       <div className="px-6 pt-7 pb-7 border-b border-white/10 flex items-center gap-3">
-        <img src={appConfig.branding.appLogo} alt="Studio logo" className="w-11 h-11 rounded-xl"/>
+        <img src={appConfig.branding.appMark} alt="Transcend Solution Group emblem" className="w-12 h-12 shrink-0 rounded-xl bg-white/10 p-1.5 object-contain"/>
         <div><div className="font-extrabold text-lg leading-5">{appConfig.branding.appShortName}<span className="text-[#7ad8d9]"> Studio</span></div>
           <div className="text-xs text-slate-300 mt-1 leading-snug">{appConfig.branding.appName}</div></div>
         <button onClick={()=>setMenu(false)} className="ml-auto lg:hidden" aria-label="Close menu"><X/></button>
@@ -60,6 +60,7 @@ export function AppLayout(){
     <div className="min-w-0 flex-1 flex flex-col">
       <header className="h-[75px] shrink-0 flex items-center justify-between px-4 sm:px-8 bg-white/90 dark:bg-[#102237] backdrop-blur border-b border-slate-200 dark:border-slate-700/70 sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">{!inAssessmentFlow&&<button className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700" aria-label="Open navigation" onClick={()=>setMenu(true)}><Menu size={24}/></button>}
+          <img src={appConfig.branding.appMark} alt="" aria-hidden="true" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-navy-950 p-1 object-contain"/>
           <div className="min-w-0"><div className="text-sm sm:text-base font-bold text-navy-900 dark:text-white truncate">{appConfig.branding.appName}</div>
             <div className="hidden sm:block text-xs muted">Practical assessment & business improvement</div></div></div>
         <div className="flex items-center gap-2 sm:gap-3"><span className="hidden md:inline-flex tiny-badge">{user?.role==='admin'?'Admin workspace':'Client workspace'}</span>

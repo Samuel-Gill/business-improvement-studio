@@ -46,9 +46,9 @@ The package dependencies have **not** been downloaded or executed in the authori
 
 The only public application-wide configuration is `src/config/appConfig.ts`.
 
-Edit `branding.appName`, `appShortName`, `appDescription`, `appLogo`, `appFavicon`, `appThumbnail`, `consultant.companyName`, `consultant.email`, `consultant.supportEmail`, and `email.adminEmail`. The application name appears in the header, sidebar, browser title, landing page, reports and email contents. The logo is loaded from `branding.appLogo` for header/cover. The report has its own consistent print colors regardless of light/dark mode.
+Edit `branding.appName`, `appShortName`, `appDescription`, `appLogo`, `appMark`, `appFavicon`, `appThumbnail`, `consultant.companyName`, `consultant.email`, `consultant.supportEmail`, and `email.adminEmail`. The application name appears in the header, sidebar, browser title, landing page, reports and email contents. The full wordmark is loaded from `branding.appLogo` for sign-in, and the cropped symbol from `branding.appMark` is used for the header, sidebar, and report cover. The report has its own consistent print colors regardless of light/dark mode.
 
-Place your image files in `public/assets/` and set paths relative to `/`, e.g. `/assets/brand-logo.png`. Default artwork is editable SVG. The browser favicon is in `public/favicon.svg`.
+Place your image files in `public/assets/` and set paths relative to `/`, e.g. `/assets/brand-logo.png`. The supplied TSG artwork is stored at `public/assets/tsg-logo.png`. The compact symbol is `public/assets/tsg-mark.png`; browser and Apple touch icons are `public/favicon.png` and `public/apple-touch-icon.png`.
 
 You can disable Quick/Detailed paths, comments, drafts or progress from `appConfig.assessment`. Adjust `domainWeights` and `scoreThresholds` there. The base equal-domain weights are 1 for each. Your own scoring method should be explained to clients and validated with professionals before production use.
 

@@ -3,7 +3,8 @@ export const appConfig = {
   branding: {
     appName: 'Transcend Solution Group', appShortName: 'TSG',
     appDescription: 'Business Assessment and Improvement Platform',
-    appLogo: '/assets/logo.svg', appFavicon: '/favicon.svg', appThumbnail: '/assets/thumbnail.svg'
+    appLogo: '/assets/tsg-logo.png', appMark: '/assets/tsg-mark.png',
+    appFavicon: '/favicon.png', appThumbnail: '/assets/thumbnail.svg'
   },
   consultant: {
     companyName: 'Transcend Solution Group', email: 'admin@example.com',

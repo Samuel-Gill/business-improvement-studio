@@ -44,7 +44,7 @@ export function LoginPage() {
       </div>
       <div className="relative w-full max-w-[570px] mx-auto py-4 sm:py-9 lg:py-12">
         <div className="flex justify-center lg:justify-start">
-          <img src="/assets/tsg-logo.png" alt="Transcend Solution Group logo" className="w-[96px] sm:w-[180px] lg:w-[205px] h-auto drop-shadow-[0_18px_30px_rgba(0,0,0,.25)]"/>
+          <img src={appConfig.branding.appLogo} alt="Transcend Solution Group logo" className="w-[96px] sm:w-[180px] lg:w-[205px] h-auto drop-shadow-[0_18px_30px_rgba(0,0,0,.25)]"/>
         </div>
         <div className="hidden sm:inline-flex items-center gap-2 border border-[#6de2e1]/30 bg-[#65ced3]/10 text-[#a4ebec] px-3.5 py-1.5 rounded-full font-semibold text-xs tracking-wide mt-6 lg:mt-8"><span className="h-1.5 w-1.5 rounded-full bg-[#6ddad5]"/>YOUR BUSINESS, IN FOCUS</div>
         <h1 className="hidden sm:block text-[34px] sm:text-[44px] xl:text-[54px] font-extrabold leading-[1.13] tracking-tight mt-5">A clearer picture.<br/><span className="text-[#76dfdf]">A stronger future.</span></h1>

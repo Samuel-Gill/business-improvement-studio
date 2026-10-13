@@ -13,7 +13,7 @@ function rgb(doc:jsPDF,[r,g,b]:readonly number[]){doc.setTextColor(r,g,b);}
 function fill(doc:jsPDF,[r,g,b]:readonly number[]){doc.setFillColor(r,g,b);}
 async function loadLogoAsPng():Promise<string|null>{
   try{
-    const image=new Image();image.crossOrigin='anonymous';image.src=appConfig.branding.appLogo;
+    const image=new Image();image.crossOrigin='anonymous';image.src=appConfig.branding.appMark;
     await image.decode();const canvas=document.createElement('canvas');canvas.width=240;canvas.height=240;
     const ctx=canvas.getContext('2d');if(!ctx)return null;ctx.drawImage(image,0,0,240,240);
     return canvas.toDataURL('image/png');
