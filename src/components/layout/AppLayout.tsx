@@ -1,5 +1,5 @@
-import {useEffect,useState} from 'react';
-import {NavLink,Outlet,useNavigate} from 'react-router-dom';
+import {useEffect,useLayoutEffect,useState} from 'react';
+import {NavLink,Outlet,useLocation,useNavigate} from 'react-router-dom';
 import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck} from 'lucide-react';
 import {appConfig,isPresentationMode} from '../../config/appConfig';
 import {useStudioStore} from '../../store/useStudioStore';
@@ -15,7 +15,8 @@ const currentLinks=[
 export function AppLayout(){
   const theme=useStudioStore(s=>s.theme),setTheme=useStudioStore(s=>s.setTheme);
   const storageError=useStudioStore(s=>s.storageError), records=useStudioStore(s=>s.records);
-  const navigate=useNavigate();const [menu,setMenu]=useState(false);
+  const navigate=useNavigate();const {pathname}=useLocation();const [menu,setMenu]=useState(false);
+  useLayoutEffect(()=>{window.scrollTo(0,0);},[pathname]);
   useEffect(()=>{
     document.documentElement.classList.toggle('dark',theme==='dark');document.title=appConfig.branding.appName;
     const favicon=document.querySelector<HTMLLinkElement>('link[rel="icon"]');if(favicon)favicon.href=appConfig.branding.appFavicon;
