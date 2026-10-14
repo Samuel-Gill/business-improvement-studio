@@ -1,4 +1,5 @@
 import {appConfig} from '../config/appConfig';
+import {supabase,backendEnabled} from './supabaseClient';
 import type {AssessmentRecord} from '../types/assessment';
 import {DOMAIN_LABELS} from '../types/assessment';
 import {analyzeAssessment} from './scoringService';
@@ -6,10 +7,15 @@ import {getRecommendations} from './recommendationService';
 import {makePdf} from './pdfService';
 export class DeliveryError extends Error{}
 export async function emailAssessmentToAdmin(record:AssessmentRecord,turnstileToken:string):Promise<string>{
-  if(!turnstileToken)throw new DeliveryError('Complete the security verification to send the report.');
+  if(!backendEnabled && !turnstileToken)throw new DeliveryError('Complete the security verification to send the report.');
   const report=await makePdf(record,'admin');
   const base64=report.output('datauristring').split(',')[1];
   if(base64.length>3_500_000)throw new DeliveryError('PDF is too large for email delivery. Download a copy and contact the consultant.');
+  if(supabase){
+    const {data,error}=await supabase.functions.invoke('send-assessment-report',{body:{assessmentId:record.id,pdfBase64:base64}});
+    if(error||!data?.accepted||!data?.id)throw new DeliveryError(data?.error||error?.message||'Cloud report email failed. The assessment was saved; please retry.');
+    return data.id as string;
+  }
   const score=analyzeAssessment(record),recommendations=getRecommendations(record);
   let response:Response;
   try{

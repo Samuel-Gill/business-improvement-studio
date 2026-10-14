@@ -8,12 +8,13 @@ import {companySchema,createAssessment} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
 import {appConfig,currentRetentionNotice,shouldSendReportEmail,isPresentationMode} from '../config/appConfig';
 import type {AssessmentType} from '../types/assessment';
+import {backendEnabled} from '../services/supabaseClient';
 type FormInput=z.input<typeof companySchema>;
 const industries=['Professional services','Retail & ecommerce','Manufacturing','Wholesale & distribution','Construction','Hospitality','Healthcare','Education','Technology','Financial services','Nonprofit','Other'];
 export function CompanyInfoPage(){const navigate=useNavigate();const [params]=useSearchParams();const type:AssessmentType=params.get('type')==='detailed'?'detailed':'quick';
-  const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides);
+  const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides),bank=useStudioStore(s=>s.bank);
   const {register,handleSubmit,formState:{errors,isSubmitting}}=useForm<FormInput>({resolver:zodResolver(companySchema),defaultValues:{assessmentType:type,consent:false}});
-  const onSubmit=async (raw:FormInput)=>{const company=companySchema.parse(raw);const record=createAssessment(company,type,overrides);await upsert(record);navigate(`/assess/questions/${record.id}`);};
+  const onSubmit=async (raw:FormInput)=>{const company=companySchema.parse(raw);const record=createAssessment(company,type,overrides,backendEnabled?bank:undefined);await upsert(record);navigate(`/assess/questions/${record.id}`);};
   const field=(name:'organizationName'|'countryState'|'website'|'contactPerson'|'contactEmail'|'contactPhone',label:string,placeholder='',required=false,kind='text')=><div key={name}>
     <label className="field-label" htmlFor={`field-${name}`}>{label} {required&&<span className="text-rose-600">*</span>}</label>
     <input id={`field-${name}`} type={kind} placeholder={placeholder} className="input" {...register(name)}/>
@@ -36,10 +37,10 @@ export function CompanyInfoPage(){const navigate=useNavigate();const [params]=us
         <div className="mt-5"><label className="field-label" htmlFor="challenges">Main business challenges (optional)</label><textarea className="input min-h-28" rows={3} id="challenges" {...register('mainChallenges')} placeholder="Tell us what you would most like to improve..."/></div>
       </div>
       <div className="panel p-6"><div className="flex gap-3"><LockKeyhole className="shrink-0 text-brand-600 dark:text-sky-300" size={21}/><div>
-        <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{currentRetentionNotice}</p>
-        <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>{isPresentationMode&&!shouldSendReportEmail?'I understand my information is stored in this browser, is not emailed or synchronized, and must not include confidential details.':`I understand and consent to my assessment data and report being processed and emailed to ${appConfig.consultant.companyName}.`} <span className="text-rose-600">*</span></span></label>
+        <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{backendEnabled?'Your assessment is saved to your secure account. Authorized administrators can review submissions and generated reports.':' '+currentRetentionNotice}</p>
+        <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>{backendEnabled?'I agree to my assessment being securely stored and my submitted report being emailed to Transcend Solution Group administrators.':isPresentationMode&&!shouldSendReportEmail?'I understand my information is stored in this browser, is not emailed or synchronized, and must not include confidential details.':`I understand and consent to my assessment data and report being processed and emailed to ${appConfig.consultant.companyName}.`} <span className="text-rose-600">*</span></span></label>
         {errors.consent&&<p role="alert" className="text-rose-600 text-sm mt-2">Please give consent before continuing.</p>}</div></div></div>
-      <InfoBanner>Selected path: <strong>{type==='quick'?'Quick Assessment (approximately 25 questions)':'Detailed Assessment (approximately 75 questions)'}</strong>. Answers are saved automatically on this device.</InfoBanner>
+      <InfoBanner>Selected path: <strong>{type==='quick'?'Quick Assessment (approximately 25 questions)':'Detailed Assessment (approximately 75 questions)'}</strong>. {backendEnabled?'Answers are saved securely to your account.':'Answers are saved automatically on this device.'}</InfoBanner>
       <div className="flex flex-wrap justify-end gap-3"><button type="button" onClick={()=>navigate('/assess')} className="btn-secondary">Back</button><button type="submit" className="btn-primary" disabled={isSubmitting}>Continue to assessment<ArrowRight size={18}/></button></div>
     </form>
   </div>;

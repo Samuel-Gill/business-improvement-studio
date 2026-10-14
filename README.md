@@ -1,3 +1,16 @@
+## Optional Supabase backend (new)
+
+The project now supports **two modes**:
+
+- **Local mode (default):** leave both `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` unset to keep the original demonstration login, IndexedDB storage and original local workflow.
+- **Cloud mode:** configure both Vite variables to use Supabase Authentication, role-protected client records, centrally managed questions, private stored PDFs, and administrator-only report emails through a Supabase Edge Function + Resend.
+
+Start with **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)**. Run the included SQL migration to create the RLS-protected schema and seed all **75 current questions**. Create users under Supabase Authentication, promote your administrator through SQL Editor, deploy `send-assessment-report`, and set its Resend / admin-recipient secrets. No backend is provisioned merely by applying the patch.
+
+Cloud mode does **not** fall back to local authentication when Supabase is unreachable. The local demonstration passwords must never be used to protect real customer information. Do not store Supabase service-role or Resend keys in frontend `VITE_` variables.
+
+---
+
 # Business Improvement Studio
 
 A professional, mobile-responsive React + TypeScript business assessment and consulting workspace. The source code is ready to install, configure and deploy to Vercel. The application runs its assessment logic and draft storage in the browser; an intentionally small **Vercel serverless endpoint** handles the security-sensitive step of emailing private PDF reports.

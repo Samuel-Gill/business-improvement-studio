@@ -5,11 +5,16 @@ import {useStudioStore} from '../store/useStudioStore';
 import {analyzeAssessment} from '../services/scoringService';
 import {downloadReport} from '../services/pdfService';
 import {appConfig} from '../config/appConfig';
+import {backendEnabled} from '../services/supabaseClient';
+import {useAuth} from '../auth/AuthProvider';
+import {getStoredReport} from '../services/cloudService';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 
 /** Browser-local consultant overview; does not provide authentication or shared storage. */
 export function ConsultantOverviewPage(){
   const navigate=useNavigate();
+  const {user}=useAuth();
+  const admin=user?.role==='admin';
   const records=useStudioStore(s=>s.records),seedDemo=useStudioStore(s=>s.seedDemo);
   const [search,setSearch]=useState(''),[kind,setKind]=useState('all'),[error,setError]=useState('');
   const completed=records.filter(r=>r.stage==='submitted');
@@ -23,16 +28,16 @@ export function ConsultantOverviewPage(){
   };
   const report=async(id:string)=>{
     const record=records.find(r=>r.id===id);if(!record)return;
-    try{setError('');await downloadReport(record,'admin');}
+    try{setError('');await downloadReport(record,backendEnabled&&!admin?'client':'admin');}
     catch{setError('The report could not be generated. Please try again.');}
   };
   return <div className="space-y-6">
-    <PageHeading eyebrow="CONSULTANT VIEW / ASSESSMENT OVERVIEW" title="Business assessment overview"
-      description="Explore business readiness, review individual assessments, and see where consultants can focus next."
+    <PageHeading eyebrow={backendEnabled?(admin?'ADMIN / ASSESSMENT OVERVIEW':'MY ACCOUNT / ASSESSMENTS'):'CONSULTANT VIEW / ASSESSMENT OVERVIEW'} title={backendEnabled?(admin?'All client assessments':'My assessments'):'Business assessment overview'}
+      description={backendEnabled?(admin?'Review assessments submitted by every registered client.':'Review only the assessments saved under your account.'): 'Explore business readiness, review individual assessments, and see where consultants can focus next.'}
       action={<button className="btn-primary" onClick={()=>navigate('/assess')}><ClipboardCheck size={18}/>New assessment</button>}/>
     {error&&<InfoBanner tone="warning">{error}</InfoBanner>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{[
-      {label:'Assessments',value:records.length,icon:Building2,sub:'In this browser'},
+      {label:'Assessments',value:records.length,icon:Building2,sub:backendEnabled?'In your account':'In this browser'},
       {label:'Completed',value:completed.length,icon:ClipboardCheck,sub:'Ready to review'},
       {label:'Quick / Detailed',value:`${records.filter(r=>r.type==='quick').length} / ${records.filter(r=>r.type==='detailed').length}`,icon:ChartNoAxesColumnIncreasing,sub:'Assessment formats'},
       {label:'Average maturity',value:average,icon:TrendingUp,sub:'Completed assessments · out of 5'}
@@ -59,11 +64,12 @@ export function ConsultantOverviewPage(){
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <div className="text-left lg:text-right min-w-24"><div className="text-xs muted">Maturity score</div><div className="text-xl font-extrabold text-brand-700 dark:text-sky-300">{result.overall===null?'—':`${result.overall.toFixed(2)} / 5`}</div></div>
             <button className="btn-primary" onClick={()=>navigate(r.stage==='submitted'?`/results/${r.id}`:`/assess/questions/${r.id}`)}><Eye size={17}/>{r.stage==='submitted'?'View results':'Continue'}</button>
-            {appConfig.reports.allowAdminDownload&&r.stage==='submitted'&&<button className="btn-secondary" onClick={()=>void report(r.id)}><FileDown size={17}/>Report PDF</button>}
+            {(appConfig.reports.allowAdminDownload||backendEnabled)&&r.stage==='submitted'&&<button className="btn-secondary" onClick={()=>void report(r.id)}><FileDown size={17}/>Report PDF</button>}
+            {backendEnabled&&admin&&r.stage==='submitted'&&!r.isDemo&&<button className="btn-secondary" onClick={()=>void getStoredReport(r.id).catch(e=>setError(e instanceof Error?e.message:'No stored report'))}>Stored PDF</button>}
           </div>
         </article>;
       })}{!visible.length&&<div className="text-center p-10 muted">No matching assessments. View the example assessment or begin a new one.</div>}</div>
     </section>
-    <p className="text-xs muted">Records are stored in this browser and are not synchronized or protected by consultant sign-in.</p>
+    <p className="text-xs muted">{backendEnabled?'Live account records are protected by Supabase Row Level Security; example assessments are local to this session.':'Records are stored in this browser and are not synchronized or protected by consultant sign-in.'}</p>
   </div>;
 }

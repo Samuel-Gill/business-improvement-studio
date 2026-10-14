@@ -53,10 +53,10 @@ export function questionBankLabel(overrides:Record<string,QuestionOverride>={}):
   let h=2166136261;for(let i=0;i<serialized.length;i++){h^=serialized.charCodeAt(i);h=Math.imul(h,16777619);}
   return `${QUESTION_BANK_VERSION}+local.${(h>>>0).toString(36)}`;
 }
-export function createAssessment(company:CompanyInfo,type:AssessmentType,overrides:Record<string,QuestionOverride>={}):AssessmentRecord{
+export function createAssessment(company:CompanyInfo,type:AssessmentType,overrides:Record<string,QuestionOverride>={},bank?:AssessmentQuestion[]):AssessmentRecord{
   const now=new Date().toISOString();
   return {id:crypto.randomUUID(), company:{...company,assessmentType:type},type,answers:{},
-    questionBankVersion:questionBankLabel(overrides),questionSnapshot:createQuestionSnapshot(overrides),
+    questionBankVersion:bank?`cloud-${new Date().toISOString()}`:questionBankLabel(overrides),questionSnapshot:bank?bank.map(q=>({...q,conditionalRules:q.conditionalRules?[...q.conditionalRules]:undefined})):createQuestionSnapshot(overrides),
     createdAt:now,updatedAt:now,stage:'draft',emailStatus:'not_sent'};
 }
 export function upgradeAssessment(source:AssessmentRecord):AssessmentRecord{

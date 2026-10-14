@@ -12,19 +12,20 @@ import {emailAssessmentToAdmin} from '../services/emailService';
 import {DomainRadar,DomainBars,RiskPie,PriorityMatrix} from '../components/charts/AssessmentCharts';
 import {PageHeading,InfoBanner,PriorityBadge} from '../components/ui/Elements';
 import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
+import {backendEnabled} from '../services/supabaseClient';
 const timeframes=['0–30 days','31–60 days','61–90 days','Longer term'] as const;
 export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
   const record=records.find(r=>r.id===id),[downloading,setDownloading]=useState(false),[retrying,setRetrying]=useState(false),[token,setToken]=useState(''),[alert,setAlert]=useState('');
-  if(!record)return <div className="panel p-8">Report not found in this browser. Assessments are saved on this device and do not synchronize between browsers. Return to the home page to view an example report or begin an assessment.</div>;
+  if(!record)return <div className="panel p-8">Assessment not found or not available to your account.</div>;
   if(record.stage==='draft')return <div className="panel p-8"><h1 className="section-title mb-4">Finish your assessment first</h1><button className="btn-primary" onClick={()=>navigate(`/assess/questions/${record.id}`)}>Continue questions<ArrowRight size={17}/></button></div>;
   const data=analyzeAssessment(record),recommendations=getRecommendations(record);
   const validDomains=data.domains.filter(d=>d.score!==null).sort((a,b)=>(b.score||0)-(a.score||0));
   const notice=(location.state as {submissionMessage?:string}|null)?.submissionMessage;
   const download=async()=>{setDownloading(true);try{await downloadReport(record,'client');}catch{setAlert('Unable to generate the report in this browser. Please try again.');}finally{setDownloading(false);}};
   const upgrade=async()=>{const next=upgradeAssessment(record);await upsert(next);navigate(`/assess/questions/${next.id}`);};
-  const retry=async()=>{if(retrying)return;if(!token){setAlert('Complete security verification before retrying email delivery.');return;}
+  const retry=async()=>{if(retrying)return;if(!backendEnabled&&!token){setAlert('Complete security verification before retrying email delivery.');return;}
     setRetrying(true);setAlert('');await upsert({...record,emailStatus:'sending'});
-    try{const deliveryId=await emailAssessmentToAdmin(record,token);
+    try{const deliveryId=await emailAssessmentToAdmin(record,backendEnabled?'':token);
       await upsert({...record,emailStatus:'sent',deliveryId,emailError:undefined});setAlert('Provider accepted the administrator PDF email.');}
     catch(e){const text=e instanceof Error?e.message:'Delivery failed';await upsert({...record,emailStatus:'failed',emailError:text});setAlert(text);}
     finally{setRetrying(false);setToken('');}
@@ -65,10 +66,10 @@ export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),loca
     <div className="panel p-6 flex flex-col lg:flex-row gap-4 lg:items-center justify-between"><div><h2 className="font-bold text-lg">Next steps</h2><p className="muted text-sm mt-1">Review the findings, validate key assumptions and agree action owners.</p></div>
       <div className="flex flex-wrap gap-3">{record.type==='quick'&&appConfig.assessment.enableDetailedAssessment&&<button className="btn-primary" onClick={()=>void upgrade()}>Upgrade to detailed<ArrowRight size={17}/></button>}
         <button className="btn-secondary" onClick={()=>navigate(`/findings/${record.id}`)}>Explore findings</button></div></div>
-    {(!isPresentationMode||shouldSendReportEmail)&&<div className="panel p-6"><h2 className="font-bold text-lg flex items-center gap-2"><Send size={18}/>Administrator delivery status</h2>
+    {(backendEnabled||!isPresentationMode||shouldSendReportEmail)&&<div className="panel p-6"><h2 className="font-bold text-lg flex items-center gap-2"><Send size={18}/>Administrator delivery status</h2>
       <p className="muted mt-2 text-sm">{record.emailStatus==='sent'?'The provider accepted the full administrator PDF for delivery. Inbox receipt is not guaranteed.':record.emailStatus==='failed'?`Not sent: ${record.emailError||'The last attempt was unsuccessful.'}`:record.emailStatus==='sending'?'Delivery started but not confirmed. You can attempt again if needed.':'No confirmed email submission.'}</p>
       {record.emailStatus==='sent'&&record.deliveryId&&<p className="muted text-xs mt-2">Provider reference: {record.deliveryId}</p>}
-      {!record.isDemo&&record.emailStatus!=='sent'&&shouldSendReportEmail&&<div className="mt-5 max-w-xl space-y-3"><TurnstileWidget onToken={setToken}/><button className="btn-secondary" disabled={retrying||!token} onClick={()=>void retry()}><RotateCcw size={17}/>{retrying?'Sending…':'Retry sending report to administrator'}</button></div>}
+      {!record.isDemo&&record.emailStatus!=='sent'&&(backendEnabled||shouldSendReportEmail)&&<div className="mt-5 max-w-xl space-y-3">{!backendEnabled&&<TurnstileWidget onToken={setToken}/>}<button className="btn-secondary" disabled={retrying||(!backendEnabled&&!token)} onClick={()=>void retry()}><RotateCcw size={17}/>{retrying?'Sending…':'Retry sending report to administrator'}</button></div>}
     </div>}
     <div className="text-xs muted leading-relaxed pb-3"><Building2 className="inline mr-1" size={14}/>{appConfig.privacy.limitationsNotice}</div>
   </div>;

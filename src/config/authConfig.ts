@@ -26,7 +26,7 @@ export const authConfig = {
 } as const;
 
 export type AppRole = (typeof authConfig.accounts)[number]['role'];
-export type AccountId = (typeof authConfig.accounts)[number]['id'];
+export type AccountId = string;
 export type AuthUser = {
   id: AccountId;
   role: AppRole;

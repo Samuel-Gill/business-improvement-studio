@@ -17,6 +17,9 @@ const escapeHtml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 export default async function handler(req:VercelRequest,res:VercelResponse){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
+  // Do not expose the legacy public email path while the authenticated Supabase flow is enabled.
+  if(process.env.VITE_SUPABASE_URL||process.env.VITE_SUPABASE_ANON_KEY)
+    return res.status(410).json({error:'Use the authenticated Supabase report endpoint.'});
   if(process.env.ALLOWED_ORIGIN){
     const origin=req.headers.origin;
     if(!origin||origin!==process.env.ALLOWED_ORIGIN)return res.status(403).json({error:'Origin not permitted'});

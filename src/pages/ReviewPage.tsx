@@ -8,6 +8,7 @@ import {getMissingRequired,getQuestions,isAnswered} from '../services/assessment
 import {emailAssessmentToAdmin} from '../services/emailService';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
+import {backendEnabled} from '../services/supabaseClient';
 const pretty=(v:unknown)=>v===undefined||v===null||v===''?'Not answered':v==='unknown'?"Don't Know / Needs Review":v==='not_applicable'?'Not Applicable':Array.isArray(v)?v.join(', '):String(v);
 export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
   const record=records.find(r=>r.id===id);
@@ -21,17 +22,17 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
     if(missing.length){setMessage(`Please answer ${missing.length} required question(s) before submitting.`);return;}
     setSending(true);setMessage('');
     const submitted={...record,stage:'submitted' as const,submittedAt:new Date().toISOString(),emailStatus:'not_sent' as const};
-    await upsert(submitted);
-    if(!shouldSendReportEmail){navigate(`/results/${record.id}`,{state:{submissionMessage:isPresentationMode?'Assessment complete. Your results are ready. The record is saved in this browser; no email was sent.':'Assessment saved locally. Automated email is disabled by configuration.'}});return;}
-    if(!token){await upsert({...submitted,emailStatus:'failed',emailError:'Email verification is unavailable or incomplete. Retry from results after configuring email.'});
+    try{await upsert(submitted);}catch{setMessage('Could not save your submission to Supabase. Check your connection and try again.');setSending(false);return;}
+    if(!backendEnabled&&!shouldSendReportEmail){navigate(`/results/${record.id}`,{state:{submissionMessage:isPresentationMode?'Assessment complete. Your results are ready. The record is saved in this browser; no email was sent.':'Assessment saved locally. Automated email is disabled by configuration.'}});return;}
+    if(!backendEnabled&&!token){await upsert({...submitted,emailStatus:'failed',emailError:'Email verification is unavailable or incomplete. Retry from results after configuring email.'});
       navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. The report was not emailed; use Retry on the results page.'}});return;}
     await upsert({...submitted,emailStatus:'sending'});
-    try{const deliveryId=await emailAssessmentToAdmin(submitted,token);
+    try{const deliveryId=await emailAssessmentToAdmin(submitted,backendEnabled?'':token);
       await upsert({...submitted,emailStatus:'sent',deliveryId,emailError:undefined});
       navigate(`/results/${record.id}`,{state:{submissionMessage:'Email provider accepted the administrator report with a PDF attachment.'}});
     }catch(err){const reason=err instanceof Error?err.message:'Unable to send report';
       await upsert({...submitted,emailStatus:'failed',emailError:reason});
-      navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. Email was not accepted; you can retry from your results.'}});
+      navigate(`/results/${record.id}`,{state:{submissionMessage:backendEnabled?'Assessment saved securely. Email was not accepted; you can retry from your results.':'Assessment saved locally. Email was not accepted; you can retry from your results.'}});
     }finally{setSending(false);}
   };
   return <div className="mx-auto w-full min-w-0 max-w-[1040px]"><PageHeading eyebrow="STEP 04 / FINAL REVIEW" title="Review your assessment" description="Check your answers and add any final context. You can return to any question without losing your work."/>
@@ -49,9 +50,9 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
         })}</div></div>;
     })}
     <div className="panel p-6 sm:p-8 mt-7 space-y-5"><div className="flex items-start gap-3"><CheckCircle2 size={24} className="text-teal-600 dark:text-teal-300 shrink-0"/><div><h2 className="font-bold text-lg text-navy-900 dark:text-white">Ready to submit?</h2>
-      <p className="muted mt-2 text-sm leading-relaxed">{isPresentationMode&&!shouldSendReportEmail?'Your answers will be scored to produce findings, recommendations and a downloadable report. The assessment is saved in this browser, and email delivery is not enabled.':'Your answers will be scored and a professional report will be generated. If email delivery is configured, an administrator PDF is sent to the consulting team. Email acceptance does not guarantee inbox delivery.'}</p></div></div>
-      {shouldSendReportEmail&&<TurnstileWidget onToken={setToken}/>}
-      {!isPresentationMode&&<InfoBanner>The assessment and email delivery are separate steps. If sending fails, your completed assessment remains in local storage for retry and permitted downloads.</InfoBanner>}
+      <p className="muted mt-2 text-sm leading-relaxed">{backendEnabled?'Your answers will be saved to your secure account. An administrator PDF report will be emailed to the consulting team. Email acceptance does not guarantee inbox delivery.':isPresentationMode&&!shouldSendReportEmail?'Your answers will be scored to produce findings, recommendations and a downloadable report. The assessment is saved in this browser, and email delivery is not enabled.':'Your answers will be scored and a professional report will be generated. If email delivery is configured, an administrator PDF is sent to the consulting team. Email acceptance does not guarantee inbox delivery.'}</p></div></div>
+      {!backendEnabled&&shouldSendReportEmail&&<TurnstileWidget onToken={setToken}/>}
+      {!isPresentationMode&&!backendEnabled&&<InfoBanner>The assessment and email delivery are separate steps. If sending fails, your completed assessment remains in local storage for retry and permitted downloads.</InfoBanner>}
       {message&&<div role="alert" className="text-rose-600 flex items-start gap-2 text-sm"><AlertTriangle size={18}/>{message}</div>}
       <div className="flex flex-wrap justify-between gap-3"><button type="button" className="btn-secondary" disabled={sending} onClick={()=>navigate(`/assess/questions/${record.id}`)}><ArrowLeft size={17}/>Back to questions</button>
         <button type="button" className="btn-primary" disabled={sending||missing.length>0} onClick={()=>void submit()}>{sending?'Generating and sending report…':'Complete assessment'}{!sending&&<Send size={17}/>}</button></div>

@@ -1,40 +1,62 @@
-import {createContext,useCallback,useContext,useState,type ReactNode} from 'react';
+import {createContext,useCallback,useContext,useEffect,useState,type ReactNode} from 'react';
 import {lookupAccount,verifyCredentials,type AuthUser} from '../config/authConfig';
+import {backendEnabled,supabase} from '../services/supabaseClient';
+import {useStudioStore} from '../store/useStudioStore';
 
-const SESSION_KEY = 'tsg-access-account';
-type AuthContextValue = {
-  user: AuthUser | null;
-  signIn: (identifier: string, password: string) => boolean;
-  signOut: () => void;
+const SESSION_KEY='tsg-access-account';
+type AuthContextValue={
+  user:AuthUser|null; ready:boolean; signIn:(identifier:string,password:string)=>Promise<boolean>;
+  signOut:()=>Promise<void>;
 };
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-function restoreUser(): AuthUser | null {
-  try {
-    return lookupAccount(window.sessionStorage.getItem(SESSION_KEY));
-  } catch {
-    return null;
-  }
+const AuthContext=createContext<AuthContextValue|null>(null);
+function restoreLocal():AuthUser|null{
+  try{return lookupAccount(window.sessionStorage.getItem(SESSION_KEY));}catch{return null;}
 }
-
-export function AuthProvider({children}: {children: ReactNode}) {
-  const [user,setUser] = useState<AuthUser | null>(restoreUser);
-  const signIn = useCallback((identifier: string,password: string): boolean => {
-    const matched = verifyCredentials(identifier,password);
-    if (!matched) return false;
+export function AuthProvider({children}:{children:ReactNode}){
+  const [user,setUser]=useState<AuthUser|null>(backendEnabled?null:restoreLocal);
+  const [ready,setReady]=useState(!backendEnabled);
+  const [revision,setRevision]=useState(0);
+  useEffect(()=>{
+    if(!supabase)return;
+    let active=true;let sequence=0;
+    const refresh=async()=>{
+      const current=++sequence;
+      try{
+        // getUser verifies the token with Supabase Auth; never trust a cached role.
+        const {data:{user:remoteUser},error}=await supabase.auth.getUser();
+        if(error||!remoteUser){if(active&&current===sequence)setUser(null);return;}
+        const {data:profile,error:profileError}=await supabase.from('profiles')
+          .select('role,display_name').eq('id',remoteUser.id).single();
+        if(profileError||!profile){if(active&&current===sequence)setUser(null);return;}
+        if(active&&current===sequence)setUser({id:remoteUser.id,role:profile.role==='admin'?'admin':'client',
+          displayName:profile.display_name||remoteUser.email||'Client',email:remoteUser.email||''});
+      }catch{if(active&&current===sequence)setUser(null);}
+      finally{if(active&&current===sequence)setReady(true);}
+    };
+    const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{
+      // Defer async Supabase calls outside the synchronous auth callback.
+      setTimeout(()=>{if(active)void refresh();},0);
+    });
+    void refresh();
+    return ()=>{active=false;sequence++;subscription.unsubscribe();};
+  },[revision]);
+  const signIn=useCallback(async(identifier:string,password:string):Promise<boolean>=>{
+    if(supabase){
+      const {error}=await supabase.auth.signInWithPassword({email:identifier.trim(),password});
+      if(error)return false;
+      setReady(false);setRevision(n=>n+1);
+      return true;
+    }
+    const matched=verifyCredentials(identifier,password);
+    if(!matched)return false;
     setUser(matched);
-    try {window.sessionStorage.setItem(SESSION_KEY,matched.id);} catch {/* session lasts until reload */}
+    try{sessionStorage.setItem(SESSION_KEY,matched.id);}catch{/* only until reload */}
     return true;
   },[]);
-  const signOut = useCallback(() => {
-    try {window.sessionStorage.removeItem(SESSION_KEY);} catch {/* continue */}
-    setUser(null);
+  const signOut=useCallback(async()=>{
+    if(supabase){await supabase.auth.signOut({scope:'local'});useStudioStore.getState().clearSession();setUser(null);setReady(true);}
+    else{try{sessionStorage.removeItem(SESSION_KEY);}catch{/* noop */}setUser(null);}
   },[]);
-  return <AuthContext.Provider value={{user,signIn,signOut}}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{user,ready,signIn,signOut}}>{children}</AuthContext.Provider>;
 }
-
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used inside AuthProvider');
-  return context;
-}
+export function useAuth(){const context=useContext(AuthContext);if(!context)throw new Error('useAuth must be inside AuthProvider');return context;}

@@ -1,4 +1,4 @@
-import {StrictMode,useEffect} from 'react';
+import {StrictMode,useEffect,type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Navigate} from 'react-router-dom';
 import {AppLayout} from './components/layout/AppLayout';
@@ -20,16 +20,23 @@ import {ProcessMapPage} from './pages/ProcessMapPage';
 import {BlueprintPage} from './pages/BlueprintPage';
 import {QuestionBankPage} from './pages/QuestionBankPage';
 import {AdminSettingsPage} from './pages/AdminSettingsPage';
+import {CloudQuestionBankPage} from './pages/CloudQuestionBankPage';
+import {ClientDirectoryPage} from './pages/ClientDirectoryPage';
+import {backendEnabled} from './services/supabaseClient';
+import {useAuth} from './auth/AuthProvider';
 import {useStudioStore} from './store/useStudioStore';
 import {assessmentQuestions} from './data/assessmentQuestions';
 import {validateQuestionBank} from './services/assessmentService';
 import './index.css';
-function WorkspaceBootstrap(){const hydrate=useStudioStore(s=>s.hydrate),hydrated=useStudioStore(s=>s.hydrated);
+function WorkspaceBootstrap(){const {user}=useAuth();const hydrate=useStudioStore(s=>s.hydrate),hydrated=useStudioStore(s=>s.hydrated),activeUserId=useStudioStore(s=>s.activeUserId);
   const errors=validateQuestionBank(assessmentQuestions);
-  useEffect(()=>{void hydrate();},[hydrate]);
+  useEffect(()=>{void hydrate(user?.id);},[hydrate,user?.id]);
   if(errors.length)return <div className="m-8 bg-rose-50 p-6 text-rose-900 rounded-xl"><h1 className="text-xl font-bold">Invalid question bank configuration</h1><ul>{errors.map(e=><li key={e}>{e}</li>)}</ul><p>Correct src/data/assessmentQuestions.ts before continuing.</p></div>;
-  if(!hydrated)return <div className="min-h-screen flex items-center justify-center p-8 bg-slate-50 text-navy-900"><div className="text-center"><div className="h-10 w-10 border-4 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto"/><p className="mt-5 font-semibold">Loading your local workspace…</p></div></div>;
-  return <AppLayout/>;
+  if(!hydrated||(backendEnabled&&activeUserId!==user?.id))return <div className="min-h-screen flex items-center justify-center p-8 bg-slate-50 text-navy-900"><div className="text-center"><div className="h-10 w-10 border-4 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto"/><p className="mt-5 font-semibold">Loading your assessment workspace…</p></div></div>;
+  return <AppLayout key={user?.id}/>;
+}
+function AdminOnly({children}:{children:ReactNode}){
+  const {user}=useAuth();return user?.role==='admin'?<>{children}</>:<Navigate to="/my-assessments" replace/>;
 }
 function Bootstrap(){
   return <AuthProvider><Routes>
@@ -41,9 +48,11 @@ function Bootstrap(){
     <Route path="assess/questions/:id" element={<AssessmentPage/>}/>
     <Route path="assess/review/:id" element={<ReviewPage/>}/>
     <Route path="results/:id" element={<ResultsPage/>}/><Route path="client/:id" element={<ClientSummaryPage/>}/>
-    <Route path="admin" element={isPresentationMode?<ConsultantOverviewPage/>:<AdminDashboardPage/>}/>
-    <Route path="admin/questions" element={isPresentationMode?<Navigate to="/" replace/>:<QuestionBankPage/>}/>
-    <Route path="admin/settings" element={isPresentationMode?<Navigate to="/" replace/>:<AdminSettingsPage/>}/>
+    <Route path="admin" element={backendEnabled?<AdminOnly><ConsultantOverviewPage/></AdminOnly>:isPresentationMode?<ConsultantOverviewPage/>:<AdminDashboardPage/>}/>
+    <Route path="my-assessments" element={<ConsultantOverviewPage/>}/>
+    <Route path="admin/clients" element={backendEnabled?<AdminOnly><ClientDirectoryPage/></AdminOnly>:<Navigate to="/" replace/>}/>
+    <Route path="admin/questions" element={backendEnabled?<AdminOnly><CloudQuestionBankPage/></AdminOnly>:isPresentationMode?<Navigate to="/" replace/>:<QuestionBankPage/>}/>
+    <Route path="admin/settings" element={backendEnabled?<Navigate to="/" replace/>:isPresentationMode?<Navigate to="/" replace/>:<AdminSettingsPage/>}/>
     <Route path="findings" element={<FindingsPage/>}/><Route path="findings/:id" element={<FindingsPage/>}/>
     <Route path="process-map" element={<ProcessMapPage/>}/><Route path="process-map/:id" element={<ProcessMapPage/>}/>
     <Route path="blueprint" element={<BlueprintPage/>}/><Route path="blueprint/:id" element={<BlueprintPage/>}/>

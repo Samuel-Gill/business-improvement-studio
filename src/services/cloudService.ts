@@ -1,0 +1,64 @@
+import {supabase} from './supabaseClient';
+import type {AssessmentQuestion,AssessmentRecord} from '../types/assessment';
+import {validateQuestionBank} from './assessmentService';
+
+function client(){if(!supabase)throw new Error('Supabase is not configured');return supabase;}
+export async function readCloudAssessments():Promise<AssessmentRecord[]>{
+  // RLS returns only the signed-in user's records, or all records for administrators.
+  const rows: {data:AssessmentRecord;delivery_status:string;delivery_id:string|null}[]=[];
+  // The Data API defaults to a 1,000-row response limit; paginate the full admin inbox.
+  for(let start=0;;start+=500){
+    const {data,error}=await client().from('assessments').select('data,delivery_status,delivery_id')
+      .order('updated_at',{ascending:false}).range(start,start+499);
+    if(error)throw error;
+    rows.push(...(data||[]) as typeof rows);
+    if(!data||data.length<500)break;
+  }
+  return rows.map(row=>({...row.data as AssessmentRecord,
+    emailStatus:row.delivery_status==='sent'?'sent':row.delivery_status==='failed'?'failed':'not_sent',
+    deliveryId:row.delivery_id||undefined}));
+}
+export async function writeCloudAssessment(record:AssessmentRecord,expectedOwnerId:string):Promise<void>{
+  if(record.isDemo)return; // Never upload fabricated examples as real submissions.
+  const {data:{user},error:authError}=await client().auth.getUser();
+  if(authError||!user||user.id!==expectedOwnerId)throw new Error('Session changed. Sign in and retry before saving.');
+  const {error}=await client().from('assessments').upsert({
+    id:record.id,owner_id:user.id,stage:record.stage,data:record,updated_at:record.updatedAt
+  },{onConflict:'id'});
+  if(error)throw error;
+}
+export async function removeCloudAssessment(id:string):Promise<void>{
+  const {error}=await client().from('assessments').delete().eq('id',id);
+  if(error)throw error;
+}
+export async function readCloudBank():Promise<AssessmentQuestion[]>{
+  const {data,error}=await client().from('question_bank').select('content').eq('active',true).order('position',{ascending:true});
+  if(error)throw error;
+  const bank=(data||[]).map(row=>row.content as AssessmentQuestion);
+  if(!bank.length)throw new Error('The published question bank is empty. Ask an administrator to load the initial migration.');
+  const errors=validateQuestionBank(bank);
+  if(errors.length)throw new Error(`The published question bank needs attention: ${errors.join('; ')}`);
+  return bank;
+}
+export async function listCloudQuestions(){
+  const {data,error}=await client().from('question_bank').select('id,content,position,active').order('position');
+  if(error)throw error;
+  return (data||[]) as {id:string;content:AssessmentQuestion;position:number;active:boolean}[];
+}
+export async function saveCloudQuestion(question:AssessmentQuestion,position:number,active=true):Promise<void>{
+  const {error}=await client().from('question_bank').update({content:question,active,position}).eq('id',question.id);
+  if(error)throw error;
+}
+export async function listProfiles(){
+  const {data,error}=await client().from('profiles').select('id,email,display_name,role,created_at').order('created_at',{ascending:false});
+  if(error)throw error;
+  return data||[];
+}
+export async function getStoredReport(assessmentId:string):Promise<void>{
+  const {data:reports,error}=await client().from('reports').select('storage_path').eq('assessment_id',assessmentId).order('created_at',{ascending:false}).limit(1);
+  if(error)throw error;
+  if(!reports?.length)throw new Error('No stored PDF yet. You can generate a report from the assessment results.');
+  const {data,error:linkError}=await client().storage.from('assessment-reports').createSignedUrl(reports[0].storage_path,60);
+  if(linkError||!data?.signedUrl)throw linkError||new Error('Cannot open stored report');
+  window.location.assign(data.signedUrl);
+}

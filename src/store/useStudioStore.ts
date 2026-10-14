@@ -1,36 +1,107 @@
 import {create} from 'zustand';
 import {makeDemoRecord} from '../data/demoData';
 import {appConfig} from '../config/appConfig';
-import type {Answer,AssessmentRecord,QuestionOverride} from '../types/assessment';
+import type {Answer,AssessmentQuestion,AssessmentRecord,QuestionOverride} from '../types/assessment';
+import {assessmentQuestions} from '../data/assessmentQuestions';
+import {backendEnabled} from '../services/supabaseClient';
+import {readCloudAssessments,readCloudBank,writeCloudAssessment,removeCloudAssessment} from '../services/cloudService';
 import {deleteRecord,loadOverrides,loadRecords,saveOverrides,saveRecord} from '../services/storageService';
 interface StudioState{
-  records:AssessmentRecord[]; overrides:Record<string,QuestionOverride>; hydrated:boolean; storageError?:string;
-  theme:'light'|'dark'; hydrate:()=>Promise<void>; updateRecord:(record:AssessmentRecord)=>Promise<void>;
+  records:AssessmentRecord[]; overrides:Record<string,QuestionOverride>; bank:AssessmentQuestion[]; activeUserId:string|null; hydrated:boolean; storageError?:string;
+  theme:'light'|'dark'; hydrate:(userId?:string)=>Promise<void>; clearSession:()=>void; updateRecord:(record:AssessmentRecord)=>Promise<void>;
   updateAnswer:(id:string,questionId:string,answer:Answer)=>Promise<void>;
   removeRecord:(id:string)=>Promise<void>; seedDemo:()=>Promise<void>; resetDemo:()=>Promise<void>;
   saveQuestionOverride:(id:string,change:QuestionOverride)=>Promise<void>;
   importRecords:(records:AssessmentRecord[])=>Promise<void>; setTheme:(theme:'light'|'dark')=>void;
+  refreshBank:()=>Promise<void>;
 }
 function initialTheme():'light'|'dark'{
   try{const saved=localStorage.getItem('studio-theme');if(saved==='light'||saved==='dark')return saved;
     return window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
   }catch{return 'light';}
 }
+let hydrationRevision=0;
+let cloudSaveQueue:Promise<void>=Promise.resolve();
+const queuedDrafts=new Map<string,{record:AssessmentRecord;userId:string}>();
+let draftTimer:ReturnType<typeof setTimeout>|null=null;
+function enqueueCloudSave(record:AssessmentRecord,userId:string):Promise<void>{
+  const task=cloudSaveQueue.catch(()=>{}).then(()=>writeCloudAssessment(record,userId));
+  cloudSaveQueue=task;
+  return task;
+}
+async function flushCloudDrafts():Promise<void>{
+  if(draftTimer)clearTimeout(draftTimer);
+  draftTimer=null;
+  const pending=[...queuedDrafts.values()];queuedDrafts.clear();
+  for(const item of pending)await enqueueCloudSave(item.record,item.userId);
+}
+
 export const useStudioStore=create<StudioState>((set,get)=>({
-  records:[],overrides:{},hydrated:false,theme:initialTheme(),
-  async hydrate(){try{const [records,overrides]=await Promise.all([loadRecords(),loadOverrides()]);
-      set({records,overrides,hydrated:true});}catch(err){set({hydrated:true,storageError:'Local storage is unavailable. Drafts may not persist in this browser.'});}},
-  async updateRecord(record){const normalized={...record,updatedAt:new Date().toISOString()};
+  records:[],overrides:{},bank:assessmentQuestions,activeUserId:null,hydrated:false,theme:initialTheme(),
+  clearSession(){
+    hydrationRevision++;
+    if(backendEnabled){queuedDrafts.clear();if(draftTimer)clearTimeout(draftTimer);draftTimer=null;
+      set({records:[],bank:assessmentQuestions,overrides:{},activeUserId:null,hydrated:false,storageError:undefined});}
+  },
+  async hydrate(userId){
+    const revision=++hydrationRevision;
+    set({hydrated:false,storageError:undefined,activeUserId:null});
+    if(backendEnabled){
+      try{const [records,bank]=await Promise.all([readCloudAssessments(),readCloudBank()]);
+        if(revision!==hydrationRevision)return;
+        set({records,bank,overrides:{},activeUserId:userId||null,hydrated:true});}
+      catch(err){if(revision!==hydrationRevision)return;set({records:[],activeUserId:userId||null,hydrated:true,storageError:`Cannot load secure cloud data: ${err instanceof Error?err.message:'Check your connection and Supabase setup'}. No local fallback is used.`});}
+      return;
+    }
+    try{const [records,overrides]=await Promise.all([loadRecords(),loadOverrides()]);
+      if(revision!==hydrationRevision)return;
+      set({records,overrides,bank:assessmentQuestions,hydrated:true});}
+    catch{if(revision!==hydrationRevision)return;set({hydrated:true,storageError:'Local storage is unavailable. Drafts may not persist in this browser.'});}
+  },
+  async updateRecord(record){
+    const previous=get().records.find(r=>r.id===record.id);
+    const normalized={...record,updatedAt:new Date().toISOString()};
+    // Update immediately to keep typing and question navigation responsive.
     set(s=>({records:[normalized,...s.records.filter(r=>r.id!==normalized.id)].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}));
+    if(backendEnabled){
+      if(record.isDemo||previous?.stage==='submitted')return;
+      // Serialize writes so slower network responses cannot overwrite later answers.
+      const userId=get().activeUserId;
+      if(!userId)throw new Error('No authenticated account is available for cloud saving.');
+      try{await flushCloudDrafts();await enqueueCloudSave(normalized,userId);set({storageError:undefined});}
+      catch(err){
+        // A failed submission must not appear completed when the server did not accept it.
+        set(state=>({records:state.records.find(r=>r.id===normalized.id)===normalized
+          ? (previous?[previous,...state.records.filter(r=>r.id!==normalized.id)]:state.records.filter(r=>r.id!==normalized.id))
+          : state.records,
+          storageError:`Cloud save failed: ${err instanceof Error?err.message:'Connection error'}. Your edits are not confirmed on the server. Retry before leaving.`}));
+        throw err;
+      }
+      return;
+    }
     if(!appConfig.assessment.allowSaveDraft && normalized.stage==='draft')return;
-    try{await saveRecord(normalized);}catch{set({storageError:'Could not save locally. Export your assessment data before closing.'});}},
-  async updateAnswer(id,questionId,answer){const found=get().records.find(r=>r.id===id);if(!found)return;
-    await get().updateRecord({...found,answers:{...found.answers,[questionId]:answer}});},
-  async removeRecord(id){set(s=>({records:s.records.filter(r=>r.id!==id)}));try{await deleteRecord(id);}catch{set({storageError:'Could not remove the local record.'});}},
+    try{await saveRecord(normalized);}catch{set({storageError:'Could not save locally. Export your assessment data before closing.'});}
+  },
+  async updateAnswer(id,questionId,answer){
+    const found=get().records.find(r=>r.id===id);if(!found)return;
+    const updated={...found,updatedAt:new Date().toISOString(),answers:{...found.answers,[questionId]:answer}};
+    if(!backendEnabled||found.isDemo)return get().updateRecord(updated);
+    const userId=get().activeUserId;
+    if(!userId)throw new Error('Sign in before saving.');
+    set(s=>({records:[updated,...s.records.filter(r=>r.id!==id)].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}));
+    queuedDrafts.set(id,{record:updated,userId});
+    if(draftTimer)clearTimeout(draftTimer);
+    draftTimer=setTimeout(()=>{void flushCloudDrafts().catch(err=>set({storageError:`Cloud save failed: ${err instanceof Error?err.message:'Connection error'}. Answers are not yet confirmed in the cloud.`}));},600);
+  },
+  async removeRecord(id){
+    if(backendEnabled){await removeCloudAssessment(id);set(s=>({records:s.records.filter(r=>r.id!==id)}));return;}
+    set(s=>({records:s.records.filter(r=>r.id!==id)}));try{await deleteRecord(id);}catch{set({storageError:'Could not remove the local record.'});}
+  },
   async seedDemo(){await get().updateRecord(makeDemoRecord('quick'));await get().updateRecord(makeDemoRecord('detailed'));},
   async resetDemo(){for(const r of get().records.filter(r=>r.isDemo))await get().removeRecord(r.id);},
-  async saveQuestionOverride(id,change){const overrides={...get().overrides,[id]:{...get().overrides[id],...change}};
+  async saveQuestionOverride(id,change){if(backendEnabled)throw new Error('Use the administrator question editor for cloud updates.');const overrides={...get().overrides,[id]:{...get().overrides[id],...change}};
     set({overrides});try{await saveOverrides(overrides);}catch{set({storageError:'Could not save question changes.'});}},
   async importRecords(records){for(const record of records)await get().updateRecord(record);},
+  async refreshBank(){if(backendEnabled)set({bank:await readCloudBank()});},
   setTheme(theme){set({theme});try{localStorage.setItem('studio-theme',theme);}catch{/* ephemeral */}}
 }));

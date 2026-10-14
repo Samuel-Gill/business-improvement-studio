@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "dev:full": "vercel dev"
   },
-  "engines": {"node": ">=20.19.0"},
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "idb": "^8.0.3",
@@ -25,7 +27,8 @@
     "recharts": "^3.3.0",
     "resend": "^6.2.0",
     "zod": "^4.1.12",
-    "zustand": "^5.0.8"
+    "zustand": "^5.0.8",
+    "@supabase/supabase-js": "^2.57.0"
   },
   "devDependencies": {
     "@types/node": "^22.18.12",

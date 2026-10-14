@@ -1,3 +1,4 @@
+import {backendEnabled} from '../services/supabaseClient';
 import {useEffect} from 'react';
 import {useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {ChevronLeft,ChevronRight,CheckCircle2,Save,ArrowUpRight} from 'lucide-react';
@@ -15,7 +16,7 @@ export function AssessmentPage(){const navigate=useNavigate(),{id}=useParams();c
   const question=questions[index];
   useEffect(()=>{if(record?.stage==='submitted')navigate(`/results/${record.id}`,{replace:true});},[record?.stage,record?.id,navigate]);
   useEffect(()=>{if(record&&questions.length&&target>=questions.length)setParams({n:String(questions.length-1)},{replace:true});},[target,record?.id,questions.length,setParams]);
-  if(!record)return <div className="panel p-8">{hydrated?'Assessment not found in this browser. Return to the assessment selection.':'Loading saved assessment…'}</div>;
+  if(!record)return <div className="panel p-8">{hydrated?'Assessment not found in your account. Return to the assessment selection.':'Loading saved assessment…'}</div>;
   if(!question)return <div className="panel p-8">No questions are available for this assessment. Check the question bank configuration.</div>;
   const overall=Math.round((index+1)/questions.length*100);
   const answered=questions.filter(q=>isAnswered(record.answers,q.id)).length;
@@ -24,12 +25,12 @@ export function AssessmentPage(){const navigate=useNavigate(),{id}=useParams();c
   const jump=(n:number)=>setParams({n:String(Math.max(0,Math.min(questions.length-1,n)))});
   const save=(patch:Partial<Answer>)=>{
     const previous=record.answers[question.id]||{value:null,updatedAt:''};
-    void updateAnswer(record.id,question.id,{...previous,...patch,updatedAt:new Date().toISOString()});
+    void updateAnswer(record.id,question.id,{...previous,...patch,updatedAt:new Date().toISOString()}).catch(()=>{/* Save warning is shown in the workspace header. */});
   };
   return <div className="mx-auto w-full min-w-0 max-w-[1280px]">
     {record.isDemo&&<div className="mb-4"><InfoBanner tone="warning">Example assessment for {record.company.organizationName}: answers are fictional.</InfoBanner></div>}
     <div className="flex flex-wrap justify-between items-center gap-3 mb-5"><div><p className="eyebrow mb-1">{record.type.toUpperCase()} ASSESSMENT / {record.company.organizationName}</p><h1 className="section-title compact-title">Business capability assessment</h1></div>
-      <span className="tiny-badge"><Save size={14}/>{appConfig.assessment.allowSaveDraft?'Auto-saved to this browser':'Draft saving disabled'}</span></div>
+      <span className="tiny-badge"><Save size={14}/>{appConfig.assessment.allowSaveDraft?backendEnabled?'Auto-saving to your account':'Auto-saved to this browser':'Draft saving disabled'}</span></div>
     <div className="panel px-5 sm:px-7 py-5 mb-6"><div className="flex justify-between items-center gap-3 text-sm mb-3"><div className="font-semibold">Question {index+1} of {questions.length}</div><span className="muted">{answered} answered · {Math.round(answered/questions.length*100)}% complete</span></div>
       <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden" role="progressbar" aria-label="Assessment position" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100}><div className="bg-brand-600 h-full rounded-full transition-all duration-300" style={{width:`${overall}%`}}/></div>
       <div className="mt-3 text-sm muted">{DOMAIN_LABELS[question.domain]} — {Math.round(sectionDone/sectionQuestions.length*100)}% answered in this area</div></div>
