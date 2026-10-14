@@ -1,3 +1,5 @@
+import {useAuth} from '../auth/AuthProvider';
+import {mayViewFindings} from '../services/reviewAccess';
 import {useState} from 'react';
 import {useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ArrowRight,Download,Send,ShieldAlert,TrendingUp,AlertCircle,FileText,CheckCircle2,RotateCcw,Building2} from 'lucide-react';
@@ -14,10 +16,11 @@ import {PageHeading,InfoBanner,PriorityBadge} from '../components/ui/Elements';
 import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
 import {backendEnabled} from '../services/supabaseClient';
 const timeframes=['0–30 days','31–60 days','61–90 days','Longer term'] as const;
-export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
+export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
   const record=records.find(r=>r.id===id),[downloading,setDownloading]=useState(false),[retrying,setRetrying]=useState(false),[token,setToken]=useState(''),[alert,setAlert]=useState('');
   if(!record)return <div className="panel p-8">Assessment not found or not available to your account.</div>;
   if(record.stage==='draft')return <div className="panel p-8"><h1 className="section-title mb-4">Finish your assessment first</h1><button className="btn-primary" onClick={()=>navigate(`/assess/questions/${record.id}`)}>Continue questions<ArrowRight size={17}/></button></div>;
+  if(!mayViewFindings(record,backendEnabled,user?.role==='admin'))return <div className="panel p-8"><h1 className="text-xl font-bold">Findings pending consultant review</h1><p className="muted mt-3">Your assessment is safely submitted. Findings, analysis and report downloads become available once TSG marks the report ready for review.</p><button className="btn-primary mt-5" onClick={()=>navigate('/my-assessments')}>Back to my assessments</button></div>;
   const data=analyzeAssessment(record),recommendations=getRecommendations(record);
   const validDomains=data.domains.filter(d=>d.score!==null).sort((a,b)=>(b.score||0)-(a.score||0));
   const notice=(location.state as {submissionMessage?:string}|null)?.submissionMessage;
@@ -33,7 +36,7 @@ export function ResultsPage(){const {id}=useParams(),navigate=useNavigate(),loca
   return <div className="space-y-6 max-w-[1270px]">
     <PageHeading eyebrow="ASSESSMENT RESULTS / CLIENT SUMMARY" title={record.company.organizationName} description={`${record.type==='quick'?'Quick / preliminary':'Detailed'} business readiness assessment · ${new Date(record.submittedAt||record.createdAt).toLocaleDateString()}`}
       action={appConfig.reports.allowClientDownload&&<button onClick={()=>void download()} disabled={downloading} className="btn-primary"><Download size={17}/>{downloading?'Preparing PDF…':'Download your assessment report'}</button>}/>
-    {record.isDemo&&<InfoBanner tone="warning"><strong>Example assessment:</strong> {record.company.organizationName} is fictional. Scores and recommendations are based on example responses.</InfoBanner>}
+    {record.isDemo&&<InfoBanner tone="warning"><strong>DEMO DATA:</strong> Riverbend Supply Co. is fictional. All scores, charts and actions below are generated from sample answers.</InfoBanner>}
     {record.type==='quick'&&<InfoBanner tone="warning"><strong>Preliminary findings.</strong> A short screening assessment does not provide the same depth or confidence as a detailed review. Seek consultant validation before decisions.</InfoBanner>}
     {(notice||alert)&&<InfoBanner tone={alert?'warning':isPresentationMode&&!shouldSendReportEmail||record.emailStatus==='sent'?'success':'warning'}>{alert||notice}</InfoBanner>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">

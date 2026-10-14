@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useState} from 'react';
 import {NavLink,Outlet,useLocation,useNavigate} from 'react-router-dom';
-import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck,LogOut,UserRound} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck,LogOut,UserRound,Building2,FileCheck2} from 'lucide-react';
 import {appConfig,isPresentationMode} from '../../config/appConfig';
 import {backendEnabled} from '../../services/supabaseClient';
 import {useStudioStore} from '../../store/useStudioStore';
@@ -32,10 +32,16 @@ export function AppLayout(){
     thumbnail.content=appConfig.branding.appThumbnail;
   },[theme]);
   const last=records.find(r=>r.stage==='submitted');
-  const links=backendEnabled?currentLinks.filter(link=>!['/admin','/admin/questions','/admin/settings'].includes(link.to)).concat(
-    [{name:'My assessments',to:'/my-assessments',icon:ClipboardCheck},
-     ...(user?.role==='admin'?[{name:'Admin dashboard',to:'/admin',icon:LayoutDashboard},{name:'Clients',to:'/admin/clients',icon:UserRound},{name:'Question bank',to:'/admin/questions',icon:FileQuestion}]:[])]
-  ):currentLinks;
+  const released=records.some(r=>r.stage==='submitted'&&r.reviewStatus==='ready'&&!r.isDemo);
+  const links=backendEnabled?(user?.role==='admin'?
+    [{name:'Overview',to:'/',icon:Home},
+     {name:'Admin dashboard',to:'/admin',icon:LayoutDashboard},
+     {name:'Clients',to:'/admin/clients',icon:UserRound},
+     {name:'Question bank',to:'/admin/questions',icon:FileQuestion}]:
+    [{name:'Overview',to:'/',icon:Home},
+     {name:'New assessment',to:'/assess',icon:ClipboardCheck},
+     {name:'Organization Profile',to:'/organization-profile',icon:Building2},
+     ...(released?[{name:'My findings',to:'/my-findings',icon:FileCheck2}]:[])]) :currentLinks;
   const navTo=(to:string)=>['/findings','/process-map','/blueprint'].includes(to)&&last?`${to}/${last.id}`:to;
   return <div className="min-h-screen flex">
     {!inAssessmentFlow&&menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}

@@ -1,4 +1,9 @@
+import {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
+import {backendEnabled} from '../services/supabaseClient';
+import {useStudioStore} from '../store/useStudioStore';
+import {createAssessment} from '../services/assessmentService';
+import type {AssessmentType} from '../types/assessment';
 import {ArrowRight,Clock3,Zap,ClipboardList,CheckCircle2,BarChart3,FileText} from 'lucide-react';
 import {appConfig} from '../config/appConfig';
 import {PageHeading} from '../components/ui/Elements';
@@ -10,8 +15,21 @@ const choices=[
     desc:'A fuller view with deeper diagnosis, supporting context and a prioritized implementation roadmap.',
     items:['More detailed practices and control checks','Subcategory breakdowns and evidence prompts','Root-cause hypotheses and prioritization','90-day improvement blueprint'],featured:false}
 ] as const;
-export function AssessmentSelectionPage(){const navigate=useNavigate();return <div>
+export function AssessmentSelectionPage(){const navigate=useNavigate();
+  const profile=useStudioStore(s=>s.organizationProfile),bank=useStudioStore(s=>s.bank),updateRecord=useStudioStore(s=>s.updateRecord);
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  const begin=async(type:AssessmentType)=>{
+    if(!backendEnabled){navigate(`/assess/company?type=${type}`);return;}
+    if(!profile){navigate('/organization-profile');return;}
+    if(busy)return;
+    setBusy(true);setError('');
+    try{const record=createAssessment({...profile,assessmentType:type,consent:true},type,{},bank);
+      await updateRecord(record);navigate(`/assess/questions/${record.id}`);
+    }catch(e){setError(e instanceof Error?e.message:'Unable to create assessment.');setBusy(false);}
+  };
+  return <div>
   <PageHeading eyebrow="STEP 01 / GET STARTED" title="Choose your assessment" description="Select the depth that fits your goals and time. Both options cover five essential areas and use the same underlying scoring framework."/>
+  {error&&<p role="alert" className="text-rose-700 dark:text-rose-300 mb-4">{error}</p>}
   <div className="grid md:grid-cols-2 gap-6 max-w-[1080px]">{choices.filter(c=>c.type==='quick'?appConfig.assessment.enableQuickAssessment:appConfig.assessment.enableDetailedAssessment).map(c=>{
     const Icon=c.icon;return <div key={c.type} className={`panel p-6 sm:p-8 flex flex-col relative ${c.featured?'border-brand-500 dark:border-[#51aae7]':''}`}>
       {c.featured&&<span className="absolute right-5 top-5 rounded-full px-3 py-1 text-xs bg-brand-50 dark:bg-[#204b6b] text-brand-700 dark:text-sky-200 font-bold">Best for a first look</span>}
@@ -20,7 +38,7 @@ export function AssessmentSelectionPage(){const navigate=useNavigate();return <d
       <p className="muted text-sm mt-3 leading-relaxed">{c.desc}</p>
       <div className="flex flex-wrap gap-2 mt-5"><span className="tiny-badge"><Clock3 size={13}/>{c.time}</span><span className="tiny-badge"><BarChart3 size={13}/>{c.questions}</span></div>
       <div className="mt-7 border-t border-slate-200 dark:border-slate-700 pt-5 space-y-3 flex-1">{c.items.map(t=><div key={t} className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200"><CheckCircle2 size={18} className="text-teal-600 dark:text-teal-300 shrink-0"/>{t}</div>)}</div>
-      <button type="button" onClick={()=>navigate(`/assess/company?type=${c.type}`)} className={`mt-8 ${c.featured?'btn-primary':'btn-secondary'} w-full`}>Choose {c.type==='quick'?'quick':'detailed'}<ArrowRight size={18}/></button>
+      <button type="button" onClick={()=>void begin(c.type)} disabled={busy} className={`mt-8 ${c.featured?'btn-primary':'btn-secondary'} w-full`}>Choose {c.type==='quick'?'quick':'detailed'}<ArrowRight size={18}/></button>
     </div>})}</div>
   <p className="muted text-sm mt-6 flex gap-2 items-start"><FileText size={17} className="shrink-0 mt-0.5"/>You can upgrade a completed Quick Assessment to Detailed later without repeating compatible questions.</p>
   </div>;

@@ -17,15 +17,16 @@ export function AuthProvider({children}:{children:ReactNode}){
   const [ready,setReady]=useState(!backendEnabled);
   const [revision,setRevision]=useState(0);
   useEffect(()=>{
-    if(!supabase)return;
+    const client=supabase;
+    if(!client)return;
     let active=true;let sequence=0;
     const refresh=async()=>{
       const current=++sequence;
       try{
         // getUser verifies the token with Supabase Auth; never trust a cached role.
-        const {data:{user:remoteUser},error}=await supabase.auth.getUser();
+        const {data:{user:remoteUser},error}=await client.auth.getUser();
         if(error||!remoteUser){if(active&&current===sequence)setUser(null);return;}
-        const {data:profile,error:profileError}=await supabase.from('profiles')
+        const {data:profile,error:profileError}=await client.from('profiles')
           .select('role,display_name').eq('id',remoteUser.id).single();
         if(profileError||!profile){if(active&&current===sequence)setUser(null);return;}
         if(active&&current===sequence)setUser({id:remoteUser.id,role:profile.role==='admin'?'admin':'client',
@@ -33,7 +34,7 @@ export function AuthProvider({children}:{children:ReactNode}){
       }catch{if(active&&current===sequence)setUser(null);}
       finally{if(active&&current===sequence)setReady(true);}
     };
-    const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{
+    const {data:{subscription}}=client.auth.onAuthStateChange(()=>{
       // Defer async Supabase calls outside the synchronous auth callback.
       setTimeout(()=>{if(active)void refresh();},0);
     });

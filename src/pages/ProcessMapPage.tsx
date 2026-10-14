@@ -1,3 +1,6 @@
+import {useAuth} from '../auth/AuthProvider';
+import {backendEnabled} from '../services/supabaseClient';
+import {mayViewFindings} from '../services/reviewAccess';
 import {useState} from 'react';
 import {useNavigate,useParams} from 'react-router-dom';
 import {ShoppingCart,PackageSearch,Truck,ReceiptText,Wallet,ArrowRight,MoveRight,Workflow} from 'lucide-react';
@@ -12,12 +15,13 @@ const stages:[string,string,Domain[],typeof ShoppingCart][]=[
   ['Invoice','Issue an accurate invoice with documented controls.',['finance','technology'],ReceiptText],
   ['Payment','Follow up on collections and reconcile cash.',['finance'],Wallet]
 ];
-export function ProcessMapPage(){const {id}=useParams(),navigate=useNavigate(),records=useStudioStore(s=>s.records);
+export function ProcessMapPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),records=useStudioStore(s=>s.records);
   const record=records.find(r=>r.id===id)||records.find(r=>r.stage==='submitted'),[stage,setStage]=useState(0);
   if(!record)return <div className="panel p-8">Load a completed assessment to explore a process map. <button className="underline text-brand-700 dark:text-sky-300" onClick={()=>navigate('/admin')}>Open workspace</button></div>;
+  if(!mayViewFindings(record,backendEnabled,user?.role==='admin'))return <div className="panel p-8"><h1 className="text-xl font-bold">Findings pending consultant review</h1><p className="muted mt-3">Your assessment is safely submitted. Findings, analysis and report downloads become available once TSG marks the report ready for review.</p><button className="btn-primary mt-5" onClick={()=>navigate('/my-assessments')}>Back to my assessments</button></div>;
   const recs=getRecommendations(record);const [name,description,domains]=stages[stage];const related=recs.filter(r=>domains.includes(r.domain));
-  return <div className="space-y-6"><PageHeading eyebrow="OPERATIONS INTELLIGENCE" title="Process map" description="Explore a standard order-to-cash workflow and the assessment findings linked to each stage. The workflow is a reference model, not a verified map of this organization."/>
-    {record.isDemo&&<InfoBanner tone="warning">Example assessment for {record.company.organizationName}. The workflow uses standard stages; linked findings are based on fictional responses.</InfoBanner>}
+  return <div className="space-y-6"><PageHeading eyebrow="OPERATIONS INTELLIGENCE" title="Process map" description="Explore a typical order-to-cash workflow and see which assessment findings could affect each stage. This is an illustrative process, not a verified map of the organization."/>
+    {record.isDemo&&<InfoBanner tone="warning">Illustrative workflow for the fictional Riverbend Supply Co. Map stages are generic, but findings are linked to actual sample answers.</InfoBanner>}
     <div className="panel p-6 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold text-lg">Order-to-cash process</h2><span className="tiny-badge">{record.company.organizationName}</span></div>
       <p className="muted text-sm mt-2 mb-7">Select a stage to review its linked improvement considerations.</p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">{stages.map(([n,,ds,Icon],i)=>{

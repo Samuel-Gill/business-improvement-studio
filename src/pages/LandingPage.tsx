@@ -3,6 +3,7 @@ import {ArrowUpRight,ArrowRight,Check,ShieldCheck,Wallet,Workflow,UsersRound,Mon
 import {currentRetentionNotice,isPresentationMode} from '../config/appConfig';
 import {useStudioStore} from '../store/useStudioStore';
 import {backendEnabled} from '../services/supabaseClient';
+import {useAuth} from '../auth/AuthProvider';
 const domains=[
   {name:'Legal & Compliance',icon:ShieldCheck,sub:'Manage obligations and exposure.',color:'text-sky-600 dark:text-sky-300'},
   {name:'Finance & Accounting',icon:Wallet,sub:'Gain confidence in the numbers.',color:'text-teal-600 dark:text-teal-300'},
@@ -10,7 +11,10 @@ const domains=[
   {name:'People & Organization',icon:UsersRound,sub:'Build stronger teams and systems.',color:'text-amber-600 dark:text-amber-300'},
   {name:'Technology & Digital',icon:MonitorSmartphone,sub:'Improve resilience and readiness.',color:'text-purple-600 dark:text-purple-300'}
 ];
-export function LandingPage(){const navigate=useNavigate();const seedDemo=useStudioStore(s=>s.seedDemo);
+export function LandingPage(){const {user}=useAuth();const navigate=useNavigate();const seedDemo=useStudioStore(s=>s.seedDemo);
+  const records=useStudioStore(s=>s.records);
+  const submitted=records.filter(r=>r.stage==='submitted'&&!r.isDemo);
+  const ready=submitted.filter(r=>r.reviewStatus==='ready');
   return <div className="space-y-8">
     <section className="relative overflow-hidden rounded-[28px] bg-navy-900 px-7 py-9 sm:px-12 sm:py-14 xl:py-16 text-white grid lg:grid-cols-[1.2fr_.8fr] gap-10 items-center shadow-[0_20px_50px_rgba(15,40,68,.14)]">
       <div className="absolute -right-24 -top-36 rounded-full bg-blue-500/10 w-96 h-96"/>
@@ -19,7 +23,7 @@ export function LandingPage(){const navigate=useNavigate();const seedDemo=useStu
         <h1 className="text-[33px] sm:text-[44px] xl:text-[53px] leading-[1.13] font-extrabold tracking-tight max-w-[690px]">Understand Your Business.<br/><span className="text-[#80dcdf]">Identify Opportunities.</span><br/>Drive Improvement.</h1>
         <p className="text-slate-200 text-base sm:text-lg leading-relaxed mt-6 max-w-[630px]">Take a practical assessment of your organization's legal, financial, operational, human resources, and technology capabilities to discover strengths, risks, and opportunities for improvement.</p>
         <div className="flex flex-col sm:flex-row gap-3 mt-8"><button type="button" className="btn bg-[#69ced1] text-navy-950 hover:bg-[#91e4e4] font-extrabold" onClick={()=>navigate('/assess')}>Start Your Assessment<ArrowRight size={18}/></button>
-          <button type="button" onClick={async()=>{await seedDemo();navigate('/results/demo-riverbend-detailed');}} className="btn border border-slate-400 text-white hover:bg-white/10">View example report<ArrowUpRight size={18}/></button></div>
+          {(!backendEnabled||user?.role==='admin')&&<button type="button" onClick={async()=>{await seedDemo();navigate('/results/demo-riverbend-detailed');}} className="btn border border-slate-400 text-white hover:bg-white/10">View example report<ArrowUpRight size={18}/></button>}</div>
         <div className="flex gap-x-6 gap-y-2 flex-wrap mt-8 text-sm text-[#d2e4f1]"><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Quick or detailed</span><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Practical next steps</span><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Private assessment drafts</span></div>
       </div>
       <div className="relative z-10 hidden lg:flex justify-center"><div className="rounded-[25px] border border-white/20 bg-white/10 backdrop-blur-xl p-6 w-full max-w-[360px] shadow-2xl rotate-[1deg]">
@@ -28,10 +32,14 @@ export function LandingPage(){const navigate=useNavigate();const seedDemo=useStu
         <div className="space-y-4 mt-7">{['Legal','Finance','Operations','People','Technology'].map((domain)=><div key={domain} className="flex items-center gap-3"><span className="text-xs text-[#cbdce9] w-24">{domain}</span><div className="flex-1 h-2 rounded-full bg-white/10"><div className="bg-[#66becb] h-full rounded-full w-full"/></div><Check size={16} className="text-[#88e0df]" aria-label="Included"/></div>)}</div>
       </div></div>
     </section>
+    {backendEnabled&&user?.role==='client'&&<section className="panel p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+      <div><h2 className="section-title">Your assessment workspace</h2><p className="muted mt-2 text-sm">{submitted.length} submitted · {ready.length} ready for review. Track submissions while the TSG team reviews your findings.</p></div>
+      <button className="btn-secondary" onClick={()=>navigate('/my-assessments')}>View my assessments<ArrowRight size={17}/></button>
+    </section>}
     <section className="grid md:grid-cols-3 gap-4">{[
       {icon:Clock3,title:'Choose your pace',text:'5–8 minutes for a snapshot, or 20–35 minutes for a deeper review.'},
       {icon:ChartNoAxesCombined,title:'Understand the patterns',text:'See response-derived domain scores, risks, strengths and opportunities.'},
-      {icon:FileText,title:'Leave with a plan',text:'Get specific recommended actions and a professional assessment report.'}
+      {icon:FileText,title:'Findings after review',text:backendEnabled?'Receive your findings and downloadable report after a consultant releases them.':'Get specific recommended actions and a professional assessment report.'}
     ].map(({icon:Icon,title,text})=><div key={title} className="panel p-6"><Icon size={26} className="text-brand-600 dark:text-sky-300 mb-5"/><h2 className="font-bold text-lg text-navy-900 dark:text-white">{title}</h2><p className="muted mt-2 leading-relaxed text-sm">{text}</p></div>)}</section>
     <section><div className="flex items-end justify-between gap-4 mb-5"><div><p className="eyebrow mb-2">A WHOLE-BUSINESS VIEW</p><h2 className="section-title">Five dimensions of better performance</h2></div><span className="hidden sm:block tiny-badge">Built around practical business controls</span></div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">{domains.map(({name,icon:Icon,sub,color})=><div key={name} className="panel p-5"><div className="p-3 inline-flex rounded-xl bg-slate-100 dark:bg-slate-800"><Icon className={color} size={24}/></div><h3 className="font-bold mt-4 text-sm leading-6 text-navy-900 dark:text-white">{name}</h3><p className="text-xs muted leading-5 mt-1">{sub}</p></div>)}</div>

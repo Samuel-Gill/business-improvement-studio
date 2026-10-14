@@ -1,3 +1,4 @@
+import {useEffect,useState} from 'react';
 import {useNavigate,useSearchParams} from 'react-router-dom';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -12,20 +13,32 @@ import {backendEnabled} from '../services/supabaseClient';
 type FormInput=z.input<typeof companySchema>;
 const industries=['Professional services','Retail & ecommerce','Manufacturing','Wholesale & distribution','Construction','Hospitality','Healthcare','Education','Technology','Financial services','Nonprofit','Other'];
 export function CompanyInfoPage(){const navigate=useNavigate();const [params]=useSearchParams();const type:AssessmentType=params.get('type')==='detailed'?'detailed':'quick';
-  const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides),bank=useStudioStore(s=>s.bank);
-  const {register,handleSubmit,formState:{errors,isSubmitting}}=useForm<FormInput>({resolver:zodResolver(companySchema),defaultValues:{assessmentType:type,consent:false}});
-  const onSubmit=async (raw:FormInput)=>{const company=companySchema.parse(raw);const record=createAssessment(company,type,overrides,backendEnabled?bank:undefined);await upsert(record);navigate(`/assess/questions/${record.id}`);};
+  const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides);
+  const profile=useStudioStore(s=>s.organizationProfile),saveProfile=useStudioStore(s=>s.saveOrganizationProfile),profileError=useStudioStore(s=>s.profileError);
+  const existing=useStudioStore(s=>s.records).find(r=>!r.isDemo)?.company;
+  const [notice,setNotice]=useState('');
+  const {register,handleSubmit,reset,formState:{errors,isSubmitting}}=useForm<FormInput>({resolver:zodResolver(companySchema),defaultValues:{assessmentType:type,consent:false}});
+  useEffect(()=>{if(backendEnabled&&(profile||existing))reset({...existing,...profile,assessmentType:type,consent:profile?.consent||false});},[profile,reset,type]);
+  const onSubmit=async (raw:FormInput)=>{
+    setNotice('');
+    try{const company=companySchema.parse(raw);
+      if(!company.numberOfLocations)throw new Error('Please enter the number of locations.');
+      if(backendEnabled){await saveProfile({...company,organizationSize:undefined});navigate('/assess');return;}
+      const record=createAssessment(company,type,overrides);await upsert(record);navigate(`/assess/questions/${record.id}`);
+    }catch(e){setNotice(e instanceof Error?e.message:'Unable to save organization details. Please retry.');}
+  };
   const field=(name:'organizationName'|'countryState'|'website'|'contactPerson'|'contactEmail'|'contactPhone',label:string,placeholder='',required=false,kind='text')=><div key={name}>
     <label className="field-label" htmlFor={`field-${name}`}>{label} {required&&<span className="text-rose-600">*</span>}</label>
     <input id={`field-${name}`} type={kind} placeholder={placeholder} className="input" {...register(name)}/>
     {(errors as Record<string,{message?:string}>)[name]?.message&&<p role="alert" className="text-rose-600 text-xs mt-1.5">{(errors as Record<string,{message?:string}>)[name].message}</p>}
   </div>;
-  return <div className="mx-auto w-full min-w-0 max-w-[1030px]"><PageHeading eyebrow="STEP 02 / YOUR ORGANIZATION" title="Tell us a little about your business" description="This helps personalize the assessment. Required fields are marked with an asterisk; do not include sensitive employee or account details."/>
+  return <div className="mx-auto w-full min-w-0 max-w-[1030px]"><PageHeading eyebrow={backendEnabled?'ACCOUNT / ORGANIZATION':'STEP 02 / YOUR ORGANIZATION'} title={backendEnabled?'Organization Profile':'Tell us a little about your business'} description={backendEnabled?'Set up your organization once. You can update these details later from Organization Profile without repeating them for every assessment.':'This helps personalize the assessment. Required fields are marked with an asterisk; do not include sensitive employee or account details.'}/>
+    {(notice||profileError)&&<InfoBanner tone="warning">{notice||profileError}</InfoBanner>}
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <div className="panel p-6 sm:p-8"><h2 className="font-bold text-lg mb-6 text-navy-900 dark:text-white">Organization details</h2>
         <div className="grid md:grid-cols-2 gap-5">{field('organizationName','Organization name','E.g. Samuel Labs',true)}
           <div><label className="field-label" htmlFor="industry">Industry <span className="text-rose-600">*</span></label><select className="input" id="industry" {...register('industry')} defaultValue=""><option value="" disabled>Select your industry</option>{industries.map(x=><option key={x}>{x}</option>)}</select>{errors.industry&&<p className="text-rose-600 text-xs mt-1.5">{errors.industry.message}</p>}</div>
-          <div><label className="field-label" htmlFor="size">Organization size <span className="text-rose-600">*</span></label><select id="size" className="input" {...register('organizationSize')} defaultValue=""><option value="" disabled>Select company size</option>{['1–10 employees','11–50 employees','51–200 employees','201–500 employees','500+ employees'].map(x=><option key={x}>{x}</option>)}</select>{errors.organizationSize&&<p className="text-rose-600 text-xs mt-1.5">{errors.organizationSize.message}</p>}</div>
+          <div><label className="field-label" htmlFor="locations">No. of locations <span className="text-rose-600">*</span></label><input id="locations" type="number" min="1" required className="input" placeholder="E.g. 3" {...register('numberOfLocations',{setValueAs:v=>v===''?undefined:Number(v)})}/>{errors.numberOfLocations&&<p role="alert" className="text-rose-600 text-xs mt-1.5">{errors.numberOfLocations.message}</p>}</div>
           {field('countryState','City / State','E.g. Philadelphia, PA')}{field('website','Website','https://example.com')}
           <div><label className="field-label" htmlFor="revenue">Annual revenue range (optional)</label><select className="input" id="revenue" {...register('revenueRange')}><option value="">Prefer not to say</option>{['Under 250K','250K–1M','1M–5M','5M–25M','Above 25M'].map(x=><option key={x}>{x}</option>)}</select></div>
           <div><label className="field-label" htmlFor="years">Years in business (optional)</label><input type="number" min="0" max="300" id="years" className="input" {...register('yearsInBusiness',{setValueAs:v=>v===''?undefined:Number(v)})}/></div>
@@ -37,11 +50,11 @@ export function CompanyInfoPage(){const navigate=useNavigate();const [params]=us
         <div className="mt-5"><label className="field-label" htmlFor="challenges">Main business challenges (optional)</label><textarea className="input min-h-28" rows={3} id="challenges" {...register('mainChallenges')} placeholder="Tell us what you would most like to improve..."/></div>
       </div>
       <div className="panel p-6"><div className="flex gap-3"><LockKeyhole className="shrink-0 text-brand-600 dark:text-sky-300" size={21}/><div>
-        <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{backendEnabled?'Your assessment is saved to your secure account. Authorized administrators can review submissions and generated reports.':' '+currentRetentionNotice}</p>
-        <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>{backendEnabled?'I agree to my assessment being securely stored and my submitted report being emailed to Transcend Solution Group administrators.':isPresentationMode&&!shouldSendReportEmail?'I understand my information is stored in this browser, is not emailed or synchronized, and must not include confidential details.':`I understand and consent to my assessment data and report being processed and emailed to ${appConfig.consultant.companyName}.`} <span className="text-rose-600">*</span></span></label>
+        <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{backendEnabled?'Organization details are saved to your secure account and reused for future assessments. TSG administrators can review submitted answers, and findings become available to you after approval.':' '+currentRetentionNotice}</p>
+        <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>{backendEnabled?'I agree to securely store my organization profile and future assessments for TSG consultant review, including administrator report email delivery where configured.':isPresentationMode&&!shouldSendReportEmail?'I understand my information is stored in this browser, is not emailed or synchronized, and must not include confidential details.':`I understand and consent to my assessment data and report being processed and emailed to ${appConfig.consultant.companyName}.`} <span className="text-rose-600">*</span></span></label>
         {errors.consent&&<p role="alert" className="text-rose-600 text-sm mt-2">Please give consent before continuing.</p>}</div></div></div>
-      <InfoBanner>Selected path: <strong>{type==='quick'?'Quick Assessment (approximately 25 questions)':'Detailed Assessment (approximately 75 questions)'}</strong>. {backendEnabled?'Answers are saved securely to your account.':'Answers are saved automatically on this device.'}</InfoBanner>
-      <div className="flex flex-wrap justify-end gap-3"><button type="button" onClick={()=>navigate('/assess')} className="btn-secondary">Back</button><button type="submit" className="btn-primary" disabled={isSubmitting}>Continue to assessment<ArrowRight size={18}/></button></div>
+      <InfoBanner>{backendEnabled?'These organization details will be reused automatically for future assessments. Update them anytime from Organization Profile.':<>Selected path: <strong>{type==='quick'?'Quick Assessment (approximately 25 questions)':'Detailed Assessment (approximately 75 questions)'}</strong>. Answers are saved automatically on this device.</>}</InfoBanner>
+      <div className="flex flex-wrap justify-end gap-3">{(!backendEnabled||profile)&&<button type="button" onClick={()=>navigate(backendEnabled?'/':'/assess')} className="btn-secondary">Back</button>}<button type="submit" className="btn-primary" disabled={isSubmitting}>{backendEnabled?'Save organization profile':'Continue to assessment'}<ArrowRight size={18}/></button></div>
     </form>
   </div>;
 }

@@ -1,6 +1,6 @@
 import {StrictMode,useEffect,type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
-import {BrowserRouter,Routes,Route,Navigate} from 'react-router-dom';
+import {BrowserRouter,Routes,Route,Navigate,Outlet} from 'react-router-dom';
 import {AppLayout} from './components/layout/AppLayout';
 import {AuthProvider} from './auth/AuthProvider';
 import {RequireAuth} from './components/auth/RequireAuth';
@@ -8,6 +8,7 @@ import {LoginPage} from './pages/LoginPage';
 import {LandingPage} from './pages/LandingPage';
 import {AssessmentSelectionPage} from './pages/AssessmentSelectionPage';
 import {CompanyInfoPage} from './pages/CompanyInfoPage';
+import {MyFindingsPage} from './pages/MyFindingsPage';
 import {AssessmentPage} from './pages/AssessmentPage';
 import {ReviewPage} from './pages/ReviewPage';
 import {ResultsPage} from './pages/ResultsPage';
@@ -38,11 +39,23 @@ function WorkspaceBootstrap(){const {user}=useAuth();const hydrate=useStudioStor
 function AdminOnly({children}:{children:ReactNode}){
   const {user}=useAuth();return user?.role==='admin'?<>{children}</>:<Navigate to="/my-assessments" replace/>;
 }
+function OrganizationProfileRequired(){
+  const {user}=useAuth();
+  const profile=useStudioStore(s=>s.organizationProfile);
+  const error=useStudioStore(s=>s.profileError);
+  if(backendEnabled&&user?.role==='client'){
+    if(error)return <div className="panel p-8" role="alert">Cannot verify your organization profile: {error}. Please refresh the page or contact support.</div>;
+    if(!profile)return <Navigate to="/organization-profile" replace/>;
+  }
+  return <Outlet/>;
+}
 function Bootstrap(){
   return <AuthProvider><Routes>
     <Route path="login" element={<LoginPage/>}/>
     <Route element={<RequireAuth/>}>
       <Route path="/" element={<WorkspaceBootstrap/>}>
+    <Route path="organization-profile" element={<CompanyInfoPage/>}/>
+    <Route element={<OrganizationProfileRequired/>}>
     <Route index element={<LandingPage/>}/><Route path="assess" element={<AssessmentSelectionPage/>}/>
     <Route path="assess/company" element={<CompanyInfoPage/>}/>
     <Route path="assess/questions/:id" element={<AssessmentPage/>}/>
@@ -56,6 +69,8 @@ function Bootstrap(){
     <Route path="findings" element={<FindingsPage/>}/><Route path="findings/:id" element={<FindingsPage/>}/>
     <Route path="process-map" element={<ProcessMapPage/>}/><Route path="process-map/:id" element={<ProcessMapPage/>}/>
     <Route path="blueprint" element={<BlueprintPage/>}/><Route path="blueprint/:id" element={<BlueprintPage/>}/>
+    <Route path="my-findings" element={<MyFindingsPage/>}/>
+    </Route>
       </Route>
     </Route>
     <Route path="*" element={<Navigate to="/" replace/>}/>

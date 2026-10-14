@@ -21,7 +21,7 @@ export interface AssessmentQuestion {
   notApplicableAllowed?:boolean;
 }
 export interface CompanyInfo {
-  organizationName:string; industry:string; organizationSize:string; contactPerson:string; contactEmail:string;
+  organizationName:string; industry:string; organizationSize?:string; numberOfLocations?:number; contactPerson:string; contactEmail:string;
   assessmentType: AssessmentType; consent:boolean;
   contactPhone?:string; website?:string; countryState?:string; revenueRange?:string;
   yearsInBusiness?:number; employees?:number; mainChallenges?:string; assessmentReason?:string;
@@ -33,7 +33,7 @@ export interface AssessmentRecord {
   id:string; company:CompanyInfo; type:AssessmentType; answers:Answers;
   questionBankVersion:string; questionSnapshot:AssessmentQuestion[];
   createdAt:string; updatedAt:string; submittedAt?:string; isDemo?:boolean;
-  stage:'draft'|'submitted'; emailStatus: EmailStatus; deliveryId?:string; emailError?:string;
+  stage:'draft'|'submitted'; reviewStatus?:'pending'|'ready'; emailStatus: EmailStatus; deliveryId?:string; emailError?:string;
   parentId?:string; recommendationEdits?:Record<string,Partial<Recommendation>>; importedFromFile?:boolean;
 }
 export interface ScoreBand { label:'Critical'|'Developing'|'Needs Improvement'|'Established'|'Optimized'; color:string; }

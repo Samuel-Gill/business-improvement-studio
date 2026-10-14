@@ -1,3 +1,6 @@
+import {useAuth} from '../auth/AuthProvider';
+import {backendEnabled} from '../services/supabaseClient';
+import {mayViewFindings} from '../services/reviewAccess';
 import {useState} from 'react';
 import {useNavigate,useParams} from 'react-router-dom';
 import {ArrowRight,Search,CheckCircle2,ClipboardList} from 'lucide-react';
@@ -8,9 +11,10 @@ import {getQuestions} from '../services/assessmentService';
 import {getRecommendations} from '../services/recommendationService';
 import {PageHeading,PriorityBadge,InfoBanner} from '../components/ui/Elements';
 const printValue=(v:unknown):string=>v===undefined||v===null?'Unanswered':Array.isArray(v)?v.join(', '):v==='unknown'?"Don't Know":v==='not_applicable'?'Not Applicable':String(v);
-export function FindingsPage(){const {id}=useParams(),navigate=useNavigate(),records=useStudioStore(s=>s.records);
+export function FindingsPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),records=useStudioStore(s=>s.records);
   const record=records.find(r=>r.id===id)||records.find(r=>r.stage==='submitted');const [filter,setFilter]=useState('all'),[search,setSearch]=useState('');
   if(!record)return <div className="panel p-8">No assessment available. <button className="text-brand-700 dark:text-sky-300 underline" onClick={()=>navigate('/admin')}>Open workspace</button> to select an assessment or start a new one.</div>;
+  if(!mayViewFindings(record,backendEnabled,user?.role==='admin'))return <div className="panel p-8"><h1 className="text-xl font-bold">Findings pending consultant review</h1><p className="muted mt-3">Your assessment is safely submitted. Findings, analysis and report downloads become available once TSG marks the report ready for review.</p><button className="btn-primary mt-5" onClick={()=>navigate('/my-assessments')}>Back to my assessments</button></div>;
   const score=analyzeAssessment(record),recommendations=getRecommendations(record);
   const findings=getQuestions(record).map(q=>({q,answer:record.answers[q.id],value:scoreQuestion(q,record.answers[q.id]),recommendation:recommendations.find(r=>r.supportingQuestionIds.includes(q.id))}))
     .filter(f=>f.value!==null&&f.value<3.4&&(!search||`${f.q.question} ${f.answer?.comment||''}`.toLowerCase().includes(search.toLowerCase()))&& (filter==='all'||f.q.domain===filter));

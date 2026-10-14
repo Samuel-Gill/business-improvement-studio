@@ -3,7 +3,8 @@ import {assessmentQuestions, QUESTION_BANK_VERSION} from '../data/assessmentQues
 import type {Answers,AssessmentQuestion,AssessmentRecord,AssessmentType,CompanyInfo,QuestionOverride} from '../types/assessment';
 export const companySchema = z.object({
   organizationName:z.string().trim().min(2,'Enter your organization name').max(120),
-  industry:z.string().min(1,'Select an industry'), organizationSize:z.string().min(1,'Select organization size'),
+  industry:z.string().min(1,'Select an industry'), organizationSize:z.string().optional(),
+  numberOfLocations:z.number().int().min(1,'Enter at least one location').max(1000000).optional(),
   contactPerson:z.string().trim().min(2,'Enter your name').max(100), contactEmail:z.email('Enter a valid email address'),
   assessmentType:z.enum(['quick','detailed']), consent:z.boolean().refine(Boolean,'Consent is required to submit the assessment'),
   contactPhone:z.string().max(35).optional(), website:z.union([z.url(),z.literal('')]).optional(),
@@ -57,12 +58,12 @@ export function createAssessment(company:CompanyInfo,type:AssessmentType,overrid
   const now=new Date().toISOString();
   return {id:crypto.randomUUID(), company:{...company,assessmentType:type},type,answers:{},
     questionBankVersion:bank?`cloud-${new Date().toISOString()}`:questionBankLabel(overrides),questionSnapshot:bank?bank.map(q=>({...q,conditionalRules:q.conditionalRules?[...q.conditionalRules]:undefined})):createQuestionSnapshot(overrides),
-    createdAt:now,updatedAt:now,stage:'draft',emailStatus:'not_sent'};
+    createdAt:now,updatedAt:now,stage:'draft',reviewStatus:'pending',emailStatus:'not_sent'};
 }
 export function upgradeAssessment(source:AssessmentRecord):AssessmentRecord{
   const now=new Date().toISOString();
   return {...source,id:crypto.randomUUID(),type:'detailed',company:{...source.company,assessmentType:'detailed'},
-    parentId:source.id,createdAt:now,updatedAt:now,submittedAt:undefined,stage:'draft',
+    parentId:source.id,createdAt:now,updatedAt:now,submittedAt:undefined,stage:'draft',reviewStatus:'pending',
     emailStatus:'not_sent',emailError:undefined,deliveryId:undefined, isDemo:false,
     answers:JSON.parse(JSON.stringify(source.answers)) as Answers};
 }

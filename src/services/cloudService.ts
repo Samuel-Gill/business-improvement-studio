@@ -1,20 +1,21 @@
 import {supabase} from './supabaseClient';
-import type {AssessmentQuestion,AssessmentRecord} from '../types/assessment';
+import type {AssessmentQuestion,AssessmentRecord,CompanyInfo} from '../types/assessment';
 import {validateQuestionBank} from './assessmentService';
 
 function client(){if(!supabase)throw new Error('Supabase is not configured');return supabase;}
 export async function readCloudAssessments():Promise<AssessmentRecord[]>{
   // RLS returns only the signed-in user's records, or all records for administrators.
-  const rows: {data:AssessmentRecord;delivery_status:string;delivery_id:string|null}[]=[];
+  const rows: {data:AssessmentRecord;delivery_status:string;delivery_id:string|null;review_status:'pending'|'ready'}[]=[];
   // The Data API defaults to a 1,000-row response limit; paginate the full admin inbox.
   for(let start=0;;start+=500){
-    const {data,error}=await client().from('assessments').select('data,delivery_status,delivery_id')
+    const {data,error}=await client().from('assessments').select('data,delivery_status,delivery_id,review_status')
       .order('updated_at',{ascending:false}).range(start,start+499);
     if(error)throw error;
     rows.push(...(data||[]) as typeof rows);
     if(!data||data.length<500)break;
   }
   return rows.map(row=>({...row.data as AssessmentRecord,
+    reviewStatus:row.review_status,
     emailStatus:row.delivery_status==='sent'?'sent':row.delivery_status==='failed'?'failed':'not_sent',
     deliveryId:row.delivery_id||undefined}));
 }
@@ -61,4 +62,22 @@ export async function getStoredReport(assessmentId:string):Promise<void>{
   const {data,error:linkError}=await client().storage.from('assessment-reports').createSignedUrl(reports[0].storage_path,60);
   if(linkError||!data?.signedUrl)throw linkError||new Error('Cannot open stored report');
   window.location.assign(data.signedUrl);
+}
+
+/** Organization details belong to an account and are reused for new assessments. */
+export async function readOrganizationProfile():Promise<CompanyInfo|null>{
+  const {data,error}=await client().from('organization_profiles').select('data').maybeSingle();
+  if(error)throw error;
+  return data?.data as CompanyInfo||null;
+}
+export async function writeOrganizationProfile(info:CompanyInfo):Promise<void>{
+  const {data:{user},error:authError}=await client().auth.getUser();
+  if(authError||!user)throw new Error('Your session has expired. Please sign in again.');
+  const {error}=await client().from('organization_profiles').upsert({owner_id:user.id,data:info,updated_at:new Date().toISOString()},{onConflict:'owner_id'});
+  if(error)throw error;
+}
+/** Only an administrator can release or withdraw findings; checked again in the database RPC. */
+export async function setCloudReviewStatus(assessmentId:string,ready:boolean):Promise<void>{
+  const {error}=await client().rpc('set_assessment_review_status',{p_assessment_id:assessmentId,p_ready:ready});
+  if(error)throw error;
 }

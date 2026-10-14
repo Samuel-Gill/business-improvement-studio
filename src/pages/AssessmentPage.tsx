@@ -14,7 +14,7 @@ export function AssessmentPage(){const navigate=useNavigate(),{id}=useParams();c
   const record=records.find(r=>r.id===id),questions=record?getQuestions(record):[];
   const target=Number(params.get('n')||0);const index=Number.isFinite(target)?Math.max(0,Math.min(questions.length-1,Math.floor(target))):0;
   const question=questions[index];
-  useEffect(()=>{if(record?.stage==='submitted')navigate(`/results/${record.id}`,{replace:true});},[record?.stage,record?.id,navigate]);
+  useEffect(()=>{if(record?.stage==='submitted')navigate(backendEnabled?'/my-assessments':`/results/${record.id}`,{replace:true});},[record?.stage,record?.id,navigate]);
   useEffect(()=>{if(record&&questions.length&&target>=questions.length)setParams({n:String(questions.length-1)},{replace:true});},[target,record?.id,questions.length,setParams]);
   if(!record)return <div className="panel p-8">{hydrated?'Assessment not found in your account. Return to the assessment selection.':'Loading saved assessment…'}</div>;
   if(!question)return <div className="panel p-8">No questions are available for this assessment. Check the question bank configuration.</div>;

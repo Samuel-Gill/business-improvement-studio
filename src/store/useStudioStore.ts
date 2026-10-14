@@ -1,12 +1,13 @@
 import {create} from 'zustand';
 import {makeDemoRecord} from '../data/demoData';
 import {appConfig} from '../config/appConfig';
-import type {Answer,AssessmentQuestion,AssessmentRecord,QuestionOverride} from '../types/assessment';
+import type {Answer,AssessmentQuestion,AssessmentRecord,CompanyInfo,QuestionOverride} from '../types/assessment';
 import {assessmentQuestions} from '../data/assessmentQuestions';
 import {backendEnabled} from '../services/supabaseClient';
-import {readCloudAssessments,readCloudBank,writeCloudAssessment,removeCloudAssessment} from '../services/cloudService';
+import {readCloudAssessments,readCloudBank,writeCloudAssessment,removeCloudAssessment,readOrganizationProfile,writeOrganizationProfile} from '../services/cloudService';
 import {deleteRecord,loadOverrides,loadRecords,saveOverrides,saveRecord} from '../services/storageService';
 interface StudioState{
+  organizationProfile:CompanyInfo|null; profileError?:string; saveOrganizationProfile:(profile:CompanyInfo)=>Promise<void>; refreshAssessments:()=>Promise<void>;
   records:AssessmentRecord[]; overrides:Record<string,QuestionOverride>; bank:AssessmentQuestion[]; activeUserId:string|null; hydrated:boolean; storageError?:string;
   theme:'light'|'dark'; hydrate:(userId?:string)=>Promise<void>; clearSession:()=>void; updateRecord:(record:AssessmentRecord)=>Promise<void>;
   updateAnswer:(id:string,questionId:string,answer:Answer)=>Promise<void>;
@@ -37,26 +38,36 @@ async function flushCloudDrafts():Promise<void>{
 }
 
 export const useStudioStore=create<StudioState>((set,get)=>({
-  records:[],overrides:{},bank:assessmentQuestions,activeUserId:null,hydrated:false,theme:initialTheme(),
+  organizationProfile:null,records:[],overrides:{},bank:assessmentQuestions,activeUserId:null,hydrated:false,theme:initialTheme(),
   clearSession(){
     hydrationRevision++;
     if(backendEnabled){queuedDrafts.clear();if(draftTimer)clearTimeout(draftTimer);draftTimer=null;
-      set({records:[],bank:assessmentQuestions,overrides:{},activeUserId:null,hydrated:false,storageError:undefined});}
+      set({records:[],organizationProfile:null,profileError:undefined,bank:assessmentQuestions,overrides:{},activeUserId:null,hydrated:false,storageError:undefined});}
   },
   async hydrate(userId){
     const revision=++hydrationRevision;
-    set({hydrated:false,storageError:undefined,activeUserId:null});
+    set({hydrated:false,storageError:undefined,profileError:undefined,organizationProfile:null,activeUserId:null});
     if(backendEnabled){
-      try{const [records,bank]=await Promise.all([readCloudAssessments(),readCloudBank()]);
+      try{const [records,bank,organizationProfile]=await Promise.all([readCloudAssessments(),readCloudBank(),readOrganizationProfile()]);
         if(revision!==hydrationRevision)return;
-        set({records,bank,overrides:{},activeUserId:userId||null,hydrated:true});}
-      catch(err){if(revision!==hydrationRevision)return;set({records:[],activeUserId:userId||null,hydrated:true,storageError:`Cannot load secure cloud data: ${err instanceof Error?err.message:'Check your connection and Supabase setup'}. No local fallback is used.`});}
+        set({records,bank,organizationProfile,overrides:{},activeUserId:userId||null,hydrated:true});}
+      catch(err){if(revision!==hydrationRevision)return;set({records:[],activeUserId:userId||null,hydrated:true,profileError:'Secure organization profile could not be loaded. Please retry.',storageError:`Cannot load secure cloud data: ${err instanceof Error?err.message:'Check your connection and Supabase setup'}. No local fallback is used.`});}
       return;
     }
     try{const [records,overrides]=await Promise.all([loadRecords(),loadOverrides()]);
       if(revision!==hydrationRevision)return;
       set({records,overrides,bank:assessmentQuestions,hydrated:true});}
     catch{if(revision!==hydrationRevision)return;set({hydrated:true,storageError:'Local storage is unavailable. Drafts may not persist in this browser.'});}
+  },
+  async saveOrganizationProfile(profile){
+    if(!backendEnabled)throw new Error('Organization profiles require Supabase.');
+    try{await writeOrganizationProfile(profile);set({organizationProfile:profile,profileError:undefined});}
+    catch(e){const message=e instanceof Error?e.message:'Unable to save organization profile';set({profileError:message});throw e;}
+  },
+  async refreshAssessments(){
+    if(!backendEnabled)return;
+    try{const records=await readCloudAssessments();set({records,storageError:undefined});}
+    catch(e){set({storageError:`Cannot refresh assessments: ${e instanceof Error?e.message:'Connection error'}`});throw e;}
   },
   async updateRecord(record){
     const previous=get().records.find(r=>r.id===record.id);
