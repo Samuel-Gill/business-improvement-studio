@@ -28,6 +28,21 @@ export async function writeCloudAssessment(record:AssessmentRecord,expectedOwner
   },{onConflict:'id'});
   if(error)throw error;
 }
+/** Finalize a persisted draft with an UPDATE (not an INSERT/UPSERT).
+ * This respects the existing draft-only RLS policy and never recreates a draft.
+ * A missing row is an error: do not mark it submitted in the client UI.
+ */
+export async function finalizeCloudAssessment(record:AssessmentRecord,expectedOwnerId:string):Promise<void>{
+  if(record.isDemo||record.stage!=='submitted')throw new Error('Only a real completed assessment can be submitted.');
+  const {data:{user},error:authError}=await client().auth.getUser();
+  if(authError||!user||user.id!==expectedOwnerId)throw new Error('Your session changed. Sign in again and reopen your saved assessment.');
+  const {data,error}=await client().from('assessments')
+    .update({stage:'submitted',data:record,updated_at:record.updatedAt})
+    .eq('id',record.id).eq('owner_id',user.id).eq('stage','draft')
+    .select('id').maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error('The saved draft was not found or can no longer be edited. Refresh Saved assessments and try again.');
+}
 export async function removeCloudAssessment(id:string):Promise<void>{
   const {error}=await client().from('assessments').delete().eq('id',id);
   if(error)throw error;

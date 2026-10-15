@@ -10,7 +10,7 @@ import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
 import {backendEnabled} from '../services/supabaseClient';
 const pretty=(v:unknown)=>v===undefined||v===null||v===''?'Not answered':v==='unknown'?"Don't Know / Needs Review":v==='not_applicable'?'Not Applicable':Array.isArray(v)?v.join(', '):String(v);
-export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
+export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord),submitAssessment=useStudioStore(s=>s.submitAssessment);
   const record=records.find(r=>r.id===id);
   const [token,setToken]=useState(''),[sending,setSending]=useState(false),[message,setMessage]=useState('');
   const questions=useMemo(()=>record?getQuestions(record):[],[record]);
@@ -22,8 +22,16 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
     if(!window.confirm('Submit this assessment to TSG for consultant review? You will no longer be able to edit the answers.'))return;
     if(missing.length){setMessage(`Please answer ${missing.length} required question(s) before submitting.`);return;}
     setSending(true);setMessage('');
-    const submitted={...record,stage:'submitted' as const,submittedAt:new Date().toISOString(),emailStatus:'not_sent' as const};
-    try{await upsert(submitted);}catch{setMessage('Could not save your submission to Supabase. Check your connection and try again.');setSending(false);return;}
+    let submitted:typeof record;
+    try{
+      submitted=await submitAssessment(record.id);
+    }catch(error){
+      const code=(error&&typeof error==='object'&&'code' in error&&typeof error.code==='string')?` (${error.code})`:'';
+      const detail=error instanceof Error?error.message:'An unknown error occurred';
+      setMessage(`${backendEnabled?'Supabase could not finalize this assessment':'Could not save this assessment'}${code}: ${detail}. Your assessment is still a draft. Retry here; if saving failed, keep this page open until your answers are confirmed in Saved assessments.`);
+      setSending(false);
+      return;
+    }
     if(!backendEnabled&&!shouldSendReportEmail){navigate(`/results/${record.id}`,{state:{submissionMessage:isPresentationMode?'Assessment complete. Your results are ready. The record is saved in this browser; no email was sent.':'Assessment saved locally. Automated email is disabled by configuration.'}});return;}
     if(!backendEnabled&&!token){await upsert({...submitted,emailStatus:'failed',emailError:'Email verification is unavailable or incomplete. Retry from results after configuring email.'});
       navigate(`/results/${record.id}`,{state:{submissionMessage:'Assessment saved locally. The report was not emailed; use Retry on the results page.'}});return;}

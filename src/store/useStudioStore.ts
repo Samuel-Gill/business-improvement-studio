@@ -5,13 +5,14 @@ import type {Answer,AssessmentQuestion,AssessmentRecord,CompanyInfo,QuestionOver
 import {assessmentQuestions} from '../data/assessmentQuestions';
 import {DEFAULT_DOMAINS,DEFAULT_PROCESS_TYPES,DEFAULT_PROCESSES} from '../data/processCatalog';
 import {backendEnabled} from '../services/supabaseClient';
-import {readCloudAssessments,readCloudBank,writeCloudAssessment,removeCloudAssessment,readOrganizationProfile,writeOrganizationProfile,readAssessmentDomains,readProcessTypes,readProcessCatalog,readAssignedDomains} from '../services/cloudService';
+import {readCloudAssessments,readCloudBank,writeCloudAssessment,finalizeCloudAssessment,removeCloudAssessment,readOrganizationProfile,writeOrganizationProfile,readAssessmentDomains,readProcessTypes,readProcessCatalog,readAssignedDomains} from '../services/cloudService';
 import {deleteRecord,loadOverrides,loadRecords,saveOverrides,saveRecord} from '../services/storageService';
 interface StudioState{
   domains:AssessmentDomainOption[]; processTypes:ProcessTypeOption[]; processes:ProcessOption[]; assignedDomains:string[];
   organizationProfile:CompanyInfo|null; profileError?:string; saveOrganizationProfile:(profile:CompanyInfo)=>Promise<void>; refreshAssessments:()=>Promise<void>; savePendingDrafts:()=>Promise<void>;
   records:AssessmentRecord[]; overrides:Record<string,QuestionOverride>; bank:AssessmentQuestion[]; activeUserId:string|null; hydrated:boolean; storageError?:string;
   theme:'light'|'dark'; hydrate:(userId?:string)=>Promise<void>; clearSession:()=>void; updateRecord:(record:AssessmentRecord)=>Promise<void>;
+  submitAssessment:(id:string)=>Promise<AssessmentRecord>;
   updateAnswer:(id:string,questionId:string,answer:Answer)=>Promise<void>;
   rememberQuestionPosition:(id:string,questionId:string)=>Promise<void>;
   removeRecord:(id:string)=>Promise<void>; seedDemo:()=>Promise<void>; resetDemo:()=>Promise<void>;
@@ -118,6 +119,35 @@ export const useStudioStore=create<StudioState>((set,get)=>({
     const task=localSaveQueue.catch(()=>{}).then(()=>saveRecord(normalized));
     localSaveQueue=task;
     try{await task;}catch{set({storageError:'Could not save locally. Export your assessment data before closing.'});}
+  },
+  async submitAssessment(id){
+    const current=get().records.find(r=>r.id===id);
+    if(!current||current.stage!=='draft')throw new Error('This assessment is no longer an editable draft. Refresh Saved assessments.');
+    if(backendEnabled&&!current.isDemo){
+      const userId=get().activeUserId;
+      if(!userId)throw new Error('Your session is unavailable. Sign in again before submitting.');
+      try{
+        // Finish all autosaves first. A late draft request must never overwrite submission.
+        await flushCloudDrafts();
+        await cloudSaveQueue;
+        const latest=get().records.find(r=>r.id===id);
+        if(!latest||latest.stage!=='draft')throw new Error('This assessment is no longer an editable draft. Refresh Saved assessments.');
+        const timestamp=new Date().toISOString();
+        const submitted:AssessmentRecord={...latest,stage:'submitted',submittedAt:timestamp,updatedAt:timestamp,emailStatus:'not_sent'};
+        // Do not optimistically change stage. The database must accept submission first.
+        await finalizeCloudAssessment(submitted,userId);
+        set(state=>({records:state.records.map(r=>r.id===id?submitted:r),storageError:undefined}));
+        return submitted;
+      }catch(error){
+        const reason=error instanceof Error?error.message:'Supabase declined the submission';
+        set({storageError:`Submission not yet saved: ${reason}. Your assessment is still a draft.`});
+        throw error;
+      }
+    }
+    const timestamp=new Date().toISOString();
+    const submitted:AssessmentRecord={...current,stage:'submitted',submittedAt:timestamp,updatedAt:timestamp,emailStatus:'not_sent'};
+    await get().updateRecord(submitted);
+    return submitted;
   },
   async updateAnswer(id,questionId,answer){
     const found=get().records.find(r=>r.id===id);if(!found)return;
