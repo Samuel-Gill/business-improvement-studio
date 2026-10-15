@@ -26,6 +26,7 @@ export function AssessmentPage(){
   if(!question)return <div className="panel p-8">There are no questions in this assigned assessment. Contact TSG for a scope update.</div>;
   const answered=questions.filter(q=>isAnswered(record.answers,q.id)).length;
   const completion=Math.round(answered/questions.length*100);
+  const allQuestionsAnswered=answered===questions.length;
   const domainIds=[...new Set(questions.map(q=>q.domain))];
   const sectionQuestions=questions.filter(q=>q.domain===question.domain),sectionDone=sectionQuestions.filter(q=>isAnswered(record.answers,q.id)).length;
   const domainLabel=(id:string)=>record.domainNames?.[id]||domains.find(d=>d.id===id)?.label||DOMAIN_LABELS[id]||id;
@@ -89,7 +90,7 @@ export function AssessmentPage(){
     <div className="mt-5 flex flex-wrap justify-between items-center gap-3">
       <button type="button" className="btn-secondary" onClick={()=>index===0?navigate('/assess'):jump(index-1)}><ChevronLeft size={18}/>Previous</button>
       <div className="flex gap-3 items-center"><span className="text-xs muted hidden sm:inline">{isAnswered(record.answers,question.id)?'Response saved':'Awaiting response'}</span>
-        {index===questions.length-1?<button type="button" onClick={()=>navigate(`/assess/review/${record.id}`)} className="btn-primary">Review assessment<CheckCircle2 size={18}/></button>:
+        {(allQuestionsAnswered||index===questions.length-1)?<button type="button" onClick={()=>navigate(`/assess/review/${record.id}`)} className="btn-primary">{allQuestionsAnswered?'Submit assessment':'Review assessment'}<CheckCircle2 size={18}/></button>:
         <button type="button" onClick={()=>jump(index+1)} className="btn-primary">Next question<ChevronRight size={18}/></button>}</div>
     </div>
     <button type="button" className="text-brand-700 dark:text-sky-300 text-sm font-semibold inline-flex items-center gap-1 mt-5" onClick={()=>navigate(`/assess/review/${record.id}`)}>Review all answers<ArrowUpRight size={14}/></button>

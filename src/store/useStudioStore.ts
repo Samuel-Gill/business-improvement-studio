@@ -9,7 +9,7 @@ import {readCloudAssessments,readCloudBank,writeCloudAssessment,removeCloudAsses
 import {deleteRecord,loadOverrides,loadRecords,saveOverrides,saveRecord} from '../services/storageService';
 interface StudioState{
   domains:AssessmentDomainOption[]; processTypes:ProcessTypeOption[]; processes:ProcessOption[]; assignedDomains:string[];
-  organizationProfile:CompanyInfo|null; profileError?:string; saveOrganizationProfile:(profile:CompanyInfo)=>Promise<void>; refreshAssessments:()=>Promise<void>;
+  organizationProfile:CompanyInfo|null; profileError?:string; saveOrganizationProfile:(profile:CompanyInfo)=>Promise<void>; refreshAssessments:()=>Promise<void>; savePendingDrafts:()=>Promise<void>;
   records:AssessmentRecord[]; overrides:Record<string,QuestionOverride>; bank:AssessmentQuestion[]; activeUserId:string|null; hydrated:boolean; storageError?:string;
   theme:'light'|'dark'; hydrate:(userId?:string)=>Promise<void>; clearSession:()=>void; updateRecord:(record:AssessmentRecord)=>Promise<void>;
   updateAnswer:(id:string,questionId:string,answer:Answer)=>Promise<void>;
@@ -26,6 +26,7 @@ function initialTheme():'light'|'dark'{
 }
 let hydrationRevision=0;
 let cloudSaveQueue:Promise<void>=Promise.resolve();
+let localSaveQueue:Promise<void>=Promise.resolve();
 const queuedDrafts=new Map<string,{record:AssessmentRecord;userId:string}>();
 let draftTimer:ReturnType<typeof setTimeout>|null=null;
 function enqueueCloudSave(record:AssessmentRecord,userId:string):Promise<void>{
@@ -36,8 +37,12 @@ function enqueueCloudSave(record:AssessmentRecord,userId:string):Promise<void>{
 async function flushCloudDrafts():Promise<void>{
   if(draftTimer)clearTimeout(draftTimer);
   draftTimer=null;
-  const pending=[...queuedDrafts.values()];queuedDrafts.clear();
-  for(const item of pending)await enqueueCloudSave(item.record,item.userId);
+  const pending=[...queuedDrafts.entries()];
+  for(const [id,item] of pending){
+    await enqueueCloudSave(item.record,item.userId);
+    // Retain a newer edit queued while this request was in flight.
+    if(queuedDrafts.get(id)===item)queuedDrafts.delete(id);
+  }
 }
 
 export const useStudioStore=create<StudioState>((set,get)=>({
@@ -69,6 +74,20 @@ export const useStudioStore=create<StudioState>((set,get)=>({
     try{await writeOrganizationProfile(profile);set({organizationProfile:profile,profileError:undefined});}
     catch(e){const message=e instanceof Error?e.message:'Unable to save organization profile';set({profileError:message});throw e;}
   },
+  async savePendingDrafts(){
+    try{
+      if(backendEnabled){
+        await flushCloudDrafts();
+        await cloudSaveQueue;
+      }else{
+        await localSaveQueue; // Also wait for an IndexedDB save still in flight.
+      }
+      set({storageError:undefined});
+    }catch(err){
+      set({storageError:`Could not save your latest assessment progress: ${err instanceof Error?err.message:'Connection error'}. Stay on this page and retry the logo before leaving.`});
+      throw err;
+    }
+  },
   async refreshAssessments(){
     if(!backendEnabled)return;
     try{const records=await readCloudAssessments();set({records,storageError:undefined});}
@@ -96,7 +115,9 @@ export const useStudioStore=create<StudioState>((set,get)=>({
       return;
     }
     if(!appConfig.assessment.allowSaveDraft && normalized.stage==='draft')return;
-    try{await saveRecord(normalized);}catch{set({storageError:'Could not save locally. Export your assessment data before closing.'});}
+    const task=localSaveQueue.catch(()=>{}).then(()=>saveRecord(normalized));
+    localSaveQueue=task;
+    try{await task;}catch{set({storageError:'Could not save locally. Export your assessment data before closing.'});}
   },
   async updateAnswer(id,questionId,answer){
     const found=get().records.find(r=>r.id===id);if(!found)return;

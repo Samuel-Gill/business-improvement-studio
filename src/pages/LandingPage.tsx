@@ -18,6 +18,7 @@ export function LandingPage(){const {user}=useAuth();const navigate=useNavigate(
     const original=domains.find(d=>d.id===id),entry=catalog.find(d=>d.id===id);
     return original||{id,name:entry?.label||id,sub:entry?.description||'Your consultant-selected business capability.',icon:BriefcaseBusiness,color:'text-sky-600 dark:text-sky-300'};
   }):domains;
+  const draft=records.find(r=>r.stage==='draft'&&!r.isDemo);
   const submitted=records.filter(r=>r.stage==='submitted'&&!r.isDemo);
   const ready=submitted.filter(r=>r.reviewStatus==='ready');
   return <div className="space-y-8">
@@ -39,7 +40,10 @@ export function LandingPage(){const {user}=useAuth();const navigate=useNavigate(
     </section>
     {backendEnabled&&user?.role==='client'&&<section className="panel p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
       <div><h2 className="section-title">Your assessment workspace</h2><p className="muted mt-2 text-sm">{submitted.length} submitted · {ready.length} ready for review. Track submissions while the TSG team reviews your findings.</p></div>
-      <button className="btn-secondary" onClick={()=>navigate('/my-assessments')}>View my assessments<ArrowRight size={17}/></button>
+      <div className="flex flex-wrap gap-2">
+        {draft&&<button className="btn-primary" onClick={()=>navigate(`/assess/questions/${draft.id}`)}>Continue assessment<ArrowRight size={17}/></button>}
+        <button className="btn-secondary" onClick={()=>navigate('/my-assessments')}>View my assessments<ArrowRight size={17}/></button>
+      </div>
     </section>}
     <section className="grid md:grid-cols-3 gap-4">{[
       {icon:Clock3,title:'Choose your pace',text:'5–8 minutes for a snapshot, or 20–35 minutes for a deeper review.'},

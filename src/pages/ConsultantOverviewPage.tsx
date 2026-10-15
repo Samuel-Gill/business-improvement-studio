@@ -77,7 +77,8 @@ export function ConsultantOverviewPage(){
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             {released&&<div className="text-left lg:text-right min-w-24"><div className="text-xs muted">Maturity score</div><div className="text-xl font-extrabold text-brand-700 dark:text-sky-300">{result?.overall==null?'—':`${result.overall.toFixed(2)} / 5`}</div></div>}
-            {(r.stage==='draft'||released)&&<button className="btn-primary" onClick={()=>navigate(r.stage==='submitted'?`/results/${r.id}`:`/assess/questions/${r.id}`)}><Eye size={17}/>{r.stage==='submitted'?'Review findings':'Continue'}</button>}
+            {r.stage==='draft'&&admin&&<span className="tiny-badge" role="status">In progress</span>}
+            {((r.stage==='draft'&&!admin)||released)&&<button className="btn-primary" onClick={()=>navigate(r.stage==='submitted'?`/results/${r.id}`:`/assess/questions/${r.id}`)}><Eye size={17}/>{r.stage==='submitted'?'Review findings':'Continue'}</button>}
             {backendEnabled&&!admin&&r.stage==='submitted'&&!released&&<span className="tiny-badge">Awaiting consultant review</span>}
             {(appConfig.reports.allowAdminDownload||backendEnabled)&&released&&<button className="btn-secondary" onClick={()=>void report(r.id)}><FileDown size={17}/>Report PDF</button>}
             {backendEnabled&&admin&&r.stage==='submitted'&&!r.isDemo&&<>
