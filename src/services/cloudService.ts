@@ -37,7 +37,8 @@ export async function readCloudBank():Promise<AssessmentQuestion[]>{
   if(error)throw error;
   const bank=(data||[]).map(row=>row.content as AssessmentQuestion);
   if(!bank.length)throw new Error('The published question bank is empty. Ask an administrator to load the initial migration.');
-  const errors=validateQuestionBank(bank);
+  // Clients may receive a filtered question bank; conditional source questions in excluded domains are intentionally unavailable.
+  const errors=validateQuestionBank(bank,true);
   if(errors.length)throw new Error(`The published question bank needs attention: ${errors.join('; ')}`);
   return bank;
 }
@@ -79,5 +80,53 @@ export async function writeOrganizationProfile(info:CompanyInfo):Promise<void>{
 /** Only an administrator can release or withdraw findings; checked again in the database RPC. */
 export async function setCloudReviewStatus(assessmentId:string,ready:boolean):Promise<void>{
   const {error}=await client().rpc('set_assessment_review_status',{p_assessment_id:assessmentId,p_ready:ready});
+  if(error)throw error;
+}
+
+/** Taxonomy and per-client scope are first-class, RLS-protected tables. */
+export async function readAssessmentDomains(){
+  const {data,error}=await client().from('assessment_domains').select('id,label,description,position,active').order('position');
+  if(error)throw error;
+  return data as import('../types/assessment').AssessmentDomainOption[];
+}
+export async function readProcessTypes(){
+  const {data,error}=await client().from('process_types').select('id,name,description').order('name');
+  if(error)throw error;
+  return data as import('../types/assessment').ProcessTypeOption[];
+}
+export async function readProcessCatalog(){
+  const {data,error}=await client().from('process_catalog').select('id,type_id,parent_id,name,description,example').order('name');
+  if(error)throw error;
+  return data as import('../types/assessment').ProcessOption[];
+}
+export async function readAssignedDomains(userId:string,defaults:string[]):Promise<string[]>{
+  const {data,error}=await client().from('client_assessment_scopes').select('domain_ids').eq('owner_id',userId).maybeSingle();
+  if(error)throw error;
+  return data?.domain_ids||defaults;
+}
+export async function saveClientScope(userId:string,domainIds:string[]){
+  if(!domainIds.length)throw new Error('Choose at least one assessment area.');
+  const {error}=await client().from('client_assessment_scopes').upsert({owner_id:userId,domain_ids:domainIds},{onConflict:'owner_id'});
+  if(error)throw error;
+}
+export async function listClientScopes(){
+  const {data,error}=await client().from('client_assessment_scopes').select('owner_id,domain_ids,updated_at');
+  if(error)throw error;
+  return data as import('../types/assessment').AssessmentScope[];
+}
+export async function insertCloudQuestion(q:AssessmentQuestion,position:number,active=true){
+  const {error}=await client().from('question_bank').insert({id:q.id,content:q,position,active});
+  if(error)throw error;
+}
+export async function upsertAssessmentDomain(entry:import('../types/assessment').AssessmentDomainOption){
+  const {error}=await client().from('assessment_domains').upsert(entry,{onConflict:'id'});
+  if(error)throw error;
+}
+export async function upsertProcessType(entry:import('../types/assessment').ProcessTypeOption){
+  const {error}=await client().from('process_types').upsert(entry,{onConflict:'id'});
+  if(error)throw error;
+}
+export async function upsertProcess(entry:import('../types/assessment').ProcessOption){
+  const {error}=await client().from('process_catalog').upsert(entry,{onConflict:'id'});
   if(error)throw error;
 }

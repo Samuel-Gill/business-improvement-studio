@@ -1,5 +1,5 @@
 import {appConfig} from '../config/appConfig';
-import {DOMAIN_KEYS,type Answer,type AssessmentQuestion,type AssessmentRecord,type Domain, type DomainScore,type ScoreBand,type ScoreResult} from '../types/assessment';
+import {type Answer,type AssessmentQuestion,type AssessmentRecord,type Domain, type DomainScore,type ScoreBand,type ScoreResult} from '../types/assessment';
 import {getQuestions,isAnswered} from './assessmentService';
 export const MATURITY_OPTIONS=['Not Established','Informal','Partially Implemented','Established','Optimized'];
 export const AGREEMENT_OPTIONS=['Strongly Disagree','Disagree','Neutral','Agree','Strongly Agree'];
@@ -41,7 +41,7 @@ function weightedScore(entries:{value:number;weight:number}[]):number|null{
 export function analyzeAssessment(record:AssessmentRecord):ScoreResult{
   const visible=getQuestions(record);
   const entries=visible.map(q=>({q,s:scoreQuestion(q,record.answers[q.id])}));
-  const domains:DomainScore[]=DOMAIN_KEYS.map(domain=>{
+  const domains:DomainScore[]=[...new Set(visible.map(q=>q.domain))].map(domain=>{
     const domainEntries=entries.filter(e=>e.q.domain===domain);
     const scored=domainEntries.filter((e):e is typeof e & {s:number}=>e.s!==null);
     const categories=[...new Set(domainEntries.map(e=>e.q.subcategory))];
@@ -55,7 +55,7 @@ export function analyzeAssessment(record:AssessmentRecord):ScoreResult{
   });
   const domainWeights=appConfig.assessment.domainWeights as Record<Domain,number>;
   const overall=weightedScore(domains.filter((d):d is DomainScore & {score:number}=>d.score!==null)
-    .map(d=>({value:d.score,weight:domainWeights[d.domain]})));
+    .map(d=>({value:d.score,weight:domainWeights[d.domain]??1})));
   const answered=visible.filter(q=>isAnswered(record.answers,q.id)).length;
   const riskDistribution={Critical:0,High:0,Medium:0,Low:0};
   for(const e of entries){if(e.s===null)continue;

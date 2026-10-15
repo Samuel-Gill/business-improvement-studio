@@ -2,7 +2,7 @@ import {useMemo,useState} from 'react';
 import {useNavigate,useParams} from 'react-router-dom';
 import {CheckCircle2,ArrowLeft,Send,AlertTriangle} from 'lucide-react';
 import {isPresentationMode,shouldSendReportEmail} from '../config/appConfig';
-import {DOMAIN_KEYS,DOMAIN_LABELS} from '../types/assessment';
+import {DOMAIN_LABELS} from '../types/assessment';
 import {useStudioStore} from '../store/useStudioStore';
 import {getMissingRequired,getQuestions,isAnswered} from '../services/assessmentService';
 import {emailAssessmentToAdmin} from '../services/emailService';
@@ -19,6 +19,7 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
   const missing=getMissingRequired(record),answered=questions.filter(q=>isAnswered(record.answers,q.id)).length;
   const submit=async()=>{
     if(sending)return;
+    if(!window.confirm('Submit this assessment to TSG for consultant review? You will no longer be able to edit the answers.'))return;
     if(missing.length){setMessage(`Please answer ${missing.length} required question(s) before submitting.`);return;}
     setSending(true);setMessage('');
     const submitted={...record,stage:'submitted' as const,submittedAt:new Date().toISOString(),emailStatus:'not_sent' as const};
@@ -39,9 +40,9 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
     <div className="panel p-6 mb-6 flex flex-wrap items-center justify-between gap-4"><div><h2 className="font-bold text-lg text-navy-900 dark:text-white">{record.company.organizationName}</h2><p className="muted text-sm mt-1">{record.type==='quick'?'Quick':'Detailed'} Assessment{!isPresentationMode&&` · Question bank ${record.questionBankVersion}`}</p></div>
       <div className="text-right"><div className="text-2xl font-extrabold text-brand-700 dark:text-sky-300">{questions.length?Math.round(answered/questions.length*100):0}%</div><p className="muted text-xs">{answered} / {questions.length} responded</p></div></div>
     {missing.length>0&&<div className="mb-5"><InfoBanner tone="warning">{missing.length} required question(s) still need an answer. Follow the highlighted links below. You can select “Don't Know / Needs Review” if the information is genuinely unavailable.</InfoBanner></div>}
-    {DOMAIN_KEYS.map(domain=>{
+    {[...new Set(questions.map(q=>q.domain))].map(domain=>{
       const dQuestions=questions.filter(q=>q.domain===domain);if(!dQuestions.length)return null;
-      return <div key={domain} className="panel mb-4 overflow-hidden"><div className="flex justify-between items-center px-5 py-4 bg-slate-50 dark:bg-[#1b3449] border-b border-slate-200 dark:border-slate-700"><h2 className="font-bold text-navy-900 dark:text-white">{DOMAIN_LABELS[domain]}</h2><span className="text-xs muted">{dQuestions.filter(q=>isAnswered(record.answers,q.id)).length}/{dQuestions.length}</span></div>
+      return <div key={domain} className="panel mb-4 overflow-hidden"><div className="flex justify-between items-center px-5 py-4 bg-slate-50 dark:bg-[#1b3449] border-b border-slate-200 dark:border-slate-700"><h2 className="font-bold text-navy-900 dark:text-white">{record.domainNames?.[domain]||DOMAIN_LABELS[domain]||domain}</h2><span className="text-xs muted">{dQuestions.filter(q=>isAnswered(record.answers,q.id)).length}/{dQuestions.length}</span></div>
         <div className="divide-y divide-slate-100 dark:divide-slate-700">{dQuestions.map(q=>{
           const i=questions.findIndex(item=>item.id===q.id),isMissing=missing.some(x=>x.id===q.id),ans=record.answers[q.id];
           return <div key={q.id} className="px-5 py-4 flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-sm font-medium text-navy-900 dark:text-white leading-relaxed">{q.question}</p>

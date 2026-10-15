@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {backendEnabled} from '../services/supabaseClient';
+import {readAssignedDomains,readCloudBank} from '../services/cloudService';
 import {useStudioStore} from '../store/useStudioStore';
 import {createAssessment} from '../services/assessmentService';
 import type {AssessmentType} from '../types/assessment';
@@ -8,27 +9,30 @@ import {ArrowRight,Clock3,Zap,ClipboardList,CheckCircle2,BarChart3,FileText} fro
 import {appConfig} from '../config/appConfig';
 import {PageHeading} from '../components/ui/Elements';
 const choices=[
-  {type:'quick',label:'Quick business assessment',time:'5–8 minutes',questions:'25 focused questions',icon:Zap,
+  {type:'quick',label:'Quick business assessment',time:'5–8 minutes',questions:'Focused questions',icon:Zap,
     desc:'A practical health check that quickly highlights the most important risks and opportunities.',
-    items:['Five essential business dimensions','High-level maturity and risk indicators','Concise feedback and next steps','Findings clearly marked preliminary'],featured:true},
-  {type:'detailed',label:'Detailed business assessment',time:'20–35 minutes',questions:'75 in-depth questions',icon:ClipboardList,
+    items:['Your assigned business areas','High-level maturity and risk indicators','Concise feedback and next steps','Findings clearly marked preliminary'],featured:true},
+  {type:'detailed',label:'Detailed business assessment',time:'20–35 minutes',questions:'In-depth questions',icon:ClipboardList,
     desc:'A fuller view with deeper diagnosis, supporting context and a prioritized implementation roadmap.',
     items:['More detailed practices and control checks','Subcategory breakdowns and evidence prompts','Root-cause hypotheses and prioritization','90-day improvement blueprint'],featured:false}
 ] as const;
 export function AssessmentSelectionPage(){const navigate=useNavigate();
-  const profile=useStudioStore(s=>s.organizationProfile),bank=useStudioStore(s=>s.bank),updateRecord=useStudioStore(s=>s.updateRecord);
+  const profile=useStudioStore(s=>s.organizationProfile),assignedDomains=useStudioStore(s=>s.assignedDomains),domains=useStudioStore(s=>s.domains),activeUserId=useStudioStore(s=>s.activeUserId),updateRecord=useStudioStore(s=>s.updateRecord);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const begin=async(type:AssessmentType)=>{
     if(!backendEnabled){navigate(`/assess/company?type=${type}`);return;}
     if(!profile){navigate('/organization-profile');return;}
     if(busy)return;
     setBusy(true);setError('');
-    try{const record=createAssessment({...profile,assessmentType:type,consent:true},type,{},bank);
+    try{const latest=await readAssignedDomains(activeUserId||'',domains.filter(d=>d.active).map(d=>d.id));
+      const currentBank=await readCloudBank();
+      const record=createAssessment({...profile,assessmentType:type,consent:true},type,{},currentBank,latest,Object.fromEntries(domains.map(d=>[d.id,d.label])));
       await updateRecord(record);navigate(`/assess/questions/${record.id}`);
     }catch(e){setError(e instanceof Error?e.message:'Unable to create assessment.');setBusy(false);}
   };
   return <div>
-  <PageHeading eyebrow="STEP 01 / GET STARTED" title="Choose your assessment" description="Select the depth that fits your goals and time. Both options cover five essential areas and use the same underlying scoring framework."/>
+  <PageHeading eyebrow="STEP 01 / GET STARTED" title="Choose your assessment" description="Select the depth that fits your goals and time. Your consultant controls which business areas are included. Both formats use the same scoring framework."/>
+  {backendEnabled&&<div className="panel p-4 mb-5"><p className="text-sm font-semibold mb-2">Your assigned assessment areas</p><div className="flex flex-wrap gap-2">{assignedDomains.map(id=><span className="tiny-badge" key={id}>{domains.find(d=>d.id===id)?.label||id}</span>)}</div><p className="muted text-xs mt-2">Only these areas will be assessed. Contact TSG to change your scope before beginning.</p></div>}
   {error&&<p role="alert" className="text-rose-700 dark:text-rose-300 mb-4">{error}</p>}
   <div className="grid md:grid-cols-2 gap-6 max-w-[1080px]">{choices.filter(c=>c.type==='quick'?appConfig.assessment.enableQuickAssessment:appConfig.assessment.enableDetailedAssessment).map(c=>{
     const Icon=c.icon;return <div key={c.type} className={`panel p-6 sm:p-8 flex flex-col relative ${c.featured?'border-brand-500 dark:border-[#51aae7]':''}`}>

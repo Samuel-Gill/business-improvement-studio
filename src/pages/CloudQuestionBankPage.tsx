@@ -1,71 +1,127 @@
 import {useEffect,useState} from 'react';
-import {Check,RotateCcw,Search,Trash2} from 'lucide-react';
-import {listCloudQuestions,saveCloudQuestion} from '../services/cloudService';
+import {Check,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
+import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess} from '../services/cloudService';
 import {validateQuestionBank} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
+import {processContext} from '../data/processCatalog';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
-import type {AssessmentQuestion} from '../types/assessment';
+import type {AssessmentQuestion,ResponseType,AssessmentDomainOption,ProcessOption,ProcessTypeOption} from '../types/assessment';
 
 type Row={id:string;content:AssessmentQuestion;position:number;active:boolean};
+type NewCategory='domain'|'type'|'process'|'subprocess';
+const RESPONSE_TYPES:ResponseType[]=['maturity','agreement','likelihood','yes_no_partial','single','multi','number','currency','percentage','date'];
+const slug=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42);
+const NEW:AssessmentQuestion={id:'',domain:'legal',subcategory:'General',question:'',responseType:'maturity',weight:1,quickAssessment:true,detailedAssessment:true,required:true,allowComments:true,notApplicableAllowed:true,scoringRule:'standard'};
 export function CloudQuestionBankPage(){
-  const [rows,setRows]=useState<Row[]>([]),[editing,setEditing]=useState<string|null>(null);
-  const [draft,setDraft]=useState<AssessmentQuestion|null>(null);
-  const [search,setSearch]=useState(''),[message,setMessage]=useState(''),[saving,setSaving]=useState(false);
-  const refreshBank=useStudioStore(s=>s.refreshBank);
+  const [rows,setRows]=useState<Row[]>([]),[editing,setEditing]=useState<string|null>(null),[draft,setDraft]=useState<AssessmentQuestion|null>(null),[position,setPosition]=useState(0),[scoreJson,setScoreJson]=useState('{}');
+  const [search,setSearch]=useState(''),[domainFilter,setDomainFilter]=useState(''),[processFilter,setProcessFilter]=useState(''),[stateFilter,setStateFilter]=useState('all');
+  const [message,setMessage]=useState(''),[saving,setSaving]=useState(false),[preview,setPreview]=useState(false);
+  const [addCategory,setAddCategory]=useState<NewCategory|null>(null),[categoryName,setCategoryName]=useState(''),[categoryDesc,setCategoryDesc]=useState(''),[categoryExample,setCategoryExample]=useState('');
+  const domains=useStudioStore(s=>s.domains),processTypes=useStudioStore(s=>s.processTypes),processes=useStudioStore(s=>s.processes),refreshBank=useStudioStore(s=>s.refreshBank);
   const load=async()=>{try{setRows(await listCloudQuestions());}catch(e){setMessage(e instanceof Error?e.message:'Cannot load questions');}};
   useEffect(()=>{void load();},[]);
-  const validatePublished=(items:Row[]):string[]=>{
-    const active=items.filter(row=>row.active).map(row=>row.content);
-    const errors=validateQuestionBank(active);
-    if(!active.some(q=>q.quickAssessment))errors.push('At least one Quick Assessment question must remain published');
-    if(!active.some(q=>q.detailedAssessment))errors.push('At least one Detailed Assessment question must remain published');
+  const active=rows.filter(r=>r.active);
+  const validatePublished=(items:Row[])=>{
+    const published=items.filter(row=>row.active).map(row=>row.content);
+    const errors=validateQuestionBank(published);
+    if(!published.some(q=>q.quickAssessment))errors.push('At least one quick question must remain active');
+    if(!published.some(q=>q.detailedAssessment))errors.push('At least one detailed question must remain active');
     return errors;
   };
+  const edit=(row?:Row)=>{setScoreJson(JSON.stringify(row?.content.optionScores||{},null,2));setPosition(row?.position??Math.max(-1,...rows.map(r=>r.position))+1);setEditing(row?.id||'__new__');setDraft(row?{...row.content}:{...NEW,id:`Q-${crypto.randomUUID().slice(0,8).toUpperCase()}`});setPreview(false);setMessage('');};
   const save=async()=>{
     if(!draft)return;
-    const updated=rows.map(row=>row.id===draft.id?{...row,content:draft}:row);
-    const errors=validatePublished(updated);
+    let candidate=draft;
+    if(draft.responseType==='single'&&draft.scoringRule!=='informational'){
+      try{const optionScores=JSON.parse(scoreJson) as Record<string,number>;
+        if(!optionScores||typeof optionScores!=='object'||Array.isArray(optionScores))throw new Error();
+        candidate={...draft,optionScores};
+      }catch{setMessage('Enter a valid JSON object mapping each response choice to a score from 1 to 5.');return;}
+    }
+    if(!draft.domain||!domains.some(d=>d.id===draft.domain&&d.active)){setMessage('Select an active assessment domain.');return;}
+    if(!draft.processTypeId||!processTypes.some(t=>t.id===draft.processTypeId)){setMessage('Select a process type.');return;}
+    const category=processes.find(p=>p.id===draft.processCategoryId);
+    if(!category||category.parent_id||category.type_id!==draft.processTypeId){setMessage('Choose a process category within the selected process type.');return;}
+    if(draft.subprocessId&&!processes.some(p=>p.id===draft.subprocessId&&p.parent_id===category.id)){setMessage('Select a subprocess within the selected category.');return;}
+    const next=editing==='__new__'?[...rows,{id:draft.id,content:candidate,position,active:true}]:rows.map(r=>r.id===draft.id?{...r,content:candidate,position}:r);
+    const errors=validatePublished(next);
     if(errors.length){setMessage(errors.join(' · '));return;}
+    if(rows.some(r=>r.id===draft.id&&editing==='__new__')){setMessage('A question with this ID already exists.');return;}
     setSaving(true);
-    try{await saveCloudQuestion(draft,rows.find(row=>row.id===draft.id)!.position);
-      await refreshBank();await load();setEditing(null);setMessage('Question saved. Future assessments will use the updated question. Existing assessment snapshots remain unchanged.');}
-    catch(e){setMessage(e instanceof Error?e.message:'Unable to save question');}
-    finally{setSaving(false);}
+    try{
+      if(editing==='__new__')await insertCloudQuestion(candidate,position);
+      else await saveCloudQuestion(candidate,position);
+      await refreshBank();await load();setEditing(null);setDraft(null);
+      setMessage('Saved. Changes apply to new assessments only; historical question snapshots are preserved.');
+    }catch(e){setMessage(e instanceof Error?e.message:'Unable to save question');}finally{setSaving(false);}
   };
   const deactivate=async(row:Row)=>{
     const next=rows.map(item=>item.id===row.id?{...item,active:!item.active}:item);
-    if(row.active){
-      const related=rows.filter(item=>item.active&&item.id!==row.id&&item.content.conditionalRules?.some(rule=>rule.questionId===row.id));
-      if(related.length){setMessage(`Cannot deactivate ${row.id}: dependent questions ${related.map(q=>q.id).join(', ')} still use it.`);return;}
-    }
-    const errors=validatePublished(next);
-    if(errors.length){setMessage(errors.join(' · '));return;}
-    if(row.active&&!window.confirm(`Remove ${row.id} from all future assessments? Historical results will be retained.`))return;
-    setSaving(true);
-    try{await saveCloudQuestion(row.content,row.position,!row.active);await refreshBank();await load();setMessage(row.active?'Question removed from future assessments.':'Question restored.');}
-    catch(e){setMessage(e instanceof Error?e.message:'Question change failed');}
-    finally{setSaving(false);}
+    if(row.active&&rows.some(item=>item.active&&item.id!==row.id&&item.content.conditionalRules?.some(r=>r.questionId===row.id))){setMessage('This question is used by a conditional question. Remove the dependency first.');return;}
+    const errors=validatePublished(next);if(errors.length){setMessage(errors.join(' · '));return;}
+    if(row.active&&!window.confirm(`Retire ${row.id} from all new assessments? Existing assessments stay unchanged.`))return;
+    setSaving(true);try{await saveCloudQuestion(row.content,row.position,!row.active);await refreshBank();await load();setMessage(row.active?'Question retired.':'Question restored.');}
+    catch(e){setMessage(e instanceof Error?e.message:'Question update failed');}finally{setSaving(false);}
   };
-  return <div className="space-y-6"><PageHeading eyebrow="ADMIN / QUESTION BANK" title="Published question bank" description="Update questions and scoring settings, or retire questions from future assessments. Historical answers and reports retain their original question snapshots."/>
-    <InfoBanner>Changes are saved centrally to Supabase and affect every new assessment. Only administrators can edit. Retiring a question does not delete its historical answers.</InfoBanner>
-    {message&&<InfoBanner tone="warning">{message}</InfoBanner>}
-    <div className="panel p-5 flex flex-wrap justify-between gap-3"><p className="font-semibold">{rows.filter(r=>r.active).length} active · {rows.filter(r=>!r.active).length} retired</p>
-      <div className="relative"><Search className="absolute top-3 left-3 text-slate-400" size={17}/><input className="input pl-10" placeholder="Search questions" value={search} onChange={e=>setSearch(e.target.value)}/></div></div>
-    {rows.filter(row=>`${row.id} ${row.content.question} ${row.content.subcategory}`.toLowerCase().includes(search.toLowerCase())).map(row=><div key={row.id} className={`panel p-5 ${!row.active?'opacity-70':''}`}>
-      {editing===row.id&&draft?<div className="space-y-4">
-        <h3 className="font-bold">Edit {row.id}</h3>
-        <label className="field-label">Question text<textarea className="input min-h-24" value={draft.question} maxLength={500} onChange={e=>setDraft({...draft,question:e.target.value})}/></label>
-        <label className="field-label">Description<textarea className="input min-h-20" value={draft.description||''} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
-        <div className="grid sm:grid-cols-3 gap-3"><label className="field-label">Scoring weight <input className="input" type="number" step="0.1" min="0.1" max="10" value={draft.weight} onChange={e=>setDraft({...draft,weight:Number(e.target.value)})}/></label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={draft.quickAssessment} onChange={e=>setDraft({...draft,quickAssessment:e.target.checked})}/>Include in Quick</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={draft.detailedAssessment} onChange={e=>setDraft({...draft,detailedAssessment:e.target.checked})}/>Include in Detailed</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={draft.required} onChange={e=>setDraft({...draft,required:e.target.checked})}/>Required</label></div>
-        <div className="flex flex-wrap gap-2"><button disabled={saving} className="btn-primary" onClick={()=>void save()}><Check size={16}/>Save question</button><button className="btn-secondary" onClick={()=>setEditing(null)}>Cancel</button></div>
-      </div>:<div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:justify-between"><div>
-        <div className="flex flex-wrap gap-2 mb-2"><span className="tiny-badge">{row.id}</span><span className="tiny-badge">{row.content.domain}</span>{!row.active&&<span className="tiny-badge">Retired</span>}</div>
-        <p className="font-semibold">{row.content.question}</p><p className="muted text-xs mt-2">{row.content.subcategory} · weight {row.content.weight} · {row.content.quickAssessment?'Quick + Detailed':'Detailed'}</p></div>
-        <div className="flex gap-2 shrink-0"><button className="btn-secondary" disabled={saving||!row.active} onClick={()=>{setEditing(row.id);setDraft({...row.content});setMessage('');}}>Edit</button>
-          <button className="btn-ghost" disabled={saving} onClick={()=>void deactivate(row)}>{row.active?<><Trash2 size={16}/>Retire</>:<><RotateCcw size={16}/>Restore</>}</button></div></div>}
-    </div>)}
+  const addTaxonomy=async()=>{
+    if(!addCategory||!categoryName.trim()){setMessage('Enter a category name.');return;}
+    if(!draft){setMessage('Open a question before creating categories.');return;}
+    const id=slug(categoryName);if(id.length<2){setMessage('Use a longer name with letters or numbers.');return;}
+    setSaving(true);setMessage('');
+    try{
+      if(addCategory==='domain'){
+        if(domains.some(d=>d.id===id||d.label.toLowerCase()===categoryName.trim().toLowerCase()))throw new Error('That assessment domain already exists.');
+        const entry:AssessmentDomainOption={id,label:categoryName.trim(),description:categoryDesc.trim(),position:domains.length,active:true};
+        await upsertAssessmentDomain(entry);setDraft({...draft,domain:id});
+      }else if(addCategory==='type'){
+        if(processTypes.some(t=>t.id===id||t.name.toLowerCase()===categoryName.trim().toLowerCase()))throw new Error('That process type already exists.');
+        const entry:ProcessTypeOption={id,name:categoryName.trim(),description:categoryDesc.trim()};
+        await upsertProcessType(entry);setDraft({...draft,processTypeId:id,processCategoryId:undefined,subprocessId:undefined});
+      }else{
+        const parent=addCategory==='subprocess'?draft.processCategoryId:null;
+        if(!draft.processTypeId||(addCategory==='subprocess'&&!parent))throw new Error('Choose a process type and parent category first.');
+        if(processes.some(p=>p.id===id||p.name.toLowerCase()===categoryName.trim().toLowerCase()&&p.parent_id===parent))throw new Error('That process category already exists.');
+        const entry:ProcessOption={id,type_id:draft.processTypeId,parent_id:parent||null,name:categoryName.trim(),description:categoryDesc.trim(),example:categoryExample.trim()};
+        await upsertProcess(entry);setDraft(addCategory==='subprocess'?{...draft,subprocessId:id}:{...draft,processCategoryId:id,subprocessId:undefined});
+      }
+      await refreshBank();setAddCategory(null);setCategoryName('');setCategoryDesc('');setCategoryExample('');
+      setMessage('Category saved and available for future questions. Remember to save your question.');
+    }catch(e){setMessage(e instanceof Error?e.message:'Unable to create category');}finally{setSaving(false);}
+  };
+  const choose=(field:keyof AssessmentQuestion,value:string)=>{if(!draft)return;setDraft({...draft,[field]:value||undefined,...(field==='processTypeId'?{processCategoryId:undefined,subprocessId:undefined}:{}),...(field==='processCategoryId'?{subprocessId:undefined}:{})});};
+  const filtered=rows.filter(row=>(stateFilter==='all'||stateFilter==='active'&&row.active||stateFilter==='retired'&&!row.active||stateFilter==='review'&&row.content.classificationNeedsReview)&&(!domainFilter||row.content.domain===domainFilter)&&(!processFilter||row.content.processTypeId===processFilter)&&
+    `${row.id} ${row.content.question} ${row.content.subcategory} ${row.content.processCategoryId}`.toLowerCase().includes(search.toLowerCase()));
+  const context=draft?processContext(draft,processTypes,processes):null;
+  return <div className="space-y-5">
+    <PageHeading eyebrow="ADMIN / QUESTION MANAGEMENT" title="Question bank & process classification" description="Create, edit, classify and retire questions. Only future assessments inherit changes; submitted and in-progress assessments retain their snapshots."/>
+    <InfoBanner>Domain, process type, process category and optional subprocess are distinct classifications. Existing questions have provisional categories marked for review.</InfoBanner>
+    {message&&<div role="status"><InfoBanner tone="warning">{message}</InfoBanner></div>}
+    <div className="panel p-5 flex flex-wrap gap-3 items-center justify-between"><p className="font-semibold">{active.length} active · {rows.length-active.length} retired · {rows.filter(r=>r.content.classificationNeedsReview).length} classifications to review</p><button className="btn-primary" onClick={()=>edit()}><Plus size={17}/>Add question</button></div>
+    {draft&&<section className="panel p-5 sm:p-7 space-y-4" aria-label="Question editor">
+      <div className="flex items-center justify-between"><h2 className="section-title">{editing==='__new__'?'Create question':`Edit ${draft.id}`}</h2><button className="btn-secondary" onClick={()=>{setDraft(null);setEditing(null);setAddCategory(null);}}><X size={16}/>Close</button></div>
+      <div className="grid sm:grid-cols-2 gap-4"><label className="field-label">Question ID<input className="input" value={draft.id} disabled/></label><label className="field-label">Question topic / subcategory<input className="input" value={draft.subcategory} maxLength={120} onChange={e=>setDraft({...draft,subcategory:e.target.value})}/></label></div>
+      <label className="field-label">Assessment question<textarea className="input min-h-24" maxLength={500} value={draft.question} onChange={e=>setDraft({...draft,question:e.target.value})}/></label>
+      <label className="field-label">Supporting explanation<textarea className="input min-h-16" maxLength={1000} value={draft.description||''} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
+      <div className="grid md:grid-cols-2 gap-4">
+        <div><label className="field-label">Assessment domain<select className="input" value={draft.domain} onChange={e=>choose('domain',e.target.value)}>{domains.filter(d=>d.active).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domain')}>+ Other / New domain</button></div>
+        <div><label className="field-label">Process type<select className="input" value={draft.processTypeId||''} onChange={e=>choose('processTypeId',e.target.value)}><option value="">Select type</option>{processTypes.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('type')}>+ Other / New type</button></div>
+        <div><label className="field-label">Process category<select className="input" value={draft.processCategoryId||''} onChange={e=>choose('processCategoryId',e.target.value)}><option value="">Select category</option>{processes.filter(p=>!p.parent_id&&p.type_id===draft.processTypeId).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('process')}>+ Other / New category</button></div>
+        <div><label className="field-label">Subprocess (optional)<select className="input" value={draft.subprocessId||''} onChange={e=>choose('subprocessId',e.target.value)}><option value="">None</option>{processes.filter(p=>p.parent_id===draft.processCategoryId).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('subprocess')}>+ Other / New subprocess</button></div>
+      </div>
+      {addCategory&&<div className="soft-panel p-4 space-y-3"><h3 className="font-bold">Create {addCategory==='type'?'process type':addCategory==='domain'?'assessment domain':addCategory}</h3><input className="input" aria-label="New category name" placeholder="Name" maxLength={120} value={categoryName} onChange={e=>setCategoryName(e.target.value)}/><textarea className="input" aria-label="Category explanation" placeholder="What does this process cover?" maxLength={1000} value={categoryDesc} onChange={e=>setCategoryDesc(e.target.value)}/>{['process','subprocess'].includes(addCategory)&&<textarea className="input" aria-label="Category example" placeholder="Practical example" maxLength={1000} value={categoryExample} onChange={e=>setCategoryExample(e.target.value)}/>}<div className="flex gap-2"><button className="btn-primary" disabled={saving} onClick={()=>void addTaxonomy()}>Save category</button><button className="btn-secondary" onClick={()=>setAddCategory(null)}>Cancel</button></div></div>}
+      <div className="grid md:grid-cols-2 gap-4"><label className="field-label">Process explanation (optional override)<textarea className="input" value={draft.processDescription||''} onChange={e=>setDraft({...draft,processDescription:e.target.value})}/></label><label className="field-label">Practical example (optional override)<textarea className="input" value={draft.processExample||''} onChange={e=>setDraft({...draft,processExample:e.target.value})}/></label></div>
+      <label className="field-label">Why this matters (optional)<textarea className="input" value={draft.whyItMatters||''} onChange={e=>setDraft({...draft,whyItMatters:e.target.value})}/></label>
+      <div className="grid sm:grid-cols-3 gap-3"><label className="field-label">Response type<select className="input" value={draft.responseType} onChange={e=>setDraft({...draft,responseType:e.target.value as ResponseType})}>{RESPONSE_TYPES.map(t=><option key={t} value={t}>{t}</option>)}</select></label><label className="field-label">Weight (0–10)<input className="input" type="number" step="0.1" min="0.1" max="10" value={draft.weight} onChange={e=>setDraft({...draft,weight:Number(e.target.value)})}/></label><label className="field-label">Sort position<input className="input" type="number" min="0" value={position} onChange={e=>setPosition(Math.max(0,Math.floor(Number(e.target.value)||0)))}/></label></div>
+      <div className="grid sm:grid-cols-2 gap-3"><label className="field-label">Scoring method<select className="input" value={draft.scoringRule||'standard'} onChange={e=>setDraft({...draft,scoringRule:e.target.value as 'standard'|'informational'})}><option value="standard">Standard (scored)</option><option value="informational">Informational (not scored)</option></select></label><label className="flex items-center gap-2 text-sm mt-5"><input type="checkbox" checked={!!draft.reverseScored} disabled={!['maturity','agreement','likelihood','yes_no_partial'].includes(draft.responseType)} onChange={e=>setDraft({...draft,reverseScored:e.target.checked})}/>Reverse scoring</label></div>
+      {['single','multi'].includes(draft.responseType)&&<label className="field-label">Response choices (one option per line)<textarea className="input" value={(draft.options||[]).join('\n')} onChange={e=>setDraft({...draft,options:e.target.value.split('\n').map(v=>v.trim()).filter(Boolean)})}/></label>}
+      {draft.responseType==='single'&&<label className="field-label">Option scores (JSON object, e.g. {`{"Yes":5,"No":1}`})<textarea className="input" value={scoreJson} onChange={e=>setScoreJson(e.target.value)}/></label>}
+      <div className="flex flex-wrap gap-4 text-sm">{([['quickAssessment','Quick assessment'],['detailedAssessment','Detailed assessment'],['required','Required'],['allowComments','Allow comments'],['notApplicableAllowed','Allow N/A']] as const).map(([key,label])=><label key={key} className="flex items-center gap-2"><input type="checkbox" checked={!!draft[key]} onChange={e=>setDraft({...draft,[key]:e.target.checked})}/>{label}</label>)}</div>
+      {draft.classificationNeedsReview&&<label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={!draft.classificationNeedsReview} onChange={e=>setDraft({...draft,classificationNeedsReview:!e.target.checked})}/>I have reviewed and confirmed the process classification</label>}
+      <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}><Eye size={16}/>{preview?'Hide preview':'Preview client card'}</button><button className="btn-primary" disabled={saving||!!addCategory} onClick={()=>void save()}><Check size={16}/>{saving?'Saving…':'Save question'}</button></div>
+      {preview&&<div className="soft-panel p-5 space-y-2"><p className="text-xs uppercase font-bold text-brand-600">{domains.find(d=>d.id===draft.domain)?.label} · {context?.type?.name} · {context?.process?.name}</p><p className="text-sm muted">{context?.description}</p><p className="text-sm"><strong>Example:</strong> {context?.example}</p><h3 className="font-bold">{draft.question||'Your question appears here'}</h3></div>}
+    </section>}
+    <div className="panel p-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3"><div className="relative"><Search className="absolute top-3 left-3 text-slate-400" size={17}/><input className="input pl-10" placeholder="Search questions" value={search} onChange={e=>setSearch(e.target.value)}/></div><select aria-label="Filter domain" className="input" value={domainFilter} onChange={e=>setDomainFilter(e.target.value)}><option value="">All domains</option>{domains.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select><select className="input" aria-label="Filter process type" value={processFilter} onChange={e=>setProcessFilter(e.target.value)}><option value="">All process types</option>{processTypes.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><select className="input" aria-label="Filter question status" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="retired">Retired</option><option value="review">Needs classification review</option></select></div>
+    {filtered.map(row=><article key={row.id} className={`panel p-5 ${!row.active?'opacity-70':''}`}><div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap gap-2 mb-2"><span className="tiny-badge">{row.id}</span><span className="tiny-badge">{domains.find(d=>d.id===row.content.domain)?.label||row.content.domain}</span>{row.content.classificationNeedsReview&&<span className="tiny-badge">Needs classification review</span>}{!row.active&&<span className="tiny-badge">Retired</span>}</div><p className="font-semibold">{row.content.question}</p><p className="muted text-xs mt-2">{processes.find(p=>p.id===row.content.processCategoryId)?.name||row.content.subcategory} · Weight {row.content.weight} · {row.content.quickAssessment?'Quick + Detailed':'Detailed'}</p></div><div className="flex gap-2 shrink-0"><button className="btn-secondary" disabled={saving||!row.active} onClick={()=>edit(row)}>Edit</button><button className="btn-ghost" disabled={saving} onClick={()=>void deactivate(row)}>{row.active?<><Trash2 size={16}/>Retire</>:<><RotateCcw size={16}/>Restore</>}</button></div></div></article>)}
+    {!filtered.length&&<p className="muted text-center py-8">No matching questions found.</p>}
   </div>;
 }

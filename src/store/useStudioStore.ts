@@ -1,16 +1,19 @@
 import {create} from 'zustand';
 import {makeDemoRecord} from '../data/demoData';
 import {appConfig} from '../config/appConfig';
-import type {Answer,AssessmentQuestion,AssessmentRecord,CompanyInfo,QuestionOverride} from '../types/assessment';
+import type {Answer,AssessmentQuestion,AssessmentRecord,CompanyInfo,QuestionOverride,AssessmentDomainOption,ProcessTypeOption,ProcessOption} from '../types/assessment';
 import {assessmentQuestions} from '../data/assessmentQuestions';
+import {DEFAULT_DOMAINS,DEFAULT_PROCESS_TYPES,DEFAULT_PROCESSES} from '../data/processCatalog';
 import {backendEnabled} from '../services/supabaseClient';
-import {readCloudAssessments,readCloudBank,writeCloudAssessment,removeCloudAssessment,readOrganizationProfile,writeOrganizationProfile} from '../services/cloudService';
+import {readCloudAssessments,readCloudBank,writeCloudAssessment,removeCloudAssessment,readOrganizationProfile,writeOrganizationProfile,readAssessmentDomains,readProcessTypes,readProcessCatalog,readAssignedDomains} from '../services/cloudService';
 import {deleteRecord,loadOverrides,loadRecords,saveOverrides,saveRecord} from '../services/storageService';
 interface StudioState{
+  domains:AssessmentDomainOption[]; processTypes:ProcessTypeOption[]; processes:ProcessOption[]; assignedDomains:string[];
   organizationProfile:CompanyInfo|null; profileError?:string; saveOrganizationProfile:(profile:CompanyInfo)=>Promise<void>; refreshAssessments:()=>Promise<void>;
   records:AssessmentRecord[]; overrides:Record<string,QuestionOverride>; bank:AssessmentQuestion[]; activeUserId:string|null; hydrated:boolean; storageError?:string;
   theme:'light'|'dark'; hydrate:(userId?:string)=>Promise<void>; clearSession:()=>void; updateRecord:(record:AssessmentRecord)=>Promise<void>;
   updateAnswer:(id:string,questionId:string,answer:Answer)=>Promise<void>;
+  rememberQuestionPosition:(id:string,questionId:string)=>Promise<void>;
   removeRecord:(id:string)=>Promise<void>; seedDemo:()=>Promise<void>; resetDemo:()=>Promise<void>;
   saveQuestionOverride:(id:string,change:QuestionOverride)=>Promise<void>;
   importRecords:(records:AssessmentRecord[])=>Promise<void>; setTheme:(theme:'light'|'dark')=>void;
@@ -38,25 +41,27 @@ async function flushCloudDrafts():Promise<void>{
 }
 
 export const useStudioStore=create<StudioState>((set,get)=>({
-  organizationProfile:null,records:[],overrides:{},bank:assessmentQuestions,activeUserId:null,hydrated:false,theme:initialTheme(),
+  organizationProfile:null,domains:DEFAULT_DOMAINS,processTypes:DEFAULT_PROCESS_TYPES,processes:DEFAULT_PROCESSES,assignedDomains:DEFAULT_DOMAINS.map(d=>d.id),records:[],overrides:{},bank:assessmentQuestions,activeUserId:null,hydrated:false,theme:initialTheme(),
   clearSession(){
     hydrationRevision++;
     if(backendEnabled){queuedDrafts.clear();if(draftTimer)clearTimeout(draftTimer);draftTimer=null;
-      set({records:[],organizationProfile:null,profileError:undefined,bank:assessmentQuestions,overrides:{},activeUserId:null,hydrated:false,storageError:undefined});}
+      set({records:[],organizationProfile:null,profileError:undefined,bank:assessmentQuestions,domains:DEFAULT_DOMAINS,processTypes:DEFAULT_PROCESS_TYPES,processes:DEFAULT_PROCESSES,assignedDomains:DEFAULT_DOMAINS.map(d=>d.id),overrides:{},activeUserId:null,hydrated:false,storageError:undefined});}
   },
   async hydrate(userId){
     const revision=++hydrationRevision;
     set({hydrated:false,storageError:undefined,profileError:undefined,organizationProfile:null,activeUserId:null});
     if(backendEnabled){
-      try{const [records,bank,organizationProfile]=await Promise.all([readCloudAssessments(),readCloudBank(),readOrganizationProfile()]);
+      try{const [records,bank,organizationProfile,domains,processTypes,processes]=await Promise.all([
+        readCloudAssessments(),readCloudBank(),readOrganizationProfile(),readAssessmentDomains(),readProcessTypes(),readProcessCatalog()]);
+        const assignedDomains=await readAssignedDomains(userId||'',domains.filter(d=>d.active).map(d=>d.id));
         if(revision!==hydrationRevision)return;
-        set({records,bank,organizationProfile,overrides:{},activeUserId:userId||null,hydrated:true});}
+        set({records,bank,organizationProfile,domains,processTypes,processes,assignedDomains,overrides:{},activeUserId:userId||null,hydrated:true});}
       catch(err){if(revision!==hydrationRevision)return;set({records:[],activeUserId:userId||null,hydrated:true,profileError:'Secure organization profile could not be loaded. Please retry.',storageError:`Cannot load secure cloud data: ${err instanceof Error?err.message:'Check your connection and Supabase setup'}. No local fallback is used.`});}
       return;
     }
     try{const [records,overrides]=await Promise.all([loadRecords(),loadOverrides()]);
       if(revision!==hydrationRevision)return;
-      set({records,overrides,bank:assessmentQuestions,hydrated:true});}
+      set({records,overrides,bank:assessmentQuestions,domains:DEFAULT_DOMAINS,processTypes:DEFAULT_PROCESS_TYPES,processes:DEFAULT_PROCESSES,assignedDomains:DEFAULT_DOMAINS.map(d=>d.id),hydrated:true});}
     catch{if(revision!==hydrationRevision)return;set({hydrated:true,storageError:'Local storage is unavailable. Drafts may not persist in this browser.'});}
   },
   async saveOrganizationProfile(profile){
@@ -104,6 +109,17 @@ export const useStudioStore=create<StudioState>((set,get)=>({
     if(draftTimer)clearTimeout(draftTimer);
     draftTimer=setTimeout(()=>{void flushCloudDrafts().catch(err=>set({storageError:`Cloud save failed: ${err instanceof Error?err.message:'Connection error'}. Answers are not yet confirmed in the cloud.`}));},600);
   },
+  async rememberQuestionPosition(id,questionId){
+    const record=get().records.find(r=>r.id===id);
+    if(!record||record.stage!=='draft'||record.lastQuestionId===questionId)return;
+    const updated={...record,lastQuestionId:questionId,updatedAt:new Date().toISOString()};
+    if(!backendEnabled||record.isDemo){await get().updateRecord(updated);return;}
+    const userId=get().activeUserId;if(!userId)throw new Error('Sign in before saving your position.');
+    set(s=>({records:[updated,...s.records.filter(r=>r.id!==id)].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}));
+    queuedDrafts.set(id,{record:updated,userId});
+    if(draftTimer)clearTimeout(draftTimer);
+    draftTimer=setTimeout(()=>{void flushCloudDrafts().catch(err=>set({storageError:`Cloud save failed: ${err instanceof Error?err.message:'Connection error'}. Your last question position is not confirmed.`}));},600);
+  },
   async removeRecord(id){
     if(backendEnabled){await removeCloudAssessment(id);set(s=>({records:s.records.filter(r=>r.id!==id)}));return;}
     set(s=>({records:s.records.filter(r=>r.id!==id)}));try{await deleteRecord(id);}catch{set({storageError:'Could not remove the local record.'});}
@@ -113,6 +129,6 @@ export const useStudioStore=create<StudioState>((set,get)=>({
   async saveQuestionOverride(id,change){if(backendEnabled)throw new Error('Use the administrator question editor for cloud updates.');const overrides={...get().overrides,[id]:{...get().overrides[id],...change}};
     set({overrides});try{await saveOverrides(overrides);}catch{set({storageError:'Could not save question changes.'});}},
   async importRecords(records){for(const record of records)await get().updateRecord(record);},
-  async refreshBank(){if(backendEnabled)set({bank:await readCloudBank()});},
+  async refreshBank(){if(backendEnabled){const [bank,domains,processTypes,processes]=await Promise.all([readCloudBank(),readAssessmentDomains(),readProcessTypes(),readProcessCatalog()]);set({bank,domains,processTypes,processes});}},
   setTheme(theme){set({theme});try{localStorage.setItem('studio-theme',theme);}catch{/* ephemeral */}}
 }));

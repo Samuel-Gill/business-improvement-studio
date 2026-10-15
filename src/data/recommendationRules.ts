@@ -33,4 +33,4 @@ export const recommendationRules:Record<string,Rule>={
   security:r('Require multi-factor authentication for high-risk services and establish a monthly patch and security alert review.','Reduced likelihood of preventable account compromise.','IT / security owner','MFA adoption and critical patch latency'),
   data:r('Define data owners, retention rules, quality checks and key vendor assessments for essential datasets.','More reliable information and clearer data risk management.','IT / data lead','Critical datasets with documented owners','Medium','Medium')
 };
-export const fallbackRules:Record<Domain,string>={legal:'risk',finance:'reporting',operations:'process',hr:'onboarding',technology:'planning'};
+export const fallbackRules:Record<string,string>={legal:'risk',finance:'reporting',operations:'process',hr:'onboarding',technology:'planning'};

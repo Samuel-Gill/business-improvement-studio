@@ -1,6 +1,6 @@
 import {jsPDF} from 'jspdf';
 import {appConfig} from '../config/appConfig';
-import {DOMAIN_LABELS,DOMAIN_KEYS,type AssessmentRecord,type Recommendation} from '../types/assessment';
+import {DOMAIN_LABELS,type AssessmentRecord,type Recommendation} from '../types/assessment';
 import {analyzeAssessment,scoreBand,scoreQuestion} from './scoringService';
 import {getRecommendations} from './recommendationService';
 import {getQuestions,safeFileName} from './assessmentService';
@@ -23,6 +23,7 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   const report=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
   const data=analyzeAssessment(record),recommendations=getRecommendations(record),questions=getQuestions(record);
   const logo=await loadLogoAsPng(); let y=32;
+  const domainLabel=(id:string)=>record.domainNames?.[id]||DOMAIN_LABELS[id]||id;
   const newPage=(label='ASSESSMENT REPORT')=>{
     report.addPage();y=27;
     fill(report,N);report.rect(0,0,W,11,'F');rgb(report,[255,255,255]);report.setFont('helvetica','bold');report.setFontSize(8);
@@ -49,31 +50,32 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
     rgb(report,N);report.text(clean(value),W-M-4,y+1,{align:'right'});y+=13;
   };
   const scoreBars=()=>{
-    ensure(68);report.setFontSize(9.3);
+    ensure(12);report.setFontSize(9.3);
     for(const [i,d] of data.domains.entries()){
-      const top=y+i*12; report.setFont('helvetica','normal');rgb(report,N);
-      report.text(clean(DOMAIN_LABELS[d.domain]),M,top+3.5);fill(report,[231,237,244]);report.roundedRect(M+59,top-1,93,5,2,2,'F');
+      ensure(13);const top=y; report.setFont('helvetica','normal');rgb(report,N);
+      report.text(clean(domainLabel(d.domain)),M,top+3.5);fill(report,[231,237,244]);report.roundedRect(M+59,top-1,93,5,2,2,'F');
       if(d.score!==null){fill(report,BLUE);report.roundedRect(M+59,top-1,93*d.score/5,5,2,2,'F');}
       report.setFont('helvetica','bold');rgb(report,N);
-      report.text(d.score===null?'--':d.score.toFixed(2),W-M-2,top+3.3,{align:'right'});
-    }y+=64;
+      report.text(d.score===null?'--':d.score.toFixed(2),W-M-2,top+3.3,{align:'right'});y+=12;
+    }y+=3;
   };
   const radar=()=>{
+    if(data.domains.length<3)return;
     ensure(90);const cx=W/2,cy=y+41,r=34;
-    const angle=(i:number)=>-Math.PI/2+i*2*Math.PI/5;
+    const angle=(i:number)=>-Math.PI/2+i*2*Math.PI/data.domains.length;
     const pos=(i:number,n:number)=>[cx+Math.cos(angle(i))*n,cy+Math.sin(angle(i))*n] as const;
     report.setDrawColor(211,222,235);report.setLineWidth(.35);
-    for(let ring=1;ring<=5;ring++)for(let i=0;i<5;i++){
-      const p=pos(i,r*ring/5),q=pos((i+1)%5,r*ring/5);report.line(p[0],p[1],q[0],q[1]);
+    for(let ring=1;ring<=5;ring++)for(let i=0;i<data.domains.length;i++){
+      const p=pos(i,r*ring/5),q=pos((i+1)%data.domains.length,r*ring/5);report.line(p[0],p[1],q[0],q[1]);
     }
-    for(let i=0;i<5;i++){const p=pos(i,r);report.line(cx,cy,p[0],p[1]);}
+    for(let i=0;i<data.domains.length;i++){const p=pos(i,r);report.line(cx,cy,p[0],p[1]);}
     const pts=data.domains.map((d,i)=>pos(i,r*(d.score||0)/5));
     fill(report,[209,228,250]);
-    for(let i=0;i<5;i++)report.triangle(cx,cy,...pts[i],...pts[(i+1)%5],'F');
+    for(let i=0;i<data.domains.length;i++)report.triangle(cx,cy,...pts[i],...pts[(i+1)%data.domains.length],'F');
     report.setDrawColor(31,102,181);report.setLineWidth(1);
-    for(let i=0;i<5;i++)report.line(...pts[i],...pts[(i+1)%5]);
+    for(let i=0;i<data.domains.length;i++)report.line(...pts[i],...pts[(i+1)%data.domains.length]);
     report.setFont('helvetica','normal');report.setFontSize(8);rgb(report,N);
-    DOMAIN_KEYS.forEach((domain,i)=>{const [tx,ty]=pos(i,r+11);report.text(clean(DOMAIN_LABELS[domain].split(' ')[0]),tx,ty,{align:'center'});});
+    data.domains.forEach((domain,i)=>{const [tx,ty]=pos(i,r+11);report.text(clean((domainLabel(domain.domain)).split(' ')[0]),tx,ty,{align:'center'});});
     y+=86;
   };
   // COVER - print palette is independent of screen theme.
@@ -97,20 +99,21 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   if(record.isDemo){report.setFont('helvetica','bold');report.setFontSize(11);rgb(report,[255,226,169]);report.text('EXAMPLE REPORT - FICTIONAL DATA',M,252);}
   newPage('EXECUTIVE SUMMARY');
   head('Executive summary');
-  para(`This ${record.type} assessment reviews five business capabilities for ${record.company.organizationName}. Results reflect client-supplied responses, not independent verification.`);
+  para(`This ${record.type} assessment reviews ${data.domains.length} selected business area(s) for ${record.company.organizationName}. Results reflect client-supplied responses, not independent verification.`);
+  para(`Assessed areas: ${data.domains.map(d=>domainLabel(d.domain)).join(', ')}. Other business domains were outside this assessment scope and have not been evaluated.`,{size:9.1,color:MUTED});
   chip('Overall maturity',scoreText(data.overall));chip('Classification',data.overall===null?'Insufficient data':data.classification.label);
   chip('Assessment completion',`${data.completion}% (${data.answered} of ${data.total} questions)`);
   chip('Evidence indicated',`${data.evidenceConfidence} (self-reported, unverified)`);
   if(record.type==='quick')para('PRELIMINARY FINDINGS: This short assessment samples a limited number of controls and cannot establish verified compliance or maturity.',{size:9.5,bold:true,color:[146,93,37]});
   minihead('Strongest assessed domains');
   const strengths=[...data.domains].filter(d=>d.score!==null).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,3);
-  strengths.forEach(d=>para(`${DOMAIN_LABELS[d.domain]}: ${scoreText(d.score)}`,{size:9.5,spaceAfter:1}));
+  strengths.forEach(d=>para(`${domainLabel(d.domain)}: ${scoreText(d.score)}`,{size:9.5,spaceAfter:1}));
   y+=4;minihead('Top improvement priorities');
   if(!recommendations.length)para('No low-scoring applicable answers were provided. Validate coverage and supporting evidence.',{size:9.5});
   if(appConfig.reports.includeRecommendations)recommendations.slice(0,3).forEach((r,i)=>para(`${i+1}. ${r.action}`,{size:9.5,spaceAfter:3}));
   if(appConfig.reports.includeCharts){
     head('Business maturity by domain');scoreBars();
-    head('Five-domain radar');radar();
+    if(data.domains.length>=3&&data.domains.every(d=>d.score!==null)){head('Assessed-domain radar');radar();}
     para('Charts display weighted averages from applicable scored responses. Missing / unknown / not applicable items are excluded from scores, not treated as positive outcomes.',{size:8.7,color:MUTED});
   }
   head('Risk indicator distribution');
@@ -118,7 +121,7 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   para('Risk levels count question-level maturity gaps and are screening indicators rather than quantified event probabilities.',{size:9,color:MUTED});
   head('Detailed domain analysis');
   for(const d of data.domains){
-    ensure(36);minihead(`${DOMAIN_LABELS[d.domain]}  |  ${scoreText(d.score)}${d.score===null?'':`  |  ${scoreBand(d.score).label}`}`);
+    ensure(36);minihead(`${domainLabel(d.domain)}  |  ${scoreText(d.score)}${d.score===null?'':`  |  ${scoreBand(d.score).label}`}`);
     para(`Question coverage: ${d.answered} of ${d.available}. Subcategories: ${d.subcategories.filter(s=>s.score!==null).map(s=>`${s.name} (${s.score?.toFixed(2)})`).join('; ')||'Not enough data'}.`,{size:9.3});
     const recs=appConfig.reports.includeRecommendations?recommendations.filter(r=>r.domain===d.domain).slice(0,record.type==='quick'?2:3):[];
     if(recs.length){for(const r of recs)para(`OBSERVATION: ${r.issue}\nHYPOTHESIS (not verified): ${r.rootCauseHypothesis}\nRECOMMENDATION: ${r.action}`,{size:9.2,spaceAfter:4});}
@@ -129,7 +132,7 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   para('Recommended actions are hypotheses for consultant review. Assign an owner, validate the evidence and agree targets before implementing.',{size:9.5});
   const priorityRecs=recommendations.slice(0,audience==='admin'?recommendations.length:record.type==='quick'?8:15);
   for(const [i,r] of priorityRecs.entries()){
-    ensure(28);minihead(`${i+1}. ${r.priority.toUpperCase()}  |  ${DOMAIN_LABELS[r.domain]}  |  ${r.timeframe}`);
+    ensure(28);minihead(`${i+1}. ${r.priority.toUpperCase()}  |  ${domainLabel(r.domain)}  |  ${r.timeframe}`);
     para(r.action,{size:9.2,spaceAfter:1});
     para(`Owner: ${r.suggestedOwner}  |  Effort: ${r.effort}  |  Indicator: ${r.successIndicator}`,{size:8.5,color:MUTED,spaceAfter:4});
   }
@@ -139,7 +142,7 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
     head('Full assessment response register');
     para('The following items preserve the questionnaire and client comments as provided at submission. A dash for score means informational, unknown or not applicable.',{size:9,color:MUTED});
     for(const [i,q] of questions.entries()){
-      ensure(25);minihead(`${i+1}. ${DOMAIN_LABELS[q.domain]}  |  ${q.id}`);
+      ensure(25);minihead(`${i+1}. ${domainLabel(q.domain)}  |  ${q.id}`);
       para(q.question,{size:9.4,bold:true,spaceAfter:1});
       const a=record.answers[q.id];const val=a?.value===undefined||a?.value===null||a?.value===''?'Unanswered':
         a.value==='not_applicable'?'Not Applicable':a.value==='unknown'?"Don't Know / Needs Review":Array.isArray(a.value)?a.value.join(', '):String(a.value);

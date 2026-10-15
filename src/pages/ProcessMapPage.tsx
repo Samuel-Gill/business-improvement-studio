@@ -33,11 +33,11 @@ export function ProcessMapPage(){const {user}=useAuth();const {id}=useParams(),n
       })}</div>
     </div>
     <div className="grid lg:grid-cols-[.75fr_1.25fr] gap-4"><div className="panel p-6"><span className="eyebrow">SELECTED STAGE {stage+1}/5</span><h2 className="text-2xl font-extrabold mt-3">{name}</h2>
-      <p className="muted leading-relaxed text-sm mt-4">{description}</p><h3 className="font-bold mt-7 mb-2">Connected capabilities</h3>{domains.map(d=><div className="tiny-badge mr-2 mt-2" key={d}>{DOMAIN_LABELS[d]}</div>)}
+      <p className="muted leading-relaxed text-sm mt-4">{description}</p><h3 className="font-bold mt-7 mb-2">Connected capabilities</h3>{domains.map(d=><div className="tiny-badge mr-2 mt-2" key={d}>{record.domainNames?.[d]||DOMAIN_LABELS[d]||d}</div>)}
       <div className="mt-7"><button className="btn-secondary" onClick={()=>navigate(`/blueprint/${record.id}`)}>Open blueprint<ArrowRight size={16}/></button></div></div>
       <div className="panel p-6"><h2 className="font-bold text-lg flex gap-2 items-center"><Workflow size={21} className="text-brand-600 dark:text-sky-300"/>Linked assessment findings</h2>
         <p className="muted text-xs my-3">Linkage is heuristic by business domain; confirm operational relevance with process owners.</p>
-        {related.length?<div className="space-y-3">{related.slice(0,7).map(r=><div className="soft-panel p-4" key={r.id}><div className="flex gap-2 mb-3"><span className="tiny-badge">{DOMAIN_LABELS[r.domain]}</span><PriorityBadge priority={r.priority}/></div>
+        {related.length?<div className="space-y-3">{related.slice(0,7).map(r=><div className="soft-panel p-4" key={r.id}><div className="flex gap-2 mb-3"><span className="tiny-badge">{record.domainNames?.[r.domain]||DOMAIN_LABELS[r.domain]||r.domain}</span><PriorityBadge priority={r.priority}/></div>
           <p className="font-semibold text-sm">{r.action}</p><p className="muted text-xs mt-2">Evidence: {r.evidence}</p></div>)}{related.length>7&&<p className="muted text-xs">+{related.length-7} additional opportunities in the full blueprint.</p>}</div>:
           <p className="muted mt-5">No low-scoring controls matched to this generic stage.</p>}</div></div>
   </div>;

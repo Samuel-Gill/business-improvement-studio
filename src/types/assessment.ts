@@ -1,10 +1,14 @@
 export const DOMAIN_KEYS = ['legal','finance','operations','hr','technology'] as const;
-export type Domain = typeof DOMAIN_KEYS[number];
-export const DOMAIN_LABELS: Record<Domain,string> = {
+export type Domain = string;
+export interface AssessmentDomainOption {id:string;label:string;description:string;position:number;active:boolean;}
+export interface ProcessTypeOption {id:string;name:string;description:string;}
+export interface ProcessOption {id:string;type_id:string;parent_id:string|null;name:string;description:string;example:string;}
+export interface AssessmentScope {owner_id:string;domain_ids:string[];updated_at?:string;}
+export const DOMAIN_LABELS: Record<string,string> = {
   legal:'Legal & Compliance', finance:'Finance & Accounting', operations:'Operations & Process',
   hr:'People & Organization', technology:'Technology & Digital'
 };
-export const DOMAIN_SHORT: Record<Domain,string> = {
+export const DOMAIN_SHORT: Record<string,string> = {
   legal:'Legal', finance:'Finance', operations:'Operations', hr:'People', technology:'Technology'
 };
 export type AssessmentType = 'quick'|'detailed';
@@ -17,6 +21,9 @@ export interface AssessmentQuestion {
   responseType:ResponseType; options?:string[]; optionScores?: Record<string,number>;
   weight:number; reverseScored?:boolean; quickAssessment:boolean; detailedAssessment:boolean;
   required:boolean; allowComments:boolean; helpText?:string; recommendationTags?:string[];
+  processTypeId?:string; processCategoryId?:string; subprocessId?:string;
+  processDescription?:string; processExample?:string; whyItMatters?:string;
+  classificationNeedsReview?:boolean;
   scoringRule?:'standard'|'informational'; conditionalRules?:ConditionalRule[];
   notApplicableAllowed?:boolean;
 }
@@ -31,7 +38,7 @@ export type Answers = Record<string,Answer>;
 export type EmailStatus = 'not_sent'|'sending'|'sent'|'failed';
 export interface AssessmentRecord {
   id:string; company:CompanyInfo; type:AssessmentType; answers:Answers;
-  questionBankVersion:string; questionSnapshot:AssessmentQuestion[];
+  questionBankVersion:string; questionSnapshot:AssessmentQuestion[]; selectedDomains?:string[]; domainNames?:Record<string,string>; lastQuestionId?:string;
   createdAt:string; updatedAt:string; submittedAt?:string; isDemo?:boolean;
   stage:'draft'|'submitted'; reviewStatus?:'pending'|'ready'; emailStatus: EmailStatus; deliveryId?:string; emailError?:string;
   parentId?:string; recommendationEdits?:Record<string,Partial<Recommendation>>; importedFromFile?:boolean;

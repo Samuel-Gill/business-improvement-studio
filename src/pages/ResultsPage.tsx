@@ -15,8 +15,9 @@ import {DomainRadar,DomainBars,RiskPie,PriorityMatrix} from '../components/chart
 import {PageHeading,InfoBanner,PriorityBadge} from '../components/ui/Elements';
 import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
 import {backendEnabled} from '../services/supabaseClient';
+import {readAssignedDomains,readCloudBank,readAssessmentDomains} from '../services/cloudService';
 const timeframes=['0–30 days','31–60 days','61–90 days','Longer term'] as const;
-export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
+export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord),bank=useStudioStore(s=>s.bank),assignedDomains=useStudioStore(s=>s.assignedDomains),domains=useStudioStore(s=>s.domains),activeUserId=useStudioStore(s=>s.activeUserId);
   const record=records.find(r=>r.id===id),[downloading,setDownloading]=useState(false),[retrying,setRetrying]=useState(false),[token,setToken]=useState(''),[alert,setAlert]=useState('');
   if(!record)return <div className="panel p-8">Assessment not found or not available to your account.</div>;
   if(record.stage==='draft')return <div className="panel p-8"><h1 className="section-title mb-4">Finish your assessment first</h1><button className="btn-primary" onClick={()=>navigate(`/assess/questions/${record.id}`)}>Continue questions<ArrowRight size={17}/></button></div>;
@@ -25,7 +26,13 @@ export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navi
   const validDomains=data.domains.filter(d=>d.score!==null).sort((a,b)=>(b.score||0)-(a.score||0));
   const notice=(location.state as {submissionMessage?:string}|null)?.submissionMessage;
   const download=async()=>{setDownloading(true);try{await downloadReport(record,'client');}catch{setAlert('Unable to generate the report in this browser. Please try again.');}finally{setDownloading(false);}};
-  const upgrade=async()=>{const next=upgradeAssessment(record);await upsert(next);navigate(`/assess/questions/${next.id}`);};
+  const upgrade=async()=>{try{
+    const latestDomains=backendEnabled?await readAssessmentDomains():domains;
+    const latest=backendEnabled?await readAssignedDomains(activeUserId||'',latestDomains.filter(d=>d.active).map(d=>d.id)):assignedDomains;
+    const currentBank=backendEnabled?await readCloudBank():bank;
+    const next=upgradeAssessment(record,backendEnabled?currentBank:undefined,backendEnabled?latest:undefined,Object.fromEntries(latestDomains.map(d=>[d.id,d.label])));
+    await upsert(next);navigate(`/assess/questions/${next.id}`);
+  }catch(e){setAlert(e instanceof Error?e.message:'Unable to start the detailed assessment.');}};
   const retry=async()=>{if(retrying)return;if(!backendEnabled&&!token){setAlert('Complete security verification before retrying email delivery.');return;}
     setRetrying(true);setAlert('');await upsert({...record,emailStatus:'sending'});
     try{const deliveryId=await emailAssessmentToAdmin(record,backendEnabled?'':token);
@@ -36,6 +43,7 @@ export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navi
   return <div className="space-y-6 max-w-[1270px]">
     <PageHeading eyebrow="ASSESSMENT RESULTS / CLIENT SUMMARY" title={record.company.organizationName} description={`${record.type==='quick'?'Quick / preliminary':'Detailed'} business readiness assessment · ${new Date(record.submittedAt||record.createdAt).toLocaleDateString()}`}
       action={appConfig.reports.allowClientDownload&&<button onClick={()=>void download()} disabled={downloading} className="btn-primary"><Download size={17}/>{downloading?'Preparing PDF…':'Download your assessment report'}</button>}/>
+    <InfoBanner>Assessment scope: {data.domains.map(d=>record.domainNames?.[d.domain]||DOMAIN_LABELS[d.domain]||d.domain).join(', ')}. Unselected business areas were not assessed and are not included in your score.</InfoBanner>
     {record.isDemo&&<InfoBanner tone="warning"><strong>DEMO DATA:</strong> Riverbend Supply Co. is fictional. All scores, charts and actions below are generated from sample answers.</InfoBanner>}
     {record.type==='quick'&&<InfoBanner tone="warning"><strong>Preliminary findings.</strong> A short screening assessment does not provide the same depth or confidence as a detailed review. Seek consultant validation before decisions.</InfoBanner>}
     {(notice||alert)&&<InfoBanner tone={alert?'warning':isPresentationMode&&!shouldSendReportEmail||record.emailStatus==='sent'?'success':'warning'}>{alert||notice}</InfoBanner>}
@@ -54,13 +62,13 @@ export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navi
     <div className="grid lg:grid-cols-2 gap-4"><DomainRadar data={data}/><DomainBars data={data}/></div>
     <div className="grid xl:grid-cols-2 gap-4"><RiskPie data={data}/><PriorityMatrix recommendations={recommendations}/></div>
     <div className="grid lg:grid-cols-2 gap-4"><div className="panel p-6"><h2 className="font-bold text-lg flex gap-2 items-center"><TrendingUp size={21} className="text-teal-600 dark:text-teal-300"/>Strongest assessed areas</h2>
-      <p className="muted text-sm my-3">Three domains with the strongest response-derived scores; strength does not imply compliance certification.</p><div className="space-y-3">{validDomains.slice(0,3).map(d=><div key={d.domain} className="soft-panel p-4 flex justify-between items-center gap-3"><span className="font-semibold text-sm">{DOMAIN_LABELS[d.domain]}</span><span className="font-extrabold text-teal-700 dark:text-teal-300">{d.score?.toFixed(2)}/5</span></div>)}{!validDomains.length&&<p className="muted">No domains scored.</p>}</div></div>
+      <p className="muted text-sm my-3">Three domains with the strongest response-derived scores; strength does not imply compliance certification.</p><div className="space-y-3">{validDomains.slice(0,3).map(d=><div key={d.domain} className="soft-panel p-4 flex justify-between items-center gap-3"><span className="font-semibold text-sm">{record.domainNames?.[d.domain]||DOMAIN_LABELS[d.domain]||d.domain}</span><span className="font-extrabold text-teal-700 dark:text-teal-300">{d.score?.toFixed(2)}/5</span></div>)}{!validDomains.length&&<p className="muted">No domains scored.</p>}</div></div>
       <div className="panel p-6"><h2 className="font-bold text-lg flex gap-2 items-center"><AlertCircle size={21} className="text-amber-600"/>Priority areas to develop</h2>
-        <p className="muted text-sm my-3">These domains warrant earlier review based on the responses provided.</p><div className="space-y-3">{[...validDomains].reverse().slice(0,3).map(d=><div key={d.domain} className="soft-panel p-4 flex justify-between items-center gap-3"><span className="font-semibold text-sm">{DOMAIN_LABELS[d.domain]}</span><span className="font-extrabold text-brand-700 dark:text-sky-300">{d.score?.toFixed(2)}/5</span></div>)}</div></div>
+        <p className="muted text-sm my-3">These domains warrant earlier review based on the responses provided.</p><div className="space-y-3">{[...validDomains].reverse().slice(0,3).map(d=><div key={d.domain} className="soft-panel p-4 flex justify-between items-center gap-3"><span className="font-semibold text-sm">{record.domainNames?.[d.domain]||DOMAIN_LABELS[d.domain]||d.domain}</span><span className="font-extrabold text-brand-700 dark:text-sky-300">{d.score?.toFixed(2)}/5</span></div>)}</div></div>
     </div>
     <section className="panel p-6 sm:p-8"><div className="flex flex-wrap items-start justify-between gap-4 mb-5"><div><h2 className="text-xl font-bold text-navy-900 dark:text-white">Recommended actions</h2><p className="muted text-sm mt-2">{summarizeOpportunity(record)}</p></div><button type="button" className="btn-secondary" onClick={()=>navigate(`/blueprint/${record.id}`)}>Full blueprint<ArrowRight size={17}/></button></div>
       {!recommendations.length?<InfoBanner>There are no response-linked gaps below the scoring threshold. Results may still be incomplete or need verification.</InfoBanner>:<div className="grid md:grid-cols-2 gap-4">{recommendations.slice(0,6).map((r,i)=><div className="soft-panel p-5" key={r.id}>
-        <div className="flex flex-wrap items-center gap-2 mb-3"><span className="tiny-badge">{String(i+1).padStart(2,'0')} · {DOMAIN_LABELS[r.domain]}</span><PriorityBadge priority={r.priority}/></div>
+        <div className="flex flex-wrap items-center gap-2 mb-3"><span className="tiny-badge">{String(i+1).padStart(2,'0')} · {record.domainNames?.[r.domain]||DOMAIN_LABELS[r.domain]||r.domain}</span><PriorityBadge priority={r.priority}/></div>
         <h3 className="font-bold text-navy-900 dark:text-white leading-relaxed">{r.action}</h3><p className="muted text-sm mt-3">{r.expectedOutcome}</p><div className="mt-4 text-xs font-semibold text-brand-700 dark:text-sky-300">{r.timeframe} · {r.suggestedOwner}</div></div>)}</div>}
     </section>
     <section className="panel p-6 sm:p-8"><h2 className="text-xl font-bold text-navy-900 dark:text-white">Your 90-day improvement roadmap</h2><p className="muted text-sm mt-2">Suggested timeframes for planning and consultant validation.</p>

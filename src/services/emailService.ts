@@ -24,7 +24,7 @@ export async function emailAssessmentToAdmin(record:AssessmentRecord,turnstileTo
         contactPerson:record.company.contactPerson,contactEmail:record.company.contactEmail,industry:record.company.industry,
         assessmentType:record.type==='quick'?'Quick':'Detailed',submittedAt:record.submittedAt||new Date().toISOString(),
         overallScore:score.overall,completion:score.completion,
-        domainScores:score.domains.map(d=>({name:DOMAIN_LABELS[d.domain],score:d.score})),
+        domainScores:score.domains.map(d=>({name:DOMAIN_LABELS[d.domain]||d.domain,score:d.score})),
         topImprovements:recommendations.slice(0,3).map(r=>r.action),pdfBase64:base64,assessmentJsonBase64:encodeBase64(JSON.stringify(record)),consent:record.company.consent})});
   }catch{throw new DeliveryError('Connection failed. Your report is saved in this browser and can be sent again.');}
   const data=await response.json().catch(()=>({error:'Unexpected server response'})) as {id?:string;accepted?:boolean;error?:string};

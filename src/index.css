@@ -26,3 +26,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .recharts-polar-angle-axis-tick-value{font-size:13px!important;fill:currentColor}
 @media(max-width:380px){.compact-title{font-size:23px}.recharts-polar-angle-axis-tick-value{font-size:10px!important}}
 @media print{.no-print{display:none!important}body{background:white}}
+
+/* Guided questionnaire: motion is disabled when the user requests reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tsg-question-in {from { opacity: .6; transform: translateY(6px); } to {opacity: 1; transform: translateY(0);}}
+  .tsg-question-enter { animation: tsg-question-in 180ms ease-out; }
+}

@@ -6,8 +6,9 @@ const tooltipStyle={backgroundColor:'var(--chart-tooltip-bg)',color:'var(--chart
 const palette=['#da6670','#ed9652','#e2bf60','#2aa3a6'];
 function BoxTitle({title,desc}:{title:string;desc:string}){return <div className="mb-3"><h3 className="font-bold text-lg text-navy-900 dark:text-white">{title}</h3><p className="muted text-xs mt-1.5 leading-relaxed">{desc}</p></div>;}
 export function DomainRadar({data}:{data:ScoreResult}){
-  const points=data.domains.map(d=>({label:DOMAIN_SHORT[d.domain],score:d.score??0,available:d.score!==null}));
-  return <div className="panel p-5 sm:p-6 min-w-0"><BoxTitle title="Business capability radar" desc="A wider shape indicates stronger assessed maturity. Missing domains are plotted as zero only to show missing coverage, not as a zero maturity score."/>
+  const points=data.domains.map(d=>({label:DOMAIN_SHORT[d.domain]||d.domain,score:d.score??0,available:d.score!==null}));
+  if(points.length<3||points.some(p=>!p.available))return <div className="panel p-5 sm:p-6"><BoxTitle title="Assessed capabilities" desc="A radar chart requires scores in at least three included areas. Refer to the domain comparison chart until there is enough scored coverage."/></div>;
+  return <div className="panel p-5 sm:p-6 min-w-0"><BoxTitle title="Business capability radar" desc="A wider shape indicates stronger assessed maturity. Only selected domains are shown; unanswered items do not count as scored maturity."/>
     <div className="w-full h-[285px] sm:h-[320px]"><ResponsiveContainer width="100%" height="100%"><RadarChart data={points} outerRadius="65%">
       <PolarGrid stroke="#b5c5d4"/><PolarAngleAxis dataKey="label" tick={{fill:chartInk,fontSize:12,fontWeight:600}}/><PolarRadiusAxis domain={[0,5]} tickCount={6} tick={{fill:chartInk,fontSize:10}} stroke="#c4d3de"/>
       <Radar name="Maturity / 5" dataKey="score" stroke="#2985db" fill="#3a96df" fillOpacity={.26} strokeWidth={2.4}/>
@@ -15,7 +16,7 @@ export function DomainRadar({data}:{data:ScoreResult}){
     </RadarChart></ResponsiveContainer></div></div>;
 }
 export function DomainBars({data}:{data:ScoreResult}){
-  const points=data.domains.map(d=>({name:DOMAIN_SHORT[d.domain],score:d.score??0,available:d.score!==null}));
+  const points=data.domains.map(d=>({name:DOMAIN_SHORT[d.domain]||d.domain,score:d.score??0,available:d.score!==null}));
   return <div className="panel p-5 sm:p-6 min-w-0"><BoxTitle title="Domain comparison" desc="Weighted domain averages; blank categories have no scored responses."/>
     <div className="w-full h-[285px] sm:h-[320px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={points} layout="vertical" margin={{top:4,right:14,bottom:4,left:14}}>
       <CartesianGrid strokeDasharray="3 4" horizontal={false} stroke="#d4e0eb"/><XAxis type="number" domain={[0,5]} ticks={[0,1,2,3,4,5]} tick={{fill:chartInk,fontSize:11}}/>

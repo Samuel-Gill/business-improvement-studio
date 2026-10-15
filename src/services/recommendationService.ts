@@ -7,7 +7,7 @@ export function getRecommendations(record:AssessmentRecord):Recommendation[]{
   const raw:Recommendation[]=getQuestions(record).flatMap(q=>{
     const answer=record.answers[q.id]; const score=scoreQuestion(q,answer);
     if(score===null||score>=3.4)return [];
-    const ruleKey=q.recommendationTags?.find(key=>recommendationRules[key])??fallbackRules[q.domain];
+    const ruleKey=q.recommendationTags?.find(key=>recommendationRules[key])??fallbackRules[q.domain]??'process';
     const rule=recommendationRules[ruleKey];
     const priority:Recommendation['priority']=score<1.8&&rule.impact==='High'?'Critical':score<2.6?'High':'Medium';
     const timeframe:Recommendation['timeframe']=priority==='Critical'?'0–30 days':priority==='High'?'31–60 days':'61–90 days';
