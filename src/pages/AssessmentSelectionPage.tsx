@@ -8,6 +8,7 @@ import type {AssessmentType} from '../types/assessment';
 import {ArrowRight,Clock3,Zap,ClipboardList,CheckCircle2,BarChart3,FileText} from 'lucide-react';
 import {appConfig} from '../config/appConfig';
 import {PageHeading} from '../components/ui/Elements';
+import {SavedAssessmentsPanel} from '../components/assessment/SavedAssessmentsPanel';
 const choices=[
   {type:'quick',label:'Quick business assessment',time:'5–8 minutes',questions:'Focused questions',icon:Zap,
     desc:'A practical health check that quickly highlights the most important risks and opportunities.',
@@ -31,6 +32,7 @@ export function AssessmentSelectionPage(){const navigate=useNavigate();
     }catch(e){setError(e instanceof Error?e.message:'Unable to create assessment.');setBusy(false);}
   };
   return <div>
+  <div className="mb-7"><SavedAssessmentsPanel showEmpty/></div>
   <PageHeading eyebrow="STEP 01 / GET STARTED" title="Choose your assessment" description="Select the depth that fits your goals and time. Your consultant controls which business areas are included. Both formats use the same scoring framework."/>
   {backendEnabled&&<div className="panel p-4 mb-5"><p className="text-sm font-semibold mb-2">Your assigned assessment areas</p><div className="flex flex-wrap gap-2">{assignedDomains.map(id=><span className="tiny-badge" key={id}>{domains.find(d=>d.id===id)?.label||id}</span>)}</div><p className="muted text-xs mt-2">Only these areas will be assessed. Contact TSG to change your scope before beginning.</p></div>}
   {error&&<p role="alert" className="text-rose-700 dark:text-rose-300 mb-4">{error}</p>}

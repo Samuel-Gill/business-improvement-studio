@@ -4,6 +4,7 @@ import {currentRetentionNotice,isPresentationMode} from '../config/appConfig';
 import {useStudioStore} from '../store/useStudioStore';
 import {backendEnabled} from '../services/supabaseClient';
 import {useAuth} from '../auth/AuthProvider';
+import {SavedAssessmentsPanel} from '../components/assessment/SavedAssessmentsPanel';
 const domains=[
   {id:'legal',name:'Legal & Compliance',icon:ShieldCheck,sub:'Manage obligations and exposure.',color:'text-sky-600 dark:text-sky-300'},
   {id:'finance',name:'Finance & Accounting',icon:Wallet,sub:'Gain confidence in the numbers.',color:'text-teal-600 dark:text-teal-300'},
@@ -18,10 +19,10 @@ export function LandingPage(){const {user}=useAuth();const navigate=useNavigate(
     const original=domains.find(d=>d.id===id),entry=catalog.find(d=>d.id===id);
     return original||{id,name:entry?.label||id,sub:entry?.description||'Your consultant-selected business capability.',icon:BriefcaseBusiness,color:'text-sky-600 dark:text-sky-300'};
   }):domains;
-  const draft=records.find(r=>r.stage==='draft'&&!r.isDemo);
   const submitted=records.filter(r=>r.stage==='submitted'&&!r.isDemo);
   const ready=submitted.filter(r=>r.reviewStatus==='ready');
   return <div className="space-y-8">
+    <SavedAssessmentsPanel/>
     <section className="relative overflow-hidden rounded-[28px] bg-navy-900 px-7 py-9 sm:px-12 sm:py-14 xl:py-16 text-white grid lg:grid-cols-[1.2fr_.8fr] gap-10 items-center shadow-[0_20px_50px_rgba(15,40,68,.14)]">
       <div className="absolute -right-24 -top-36 rounded-full bg-blue-500/10 w-96 h-96"/>
       <div className="absolute right-28 -bottom-36 rounded-full bg-teal-400/10 w-80 h-80"/>
@@ -41,7 +42,6 @@ export function LandingPage(){const {user}=useAuth();const navigate=useNavigate(
     {backendEnabled&&user?.role==='client'&&<section className="panel p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
       <div><h2 className="section-title">Your assessment workspace</h2><p className="muted mt-2 text-sm">{submitted.length} submitted · {ready.length} ready for review. Track submissions while the TSG team reviews your findings.</p></div>
       <div className="flex flex-wrap gap-2">
-        {draft&&<button className="btn-primary" onClick={()=>navigate(`/assess/questions/${draft.id}`)}>Continue assessment<ArrowRight size={17}/></button>}
         <button className="btn-secondary" onClick={()=>navigate('/my-assessments')}>View my assessments<ArrowRight size={17}/></button>
       </div>
     </section>}
