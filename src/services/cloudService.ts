@@ -21,12 +21,33 @@ export async function readCloudAssessments():Promise<AssessmentRecord[]>{
 }
 export async function writeCloudAssessment(record:AssessmentRecord,expectedOwnerId:string):Promise<void>{
   if(record.isDemo)return; // Never upload fabricated examples as real submissions.
+  if(record.stage!=='draft')throw new Error('Submitted assessments cannot be changed through draft saving.');
   const {data:{user},error:authError}=await client().auth.getUser();
   if(authError||!user||user.id!==expectedOwnerId)throw new Error('Session changed. Sign in and retry before saving.');
-  const {error}=await client().from('assessments').upsert({
-    id:record.id,owner_id:user.id,stage:record.stage,data:record,updated_at:record.updatedAt
-  },{onConflict:'id'});
-  if(error)throw error;
+
+  // Update a persisted draft BEFORE attempting to insert anything. PostgreSQL
+  // executes BEFORE INSERT triggers for an UPSERT even if ON CONFLICT later
+  // selects UPDATE. That caused legacy saved drafts to fail the *new-assessment*
+  // scope validation after an admin changed/archived their assigned domains.
+  // An UPDATE preserves the original assessment's frozen question snapshot.
+  const {data:updated,error:updateError}=await client().from('assessments')
+    .update({data:record,updated_at:record.updatedAt})
+    .eq('id',record.id).eq('owner_id',user.id).eq('stage','draft')
+    .select('id').maybeSingle();
+  if(updateError)throw updateError;
+  if(updated)return;
+
+  // Only genuinely new drafts take the INSERT path, where Supabase's scope
+  // guard checks current consultant assignments and published questions.
+  // Do not try to recreate a previously submitted or inaccessible record.
+  const {data:existing,error:lookupError}=await client().from('assessments')
+    .select('stage').eq('id',record.id).eq('owner_id',user.id).maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing)throw new Error('This saved assessment is no longer an editable draft. Refresh Saved assessments before continuing.');
+  const {error:insertError}=await client().from('assessments').insert({
+    id:record.id,owner_id:user.id,stage:'draft',data:record,updated_at:record.updatedAt
+  });
+  if(insertError)throw insertError;
 }
 /** Finalize a persisted draft with an UPDATE (not an INSERT/UPSERT).
  * This respects the existing draft-only RLS policy and never recreates a draft.

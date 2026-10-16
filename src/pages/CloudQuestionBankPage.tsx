@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Check,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
+import {Archive,Check,ChevronDown,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
 import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived} from '../services/cloudService';
 import {validateQuestionBank} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
@@ -21,6 +21,8 @@ export function CloudQuestionBankPage(){
   const load=async()=>{try{setRows(await listCloudQuestions());}catch(e){setMessage(e instanceof Error?e.message:'Cannot load questions');}};
   useEffect(()=>{void load();},[]);
   const active=rows.filter(r=>r.active);
+  const currentDomains=domains.filter(domain=>domain.active);
+  const archivedDomains=domains.filter(domain=>!domain.active);
   const validatePublished=(items:Row[])=>{
     const published=items.filter(row=>row.active).map(row=>row.content);
     const errors=validateQuestionBank(published);
@@ -103,25 +105,40 @@ export function CloudQuestionBankPage(){
     }catch(e){setMessage(e instanceof Error?e.message:'Unable to create category');}finally{setSaving(false);}
   };
   const choose=(field:keyof AssessmentQuestion,value:string)=>{if(!draft)return;setDraft({...draft,[field]:value||undefined,...(field==='processTypeId'?{processCategoryId:undefined,subprocessId:undefined}:{}),...(field==='processCategoryId'?{subprocessId:undefined}:{})});};
-  const filtered=rows.filter(row=>(stateFilter==='all'||stateFilter==='active'&&row.active||stateFilter==='retired'&&!row.active||stateFilter==='review'&&row.content.classificationNeedsReview)&&(!domainFilter||row.content.domain===domainFilter)&&(!processFilter||row.content.processTypeId===processFilter)&&
+  const filtered=rows.filter(row=>(domains.find(d=>d.id===row.content.domain)?.active!==false||stateFilter==='retired')&&
+    (stateFilter==='all'||stateFilter==='active'&&row.active||stateFilter==='retired'&&!row.active||stateFilter==='review'&&row.content.classificationNeedsReview)&&(!domainFilter||row.content.domain===domainFilter)&&(!processFilter||row.content.processTypeId===processFilter)&&
     `${row.id} ${row.content.question} ${row.content.subcategory} ${row.content.processCategoryId}`.toLowerCase().includes(search.toLowerCase()));
   const context=draft?processContext(draft,processTypes,processes):null;
   return <div className="space-y-5">
     <PageHeading eyebrow="ADMIN / QUESTION MANAGEMENT" title="Question bank & process classification" description="Create, edit, classify and retire questions. Only future assessments inherit changes; submitted and in-progress assessments retain their snapshots."/>
     <InfoBanner>Domain, process type, process category and optional subprocess are distinct classifications. Existing questions have provisional categories marked for review.</InfoBanner>
-    <section className="panel p-5 space-y-3" aria-label="Manage assessment areas">
-      <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Archive custom areas when no longer needed. Questions are retired; submitted assessments and reports are preserved. Built-in areas cannot be archived.</p></div>
+    <section className="panel p-5 space-y-4" aria-label="Manage assessment areas">
+      <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Active areas appear below. Archiving retires future questions and assignments while preserving historical submissions and reports. Built-in areas cannot be archived.</p></div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-        {domains.map(domain=>{
+        {currentDomains.map(domain=>{
           const builtIn=['legal','finance','operations','hr','technology'].includes(domain.id);
           const questionCount=rows.filter(row=>row.content.domain===domain.id&&row.active).length;
-          return <div key={domain.id} className={`soft-panel p-4 space-y-3 ${domain.active?'':'opacity-80'}`}>
-            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{domain.label}</h3>{!domain.active&&<span className="tiny-badge">Archived</span>}{builtIn&&<span className="tiny-badge">Built-in</span>}</div>
+          return <div key={domain.id} className="soft-panel p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{domain.label}</h3>{builtIn&&<span className="tiny-badge">Built-in</span>}</div>
             <p className="muted text-xs">{domain.description||'Custom assessment area'} · {questionCount} active questions</p>
-            {!builtIn&&<button type="button" disabled={saving} className={domain.active?'btn-secondary':'btn-ghost'} onClick={()=>void changeDomainStatus(domain)}>{domain.active?<><Trash2 size={16}/>Archive area</>:<><RotateCcw size={16}/>Restore area</>}</button>}
+            {!builtIn&&<button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><Trash2 size={16}/>Archive area</button>}
           </div>;
         })}
       </div>
+      {archivedDomains.length>0&&<details className="border-t border-slate-200 dark:border-slate-700 pt-4 group" aria-label="Archived assessment areas">
+        <summary className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 font-semibold text-navy-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+          <span className="flex items-center gap-2"><Archive size={18}/>Archived areas <span className="tiny-badge">{archivedDomains.length}</span></span>
+          <ChevronDown size={18} className="transition-transform group-open:rotate-180"/>
+        </summary>
+        <p className="muted text-xs mt-2 mb-3 px-2">Archived areas are excluded from new assessments. Restore an area here if you need to reuse it; retired questions and client assignments are not automatically restored.</p>
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {archivedDomains.map(domain=><div key={domain.id} className="soft-panel p-4 space-y-3">
+            <div className="flex flex-wrap gap-2 items-center"><h3 className="font-semibold">{domain.label}</h3><span className="tiny-badge">Archived</span></div>
+            <p className="muted text-xs">{domain.description||'Custom assessment area'}</p>
+            <button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><RotateCcw size={16}/>Restore area</button>
+          </div>)}
+        </div>
+      </details>}
     </section>
     {message&&<div role="status"><InfoBanner tone="warning">{message}</InfoBanner></div>}
     <div className="panel p-5 flex flex-wrap gap-3 items-center justify-between"><p className="font-semibold">{active.length} active · {rows.length-active.length} retired · {rows.filter(r=>r.content.classificationNeedsReview).length} classifications to review</p><button className="btn-primary" onClick={()=>edit()}><Plus size={17}/>Add question</button></div>
@@ -148,7 +165,7 @@ export function CloudQuestionBankPage(){
       <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}><Eye size={16}/>{preview?'Hide preview':'Preview client card'}</button><button className="btn-primary" disabled={saving||!!addCategory} onClick={()=>void save()}><Check size={16}/>{saving?'Saving…':'Save question'}</button></div>
       {preview&&<div className="soft-panel p-5 space-y-2"><p className="text-xs uppercase font-bold text-brand-600">{domains.find(d=>d.id===draft.domain)?.label} · {context?.type?.name} · {context?.process?.name}</p><p className="text-sm muted">{context?.description}</p><p className="text-sm"><strong>Example:</strong> {context?.example}</p><h3 className="font-bold">{draft.question||'Your question appears here'}</h3></div>}
     </section>}
-    <div className="panel p-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3"><div className="relative"><Search className="absolute top-3 left-3 text-slate-400" size={17}/><input className="input pl-10" placeholder="Search questions" value={search} onChange={e=>setSearch(e.target.value)}/></div><select aria-label="Filter domain" className="input" value={domainFilter} onChange={e=>setDomainFilter(e.target.value)}><option value="">All domains</option>{domains.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select><select className="input" aria-label="Filter process type" value={processFilter} onChange={e=>setProcessFilter(e.target.value)}><option value="">All process types</option>{processTypes.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><select className="input" aria-label="Filter question status" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="retired">Retired</option><option value="review">Needs classification review</option></select></div>
+    <div className="panel p-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3"><div className="relative"><Search className="absolute top-3 left-3 text-slate-400" size={17}/><input className="input pl-10" placeholder="Search questions" value={search} onChange={e=>setSearch(e.target.value)}/></div><select aria-label="Filter domain" className="input" value={domainFilter} onChange={e=>setDomainFilter(e.target.value)}><option value="">All active domains</option>{currentDomains.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select><select className="input" aria-label="Filter process type" value={processFilter} onChange={e=>setProcessFilter(e.target.value)}><option value="">All process types</option>{processTypes.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><select className="input" aria-label="Filter question status" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="retired">Retired</option><option value="review">Needs classification review</option></select></div>
     {filtered.map(row=><article key={row.id} className={`panel p-5 ${!row.active?'opacity-70':''}`}><div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap gap-2 mb-2"><span className="tiny-badge">{row.id}</span><span className="tiny-badge">{domains.find(d=>d.id===row.content.domain)?.label||row.content.domain}</span>{row.content.classificationNeedsReview&&<span className="tiny-badge">Needs classification review</span>}{!row.active&&<span className="tiny-badge">Retired</span>}</div><p className="font-semibold">{row.content.question}</p><p className="muted text-xs mt-2">{processes.find(p=>p.id===row.content.processCategoryId)?.name||row.content.subcategory} · Weight {row.content.weight} · {row.content.quickAssessment?'Quick + Detailed':'Detailed'}</p></div><div className="flex gap-2 shrink-0"><button className="btn-secondary" disabled={saving||!row.active} onClick={()=>edit(row)}>Edit</button><button className="btn-ghost" disabled={saving} onClick={()=>void deactivate(row)}>{row.active?<><Trash2 size={16}/>Retire</>:<><RotateCcw size={16}/>Restore</>}</button></div></div></article>)}
     {!filtered.length&&<p className="muted text-center py-8">No matching questions found.</p>}
   </div>;
