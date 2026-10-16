@@ -1,5 +1,5 @@
 import {backendEnabled} from '../services/supabaseClient';
-import {useEffect} from 'react';
+import {useEffect,useRef} from 'react';
 import {useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {ChevronLeft,ChevronRight,CheckCircle2,Save,ArrowUpRight,Info,ArrowRight,BriefcaseBusiness, CircleDot} from 'lucide-react';
 import {useStudioStore} from '../store/useStudioStore';
@@ -13,6 +13,8 @@ import {appConfig} from '../config/appConfig';
 
 export function AssessmentPage(){
   const navigate=useNavigate(),{id}=useParams();const [params,setParams]=useSearchParams();
+  const autoAdvanceTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const advanceEpoch=useRef(0);
   const records=useStudioStore(s=>s.records),updateAnswer=useStudioStore(s=>s.updateAnswer),rememberQuestionPosition=useStudioStore(s=>s.rememberQuestionPosition),hydrated=useStudioStore(s=>s.hydrated);
   const domains=useStudioStore(s=>s.domains),processes=useStudioStore(s=>s.processes),processTypes=useStudioStore(s=>s.processTypes);
   const record=records.find(r=>r.id===id),questions=record?getQuestions(record):[];
@@ -22,6 +24,11 @@ export function AssessmentPage(){
   const question=questions[index];
   useEffect(()=>{if(record?.stage==='submitted')navigate(backendEnabled?'/my-assessments':`/results/${record.id}`,{replace:true});},[record?.stage,record?.id,navigate]);
   useEffect(()=>{if(record&&questions.length&&target>=questions.length)setParams({n:String(questions.length-1)},{replace:true});},[target,record?.id,questions.length,setParams]);
+  // Hook must run even while the saved assessment is loading.
+  useEffect(()=>()=>{
+    advanceEpoch.current+=1;
+    if(autoAdvanceTimer.current!==null)clearTimeout(autoAdvanceTimer.current);
+  },[record?.id,question?.id]);
   if(!record)return <div className="panel p-8">{hydrated?'Assessment not found in your account. Return to assessment selection.':'Loading saved assessment…'}</div>;
   if(!question)return <div className="panel p-8">There are no questions in this assigned assessment. Contact TSG for a scope update.</div>;
   const answered=questions.filter(q=>isAnswered(record.answers,q.id)).length;
@@ -31,13 +38,42 @@ export function AssessmentPage(){
   const sectionQuestions=questions.filter(q=>q.domain===question.domain),sectionDone=sectionQuestions.filter(q=>isAnswered(record.answers,q.id)).length;
   const domainLabel=(id:string)=>record.domainNames?.[id]||domains.find(d=>d.id===id)?.label||DOMAIN_LABELS[id]||id;
   const context=processContext(provisionalClassification(question),processTypes,processes);
-  const jump=(n:number)=>{const next=Math.max(0,Math.min(questions.length-1,n));
+  const jump=(n:number)=>{
+    advanceEpoch.current+=1;
+    if(autoAdvanceTimer.current!==null){clearTimeout(autoAdvanceTimer.current);autoAdvanceTimer.current=null;}
+    const next=Math.max(0,Math.min(questions.length-1,n));
     void rememberQuestionPosition(record.id,questions[next].id).catch(()=>{/* Workspace displays save warnings. */});
     setParams({n:String(next)}, {replace:true});
   };
   const save=(patch:Partial<Answer>)=>{
     const previous=record.answers[question.id]||{value:null,updatedAt:''};
-    void updateAnswer(record.id,question.id,{...previous,...patch,updatedAt:new Date().toISOString()}).catch(()=>{/* Workspace displays cloud save warnings. */});
+    const questionId=question.id;
+    const isSingleChoice=['maturity','agreement','likelihood','yes_no_partial','single'].includes(question.responseType);
+    const shouldAdvance=isSingleChoice&&patch.value!==undefined&&patch.value!==null&&patch.value!=='';
+    advanceEpoch.current+=1;
+    const epoch=advanceEpoch.current;
+    if(autoAdvanceTimer.current!==null){clearTimeout(autoAdvanceTimer.current);autoAdvanceTimer.current=null;}
+    void updateAnswer(record.id,questionId,{...previous,...patch,updatedAt:new Date().toISOString()}).then(()=>{
+      if(!shouldAdvance||epoch!==advanceEpoch.current)return;
+      // Use the latest optimistic/saved answers, not the stale record from this render.
+      autoAdvanceTimer.current=setTimeout(()=>{
+        if(epoch!==advanceEpoch.current)return;
+        const latest=useStudioStore.getState().records.find(r=>r.id===record.id);
+        if(!latest||latest.stage!=='draft')return;
+        const visible=getQuestions(latest);
+        const origin=visible.findIndex(q=>q.id===questionId);
+        if(origin<0)return;
+        // Search in circular order; switching domain cards must not break navigation.
+        for(let offset=1;offset<visible.length;offset++){
+          const candidate=(origin+offset)%visible.length;
+          if(!isAnswered(latest.answers,visible[candidate].id)){
+            jump(candidate);
+            return;
+          }
+        }
+        // All visible questions answered: show the existing Submit assessment action.
+      },240);
+    }).catch(()=>{/* Workspace displays cloud save warnings. */});
   };
   return <div className="mx-auto w-full min-w-0 max-w-[1200px] pb-12">
     {record.isDemo&&<div className="mb-4"><InfoBanner tone="warning">Example assessment for {record.company.organizationName}: answers are fictional.</InfoBanner></div>}

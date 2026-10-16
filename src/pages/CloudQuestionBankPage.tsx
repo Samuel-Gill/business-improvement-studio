@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {Check,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
-import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess} from '../services/cloudService';
+import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived} from '../services/cloudService';
 import {validateQuestionBank} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
 import {processContext} from '../data/processCatalog';
@@ -63,6 +63,20 @@ export function CloudQuestionBankPage(){
     setSaving(true);try{await saveCloudQuestion(row.content,row.position,!row.active);await refreshBank();await load();setMessage(row.active?'Question retired.':'Question restored.');}
     catch(e){setMessage(e instanceof Error?e.message:'Question update failed');}finally{setSaving(false);}
   };
+  const changeDomainStatus=async(domain:AssessmentDomainOption)=>{
+    if(['legal','finance','operations','hr','technology'].includes(domain.id))return;
+    const archive=domain.active;
+    if(archive&&!window.confirm(`Archive “${domain.label}”? This retires its questions, removes it from future client assignments and adjusts unfinished multi-area drafts. Submitted assessments and reports remain unchanged. This cannot be undone for removed draft answers.`))return;
+    if(!archive&&!window.confirm(`Restore “${domain.label}” as an assessment area? Its retired questions and previous client assignments will NOT automatically be restored.`))return;
+    setSaving(true);setMessage('');
+    try{
+      await setCloudAssessmentDomainArchived(domain.id,archive);
+      await refreshBank();await load();
+      setMessage(archive?`“${domain.label}” archived. Historical reports were preserved.`:`“${domain.label}” restored. Review its retired questions before reassigning clients.`);
+      if(domainFilter===domain.id)setDomainFilter('');
+    }catch(e){setMessage(e instanceof Error?e.message:'Unable to change assessment area status.');}
+    finally{setSaving(false);}
+  };
   const addTaxonomy=async()=>{
     if(!addCategory||!categoryName.trim()){setMessage('Enter a category name.');return;}
     if(!draft){setMessage('Open a question before creating categories.');return;}
@@ -95,6 +109,20 @@ export function CloudQuestionBankPage(){
   return <div className="space-y-5">
     <PageHeading eyebrow="ADMIN / QUESTION MANAGEMENT" title="Question bank & process classification" description="Create, edit, classify and retire questions. Only future assessments inherit changes; submitted and in-progress assessments retain their snapshots."/>
     <InfoBanner>Domain, process type, process category and optional subprocess are distinct classifications. Existing questions have provisional categories marked for review.</InfoBanner>
+    <section className="panel p-5 space-y-3" aria-label="Manage assessment areas">
+      <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Archive custom areas when no longer needed. Questions are retired; submitted assessments and reports are preserved. Built-in areas cannot be archived.</p></div>
+      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        {domains.map(domain=>{
+          const builtIn=['legal','finance','operations','hr','technology'].includes(domain.id);
+          const questionCount=rows.filter(row=>row.content.domain===domain.id&&row.active).length;
+          return <div key={domain.id} className={`soft-panel p-4 space-y-3 ${domain.active?'':'opacity-80'}`}>
+            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{domain.label}</h3>{!domain.active&&<span className="tiny-badge">Archived</span>}{builtIn&&<span className="tiny-badge">Built-in</span>}</div>
+            <p className="muted text-xs">{domain.description||'Custom assessment area'} · {questionCount} active questions</p>
+            {!builtIn&&<button type="button" disabled={saving} className={domain.active?'btn-secondary':'btn-ghost'} onClick={()=>void changeDomainStatus(domain)}>{domain.active?<><Trash2 size={16}/>Archive area</>:<><RotateCcw size={16}/>Restore area</>}</button>}
+          </div>;
+        })}
+      </div>
+    </section>
     {message&&<div role="status"><InfoBanner tone="warning">{message}</InfoBanner></div>}
     <div className="panel p-5 flex flex-wrap gap-3 items-center justify-between"><p className="font-semibold">{active.length} active · {rows.length-active.length} retired · {rows.filter(r=>r.content.classificationNeedsReview).length} classifications to review</p><button className="btn-primary" onClick={()=>edit()}><Plus size={17}/>Add question</button></div>
     {draft&&<section className="panel p-5 sm:p-7 space-y-4" aria-label="Question editor">

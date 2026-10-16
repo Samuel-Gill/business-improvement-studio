@@ -145,3 +145,13 @@ export async function upsertProcess(entry:import('../types/assessment').ProcessO
   const {error}=await client().from('process_catalog').upsert(entry,{onConflict:'id'});
   if(error)throw error;
 }
+
+/** One admin-authorized database transaction archives/restores a custom assessment area.
+ * Submitted records are immutable; the SQL migration enforces all domain invariants.
+ */
+export async function setCloudAssessmentDomainArchived(domainId:string,archive:boolean):Promise<void>{
+  const {error}=await client().rpc('archive_custom_assessment_domain',{
+    p_domain_id:domainId,p_restore:!archive
+  });
+  if(error)throw error;
+}
