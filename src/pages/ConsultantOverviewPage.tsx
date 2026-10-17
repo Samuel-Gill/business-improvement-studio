@@ -37,12 +37,16 @@ export function ConsultantOverviewPage(){
     setWorking(id);setError('');
     try{
       await setCloudReviewStatus(id,ready);
-      await refreshAssessments();
+      // Send as soon as the server confirms release. A subsequent dashboard
+      // refresh failure must not prevent a released client from being notified.
+      let notificationWarning='';
       if(ready){
         try{await dispatchCloudNotifications(id,'release');}
-        catch(e){setError(`Findings are released, but the client email needs retry: ${e instanceof Error?e.message:'Unknown error'}`);}
+        catch(e){notificationWarning=`Findings are released, but the client email needs retry: ${e instanceof Error?e.message:'Unknown error'}`;}
       }
-      await reloadNotifications();
+      try{await refreshAssessments();}
+      finally{await reloadNotifications().catch(()=>{});}
+      if(notificationWarning)setError(notificationWarning);
     }
     catch(e){setError(e instanceof Error?e.message:'Could not update review status.');}
     finally{setWorking(null);}

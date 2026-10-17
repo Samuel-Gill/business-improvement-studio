@@ -78,16 +78,20 @@ Deno.serve(async req=>{
       results.push({kind,status:'failed',error:'Client account is inactive'});
       continue;
     }
-    if(kind==='client_findings_ready'){
-      const {data:pdf}=await admin.from('reports').select('assessment_id').eq('assessment_id',id).maybeSingle();
-      if(!pdf){results.push({kind,status:'failed',error:'The report PDF has not yet been saved'});continue;}
-    }
+    // A released assessment is sufficient for a findings-ready notification.
+    // Client findings and the on-demand PDF are built from the saved assessment;
+    // private report storage is optional, and no file or report link is emailed.
+    // Do not strand this event as pending when there is no row in `reports`.
     const recipient=kind==='admin_submission'?adminEmail:ownerEmail;
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)){
       results.push({kind,status:'failed',error:'Recipient email missing'});continue;
     }
     const {data:claimed,error:claimError}=await admin.rpc('claim_assessment_notification',{p_assessment_id:id,p_kind:kind});
-    if(claimError){results.push({kind,status:'failed',error:'Unable to reserve the notification'});continue;}
+    if(claimError){
+      console.error('TSG notifications: claim failed', {kind,code:claimError.code||'unknown'});
+      results.push({kind,status:'failed',error:'Unable to reserve the notification. Check the claim_assessment_notification database function.'});
+      continue;
+    }
     if(!claimed){results.push({kind,status:'processing'});continue;}
     try{
       const response=await fetch(gatewayUrl,{
