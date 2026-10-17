@@ -1,6 +1,7 @@
 import {supabase} from './supabaseClient';
 import type {AssessmentQuestion,AssessmentRecord,CompanyInfo} from '../types/assessment';
 import {validateQuestionBank} from './assessmentService';
+import {describeEdgeFunctionFailure} from './edgeFunctionErrors';
 
 function client(){if(!supabase)throw new Error('Supabase is not configured');return supabase;}
 export async function readCloudAssessments():Promise<AssessmentRecord[]>{
@@ -140,7 +141,13 @@ export async function getStoredReport(assessmentId:string):Promise<void>{
 
 /** Organization details belong to an account and are reused for new assessments. */
 export async function readOrganizationProfile():Promise<CompanyInfo|null>{
-  const {data,error}=await client().from('organization_profiles').select('data').maybeSingle();
+  // Administrators can read every client's organization profile through RLS.
+  // Scope this lookup to the signed-in user: an unfiltered maybeSingle() fails
+  // when two or more clients have profiles and breaks the entire app hydration.
+  const {data:{user},error:authError}=await client().auth.getUser();
+  if(authError||!user)throw new Error('Your session has expired. Please sign in again.');
+  const {data,error}=await client().from('organization_profiles')
+    .select('data').eq('owner_id',user.id).maybeSingle();
   if(error)throw error;
   return data?.data as CompanyInfo||null;
 }
@@ -212,4 +219,19 @@ export async function setCloudAssessmentDomainArchived(domainId:string,archive:b
     p_domain_id:domainId,p_restore:!archive
   });
   if(error)throw error;
+}
+
+/** Branded Gmail notification delivery states, visible only to active administrators through RLS. */
+export type CloudNotificationStatus={assessment_id:string;kind:'client_receipt'|'admin_submission'|'client_findings_ready';status:'pending'|'processing'|'sent'|'failed';attempts:number;last_error:string|null};
+export async function listCloudNotifications():Promise<CloudNotificationStatus[]>{
+  const {data,error}=await client().from('assessment_notifications')
+    .select('assessment_id,kind,status,attempts,last_error').order('updated_at',{ascending:false}).limit(1000);
+  if(error)throw error;
+  return (data||[]) as CloudNotificationStatus[];
+}
+export async function dispatchCloudNotifications(assessmentId:string,action:'submission'|'release'):Promise<void>{
+  const {data,error}=await client().functions.invoke('dispatch-assessment-notifications',{body:{assessmentId,action}});
+  if(error||data?.accepted!==true){
+    throw new Error(await describeEdgeFunctionFailure(error,data,'One or more notification emails could not be sent.'));
+  }
 }

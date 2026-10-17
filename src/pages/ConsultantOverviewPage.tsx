@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {ArrowRight,Building2,ChartNoAxesColumnIncreasing,ClipboardCheck,Eye,FileDown,Search,TrendingUp} from 'lucide-react';
 import {useStudioStore} from '../store/useStudioStore';
@@ -7,7 +7,8 @@ import {downloadReport} from '../services/pdfService';
 import {appConfig} from '../config/appConfig';
 import {backendEnabled} from '../services/supabaseClient';
 import {useAuth} from '../auth/AuthProvider';
-import {getStoredReport,setCloudReviewStatus} from '../services/cloudService';
+import {dispatchCloudNotifications,getStoredReport,listCloudNotifications,setCloudReviewStatus} from '../services/cloudService';
+import type {CloudNotificationStatus} from '../services/cloudService';
 import {mayViewFindings} from '../services/reviewAccess';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 
@@ -19,6 +20,13 @@ export function ConsultantOverviewPage(){
   const records=useStudioStore(s=>s.records),seedDemo=useStudioStore(s=>s.seedDemo);
   const [search,setSearch]=useState(''),[kind,setKind]=useState('all'),[error,setError]=useState(''),[working,setWorking]=useState<string|null>(null);
   const [refreshing,setRefreshing]=useState(false);
+  const [notifications,setNotifications]=useState<CloudNotificationStatus[]>([]);
+  const reloadNotifications=async()=>{
+    if(backendEnabled&&admin)setNotifications(await listCloudNotifications());
+  };
+  useEffect(()=>{if(backendEnabled&&admin)void listCloudNotifications().then(setNotifications).catch(()=>{});},[admin]);
+  const notificationStatus=(id:string,kind:CloudNotificationStatus['kind'])=>notifications.find(n=>n.assessment_id===id&&n.kind===kind)?.status;
+
   const refreshAssessments=useStudioStore(s=>s.refreshAssessments);
   const completed=records.filter(r=>r.stage==='submitted');
   const scored=completed.filter(r=>mayViewFindings(r,backendEnabled,admin)).map(analyzeAssessment).map(result=>result.overall).filter((n):n is number=>n!==null);
@@ -27,11 +35,25 @@ export function ConsultantOverviewPage(){
     `${r.company.organizationName} ${r.company.industry}`.toLowerCase().includes(search.trim().toLowerCase()));
   const setReview=async(id:string,ready:boolean)=>{
     setWorking(id);setError('');
-    try{await setCloudReviewStatus(id,ready);await refreshAssessments();}
+    try{
+      await setCloudReviewStatus(id,ready);
+      await refreshAssessments();
+      if(ready){
+        try{await dispatchCloudNotifications(id,'release');}
+        catch(e){setError(`Findings are released, but the client email needs retry: ${e instanceof Error?e.message:'Unknown error'}`);}
+      }
+      await reloadNotifications();
+    }
     catch(e){setError(e instanceof Error?e.message:'Could not update review status.');}
     finally{setWorking(null);}
   };
-  const refresh=async()=>{setRefreshing(true);setError('');try{await refreshAssessments();}catch(e){setError(e instanceof Error?e.message:'Unable to refresh status.');}finally{setRefreshing(false);}};
+  const retryNotifications=async(id:string,action:'submission'|'release')=>{
+    setWorking(id);setError('');
+    try{await dispatchCloudNotifications(id,action);await reloadNotifications();await refreshAssessments();}
+    catch(e){setError(e instanceof Error?e.message:'Could not send notification.');await reloadNotifications().catch(()=>{});}
+    finally{setWorking(null);}
+  };
+  const refresh=async()=>{setRefreshing(true);setError('');try{await refreshAssessments();await reloadNotifications();}catch(e){setError(e instanceof Error?e.message:'Unable to refresh status.');}finally{setRefreshing(false);}};
   const openSample=async()=>{
     try{await seedDemo();navigate('/results/demo-riverbend-detailed');}
     catch{setError('Unable to open the example assessment. Please refresh this page and try again.');}
@@ -56,9 +78,9 @@ export function ConsultantOverviewPage(){
       <div className="text-3xl font-extrabold mt-5 text-navy-900 dark:text-white">{value}</div><div className="muted text-xs mt-2">{sub}</div>
     </div>)}</div>
     <section className="panel p-5 sm:p-7">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div><h2 className="section-title">Assessment records</h2><p className="muted text-sm mt-2">{backendEnabled&&!admin?'Completed assessments are reviewed by TSG before findings and reports are released.':'Review results, findings and improvement plans. Mark submissions ready when your consultant review is complete.'}</p></div>
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+        <div className="min-w-0 flex-1"><h2 className="section-title">Assessment records</h2><p className="muted text-sm mt-2">{backendEnabled&&!admin?'Completed assessments are reviewed by TSG before findings and reports are released.':'Review results, findings and improvement plans. Mark submissions ready when your consultant review is complete.'}</p></div>
+        <div className="flex flex-wrap items-start gap-2 shrink-0">
           {backendEnabled&&<button className="btn-secondary" disabled={refreshing} onClick={()=>void refresh()}>{refreshing?'Refreshing…':'Refresh status'}</button>}
           {(!backendEnabled||admin)&&<button className="btn-secondary" onClick={()=>void openSample()}>View example assessment<ArrowRight size={17}/></button>}
         </div>
@@ -70,21 +92,43 @@ export function ConsultantOverviewPage(){
       <div className="space-y-3">{visible.map(r=>{
         const released=mayViewFindings(r,backendEnabled,admin);
         const result=released?analyzeAssessment(r):null;
-        return <article key={r.id} className="soft-panel p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold text-navy-900 dark:text-white">{r.company.organizationName}</h3>{r.isDemo&&<span className="tiny-badge">Example record</span>}</div>
-            <p className="text-sm muted mt-1">{r.company.industry} · {r.type==='quick'?'Quick':'Detailed'} assessment</p>
-            <p className="text-xs muted mt-2">{r.stage==='submitted'?(backendEnabled&&!admin?(released?'Findings ready':'Submitted · Awaiting consultant review'):'Completed'):'In progress'} · {new Date(r.submittedAt||r.updatedAt).toLocaleDateString()}</p>
+        return <article key={r.id} className="soft-panel min-w-0 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-lg leading-snug break-words text-navy-900 dark:text-white">{r.company.organizationName}</h3>
+                {r.isDemo&&<span className="tiny-badge">Example record</span>}
+              </div>
+              <p className="text-sm muted mt-1 break-words">{r.company.industry} · {r.type==='quick'?'Quick':'Detailed'} assessment</p>
+              <p className="text-xs muted mt-2">{r.stage==='submitted'?(backendEnabled&&!admin?(released?'Findings ready':'Submitted · Awaiting consultant review'):'Completed'):'In progress'} · {new Date(r.submittedAt||r.updatedAt).toLocaleDateString()}</p>
+            </div>
+            {released?<div className="shrink-0 sm:text-right">
+              <div className="text-xs muted">Maturity score</div>
+              <div className="text-xl font-extrabold text-brand-700 dark:text-sky-300">{result?.overall==null?'—':`${result.overall.toFixed(2)} / 5`}</div>
+            </div>:r.stage==='draft'&&admin?<span className="tiny-badge self-start" role="status">In progress</span>:null}
           </div>
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            {released&&<div className="text-left lg:text-right min-w-24"><div className="text-xs muted">Maturity score</div><div className="text-xl font-extrabold text-brand-700 dark:text-sky-300">{result?.overall==null?'—':`${result.overall.toFixed(2)} / 5`}</div></div>}
-            {r.stage==='draft'&&admin&&<span className="tiny-badge" role="status">In progress</span>}
+          {backendEnabled&&admin&&r.stage==='submitted'&&!r.isDemo&&
+            <div className="flex flex-wrap gap-2 items-center rounded-xl bg-white/60 dark:bg-slate-900/30 border border-slate-200 dark:border-slate-700 px-3 py-2.5" aria-label="Email notification status">
+              <span className="text-xs font-semibold muted mr-1">Notifications</span>
+              {(['client_receipt','admin_submission','client_findings_ready'] as const).map(notificationKind=>{
+                const status=notificationStatus(r.id,notificationKind);
+                if(!status)return null;
+                const label=notificationKind==='client_receipt'?'Client receipt':notificationKind==='admin_submission'?'Admin alert':'Findings email';
+                return <span key={notificationKind} className="tiny-badge whitespace-nowrap" title={`${label}: ${status}`}>{label}: {status}</span>;
+              })}
+            </div>}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 border-t border-slate-200 dark:border-slate-700 pt-4">
             {((r.stage==='draft'&&!admin)||released)&&<button className="btn-primary" onClick={()=>navigate(r.stage==='submitted'?`/results/${r.id}`:`/assess/questions/${r.id}`)}><Eye size={17}/>{r.stage==='submitted'?'Review findings':'Continue'}</button>}
             {backendEnabled&&!admin&&r.stage==='submitted'&&!released&&<span className="tiny-badge">Awaiting consultant review</span>}
             {(appConfig.reports.allowAdminDownload||backendEnabled)&&released&&<button className="btn-secondary" onClick={()=>void report(r.id)}><FileDown size={17}/>Report PDF</button>}
             {backendEnabled&&admin&&r.stage==='submitted'&&!r.isDemo&&<>
-              <button className="btn-secondary" onClick={()=>void getStoredReport(r.id).catch(e=>setError(e instanceof Error?e.message:'No stored report'))}>Stored PDF</button>
+              {(['client_receipt','admin_submission'] as const).some(notificationKind=>notificationStatus(r.id,notificationKind)&&notificationStatus(r.id,notificationKind)!=='sent')&&
+                <button className="btn-secondary" disabled={working===r.id} onClick={()=>void retryNotifications(r.id,'submission')}>Retry submission emails</button>}
+              {r.reviewStatus==='ready'&&notificationStatus(r.id,'client_findings_ready')&&notificationStatus(r.id,'client_findings_ready')!=='sent'&&
+                <button className="btn-secondary" disabled={working===r.id} onClick={()=>void retryNotifications(r.id,'release')}>Retry findings email</button>}
+              <button className="btn-secondary" disabled={working===r.id} onClick={()=>void getStoredReport(r.id).catch(e=>setError(e instanceof Error?e.message:'No stored report'))}>Stored PDF</button>
               <button className="btn-primary" disabled={working===r.id} onClick={()=>void setReview(r.id,r.reviewStatus!=='ready')}>
-                {working===r.id?'Saving…':r.reviewStatus==='ready'?'Withdraw release':'Mark ready for review'}</button>
+                {working===r.id?'Working…':r.reviewStatus==='ready'?'Withdraw release':'Mark ready for review'}</button>
             </>}
           </div>
         </article>;

@@ -1,3 +1,5 @@
+> **Current cloud notification setup (Gmail demo):** Follow [GMAIL_NOTIFICATIONS_SETUP.md](GMAIL_NOTIFICATIONS_SETUP.md) for Apps Script, the new Supabase migration, and Edge Functions. In cloud mode, clients receive a submission receipt, admins receive a submission alert, and clients are emailed when findings are released. The legacy Resend setup below applies only to the original/local email endpoint and is not required for these Supabase notification emails.
+
 ## Optional Supabase backend (new)
 
 The project now supports **two modes**:

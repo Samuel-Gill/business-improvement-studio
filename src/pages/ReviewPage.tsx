@@ -41,7 +41,7 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
       navigate(backendEnabled?'/my-assessments':`/results/${record.id}`,{state:{submissionMessage:backendEnabled?'Assessment submitted. Your findings will appear after consultant review.':'Email provider accepted the administrator report with a PDF attachment.'}});
     }catch(err){const reason=err instanceof Error?err.message:'Unable to send report';
       await upsert({...submitted,emailStatus:'failed',emailError:reason});
-      navigate(backendEnabled?'/my-assessments':`/results/${record.id}`,{state:{submissionMessage:backendEnabled?'Assessment saved securely. Findings are pending review; report email delivery needs administrator attention.':'Assessment saved locally. Email was not accepted; you can retry from your results.'}});
+      navigate(backendEnabled?'/my-assessments':`/results/${record.id}`,{state:{submissionMessage:backendEnabled?'Assessment saved securely. Findings are pending review; email notification delivery needs administrator attention.':'Assessment saved locally. Email was not accepted; you can retry from your results.'}});
     }finally{setSending(false);}
   };
   return <div className="mx-auto w-full min-w-0 max-w-[1040px]"><PageHeading eyebrow="STEP 04 / FINAL REVIEW" title="Review your assessment" description="Check your answers and add any final context. You can return to any question without losing your work."/>
@@ -59,12 +59,12 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
         })}</div></div>;
     })}
     <div className="panel p-6 sm:p-8 mt-7 space-y-5"><div className="flex items-start gap-3"><CheckCircle2 size={24} className="text-teal-600 dark:text-teal-300 shrink-0"/><div><h2 className="font-bold text-lg text-navy-900 dark:text-white">Ready to submit?</h2>
-      <p className="muted mt-2 text-sm leading-relaxed">{backendEnabled?'Your answers will be saved to your secure account. TSG will review the assessment before findings and PDF downloads become visible to you. An administrator report email will be attempted; email acceptance does not guarantee delivery.':isPresentationMode&&!shouldSendReportEmail?'Your answers will be scored to produce findings, recommendations and a downloadable report. The assessment is saved in this browser, and email delivery is not enabled.':'Your answers will be scored and a professional report will be generated. If email delivery is configured, an administrator PDF is sent to the consulting team. Email acceptance does not guarantee inbox delivery.'}</p></div></div>
+      <p className="muted mt-2 text-sm leading-relaxed">{backendEnabled?'Your answers will be saved to your secure account. TSG will review the assessment before findings and PDF downloads become visible to you. We will email you a receipt and alert TSG for review. Findings will only be available after an administrator approves the report. No reports are attached to emails.':isPresentationMode&&!shouldSendReportEmail?'Your answers will be scored to produce findings, recommendations and a downloadable report. The assessment is saved in this browser, and email delivery is not enabled.':'Your answers will be scored and a professional report will be generated. If email delivery is configured, an administrator PDF is sent to the consulting team. Email acceptance does not guarantee inbox delivery.'}</p></div></div>
       {!backendEnabled&&shouldSendReportEmail&&<TurnstileWidget onToken={setToken}/>}
       {!isPresentationMode&&!backendEnabled&&<InfoBanner>The assessment and email delivery are separate steps. If sending fails, your completed assessment remains in local storage for retry and permitted downloads.</InfoBanner>}
       {message&&<div role="alert" className="text-rose-600 flex items-start gap-2 text-sm"><AlertTriangle size={18}/>{message}</div>}
       <div className="flex flex-wrap justify-between gap-3"><button type="button" className="btn-secondary" disabled={sending} onClick={()=>navigate(`/assess/questions/${record.id}`)}><ArrowLeft size={17}/>Back to questions</button>
-        <button type="button" className="btn-primary" disabled={sending||missing.length>0} onClick={()=>void submit()}>{sending?'Generating and sending report…':'Complete assessment'}{!sending&&<Send size={17}/>}</button></div>
+        <button type="button" className="btn-primary" disabled={sending||missing.length>0} onClick={()=>void submit()}>{sending?'Saving report and sending notifications…':'Complete assessment'}{!sending&&<Send size={17}/>}</button></div>
     </div>
   </div>;
 }

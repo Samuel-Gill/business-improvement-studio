@@ -5,17 +5,39 @@ import {DOMAIN_LABELS} from '../types/assessment';
 import {analyzeAssessment} from './scoringService';
 import {getRecommendations} from './recommendationService';
 import {makePdf} from './pdfService';
+import {describeEdgeFunctionFailure} from './edgeFunctionErrors';
 export class DeliveryError extends Error{}
 export async function emailAssessmentToAdmin(record:AssessmentRecord,turnstileToken:string):Promise<string>{
   if(!backendEnabled && !turnstileToken)throw new DeliveryError('Complete the security verification to send the report.');
+  if(supabase){
+    // These operations are intentionally independent: a PDF storage problem
+    // must not suppress confirmation of a successfully submitted assessment.
+    let reportFailure='';
+    try{
+      const report=await makePdf(record,'admin');
+      const base64=report.output('datauristring').split(',')[1];
+      if(base64.length>3_500_000)throw new Error('PDF is too large to store');
+      const {data,error}=await supabase.functions.invoke('send-assessment-report',{
+        body:{assessmentId:record.id,pdfBase64:base64}
+      });
+      if(error||!data?.accepted||!data?.id)throw new Error(await describeEdgeFunctionFailure(error,data,'Private report storage failed'));
+    }catch(error){reportFailure=error instanceof Error?error.message:'Could not save the report PDF';}
+    const notification=await supabase.functions.invoke('dispatch-assessment-notifications',{
+      body:{assessmentId:record.id,action:'submission'}
+    });
+    if(notification.error||notification.data?.accepted!==true){
+      const notificationFailure=await describeEdgeFunctionFailure(notification.error,notification.data,
+        'One or more confirmation emails could not be sent. An administrator can retry.');
+      throw new DeliveryError([reportFailure&&`Private report PDF: ${reportFailure}`,notificationFailure]
+        .filter(Boolean).join(' · '));
+    }
+    if(reportFailure)throw new DeliveryError(`Confirmation emails were accepted, but the report PDF could not be stored: ${reportFailure}. Contact TSG before releasing findings.`);
+    return `gmail-${record.id}`;
+  }
+  // The original demo/local mode still supports the legacy Turnstile + Resend endpoint.
   const report=await makePdf(record,'admin');
   const base64=report.output('datauristring').split(',')[1];
-  if(base64.length>3_500_000)throw new DeliveryError('PDF is too large for email delivery. Download a copy and contact the consultant.');
-  if(supabase){
-    const {data,error}=await supabase.functions.invoke('send-assessment-report',{body:{assessmentId:record.id,pdfBase64:base64}});
-    if(error||!data?.accepted||!data?.id)throw new DeliveryError(data?.error||error?.message||'Cloud report email failed. The assessment was saved; please retry.');
-    return data.id as string;
-  }
+  if(base64.length>3_500_000)throw new DeliveryError('PDF is too large for local email delivery.');
   const score=analyzeAssessment(record),recommendations=getRecommendations(record);
   let response:Response;
   try{
