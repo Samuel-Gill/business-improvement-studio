@@ -113,13 +113,13 @@ export function CloudQuestionBankPage(){
     <PageHeading eyebrow="ADMIN / QUESTION MANAGEMENT" title="Question bank & process classification" description="Create, edit, classify and retire questions. Only future assessments inherit changes; submitted and in-progress assessments retain their snapshots."/>
     <InfoBanner>Domain, process type, process category and optional subprocess are distinct classifications. Existing questions have provisional categories marked for review.</InfoBanner>
     <section className="panel p-5 space-y-4" aria-label="Manage assessment areas">
-      <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Active areas appear below. Archiving retires future questions and assignments while preserving historical submissions and reports. Built-in areas cannot be archived.</p></div>
+      <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Active areas appear below. Archiving retires future questions and assignments while preserving historical submissions and reports. Standard assessment areas are protected from archiving.</p></div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {currentDomains.map(domain=>{
           const builtIn=['legal','finance','operations','hr','technology'].includes(domain.id);
           const questionCount=rows.filter(row=>row.content.domain===domain.id&&row.active).length;
           return <div key={domain.id} className="soft-panel p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{domain.label}</h3>{builtIn&&<span className="tiny-badge">Built-in</span>}</div>
+            <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{domain.label}</h3></div>
             <p className="muted text-xs">{domain.description||'Custom assessment area'} · {questionCount} active questions</p>
             {!builtIn&&<button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><Trash2 size={16}/>Archive area</button>}
           </div>;

@@ -87,18 +87,55 @@ export async function saveCloudQuestion(question:AssessmentQuestion,position:num
   const {error}=await client().from('question_bank').update({content:question,active,position}).eq('id',question.id);
   if(error)throw error;
 }
-export async function listProfiles(){
-  const {data,error}=await client().from('profiles').select('id,email,display_name,role,created_at').order('created_at',{ascending:false});
-  if(error)throw error;
-  return data||[];
+export type ClientProfile={id:string;email:string;display_name:string;role:string;created_at:string;is_active:boolean;industry:string;organizationName:string};
+export async function listProfiles():Promise<ClientProfile[]>{
+  const [profiles,organizations]=await Promise.all([
+    client().from('profiles').select('id,email,display_name,role,created_at,is_active').order('created_at',{ascending:false}),
+    client().from('organization_profiles').select('owner_id,data')
+  ]);
+  if(profiles.error)throw profiles.error;
+  if(organizations.error)throw organizations.error;
+  const companies=new Map<string,CompanyInfo>((organizations.data||[]).map((row:{owner_id:string;data:unknown}):[string,CompanyInfo]=>[row.owner_id,row.data as CompanyInfo]));
+  return ((profiles.data||[]) as {id:string;email:string;display_name:string;role:string;created_at:string;is_active:boolean}[]).map(row=>({
+    ...row,
+    industry:companies.get(row.id)?.industry||'',
+    organizationName:companies.get(row.id)?.organizationName||''
+  }));
 }
+export async function createCloudClient(data:{email:string;displayName:string;password:string}):Promise<void>{
+  const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'create',...data}});
+  if(error||result?.error)throw new Error(result?.error||error?.message||'Could not create client');
+}
+export async function changeCloudClientStatus(clientId:string,active:boolean):Promise<void>{
+  const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'set-active',clientId,active}});
+  if(error||result?.error)throw new Error(result?.error||error?.message||'Could not change client status');
+}
+/** Client-created PDFs are never authorized solely using an old cached report. */
+export async function assertCloudReportAccess(assessmentId:string,audience:'admin'|'client'):Promise<void>{
+  const {data:{user},error:userError}=await client().auth.getUser();
+  if(userError||!user)throw new Error('Please sign in before downloading a report.');
+  const {data:profile,error:profileError}=await client().from('profiles')
+    .select('role,is_active').eq('id',user.id).single();
+  if(profileError||!profile||!profile.is_active)throw new Error('This account is inactive. Report downloads are disabled.');
+  if(audience==='admin'&&profile.role!=='admin')throw new Error('Administrator report access required.');
+  const {data:record,error:assessmentError}=await client().from('assessments')
+    .select('owner_id,stage,review_status').eq('id',assessmentId).maybeSingle();
+  if(assessmentError||!record)throw new Error('This assessment is not accessible to your account.');
+  if(profile.role!=='admin'&&(record.owner_id!==user.id||record.stage!=='submitted'||record.review_status!=='ready'))
+    throw new Error('The consultant has not released these findings.');
+}
+
 export async function getStoredReport(assessmentId:string):Promise<void>{
-  const {data:reports,error}=await client().from('reports').select('storage_path').eq('assessment_id',assessmentId).order('created_at',{ascending:false}).limit(1);
-  if(error)throw error;
-  if(!reports?.length)throw new Error('No stored PDF yet. You can generate a report from the assessment results.');
-  const {data,error:linkError}=await client().storage.from('assessment-reports').createSignedUrl(reports[0].storage_path,60);
-  if(linkError||!data?.signedUrl)throw linkError||new Error('Cannot open stored report');
-  window.location.assign(data.signedUrl);
+  const {data,error}=await client().functions.invoke('download-assessment-report',{body:{assessmentId}});
+  if(error||!data)throw new Error(error?.message||'Stored report is unavailable');
+  if(!(data instanceof Blob)||data.type!=='application/pdf'){
+    // No unauthenticated direct storage URL is given to the browser.
+    throw new Error((data as {error?:string})?.error||'Stored report is unavailable');
+  }
+  const url=URL.createObjectURL(data);
+  const anchor=document.createElement('a');anchor.href=url;anchor.download=`TSG-assessment-${assessmentId}.pdf`;
+  document.body.appendChild(anchor);anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 
 /** Organization details belong to an account and are reused for new assessments. */

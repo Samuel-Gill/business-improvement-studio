@@ -4,6 +4,8 @@ import {DOMAIN_LABELS,type AssessmentRecord,type Recommendation} from '../types/
 import {analyzeAssessment,scoreBand,scoreQuestion} from './scoringService';
 import {getRecommendations} from './recommendationService';
 import {getQuestions,safeFileName} from './assessmentService';
+import {backendEnabled} from './supabaseClient';
+import {assertCloudReportAccess} from './cloudService';
 export type ReportAudience='client'|'admin';
 const N=[16,38,61] as const,BLUE=[26,99,180] as const,MUTED=[75,94,115] as const;
 const W=210, H=297, M=18, BODY=174;
@@ -167,5 +169,6 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   return report;
 }
 export async function downloadReport(record:AssessmentRecord,audience:ReportAudience='client'){
+  if(backendEnabled&&!record.isDemo)await assertCloudReportAccess(record.id,audience);
   const pdf=await makePdf(record,audience);pdf.save(`${safeFileName(record.company.organizationName)}-${record.type}-${audience}-report.pdf`);
 }

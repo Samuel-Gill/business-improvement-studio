@@ -27,8 +27,13 @@ export function AuthProvider({children}:{children:ReactNode}){
         const {data:{user:remoteUser},error}=await client.auth.getUser();
         if(error||!remoteUser){if(active&&current===sequence)setUser(null);return;}
         const {data:profile,error:profileError}=await client.from('profiles')
-          .select('role,display_name').eq('id',remoteUser.id).single();
+          .select('role,display_name,is_active').eq('id',remoteUser.id).single();
         if(profileError||!profile){if(active&&current===sequence)setUser(null);return;}
+        if(!profile.is_active){
+          if(active&&current===sequence){setUser(null);useStudioStore.getState().clearSession();}
+          await client.auth.signOut({scope:'local'}).catch(()=>{});
+          return;
+        }
         if(active&&current===sequence)setUser({id:remoteUser.id,role:profile.role==='admin'?'admin':'client',
           displayName:profile.display_name||remoteUser.email||'Client',email:remoteUser.email||''});
       }catch{if(active&&current===sequence)setUser(null);}
@@ -38,8 +43,13 @@ export function AuthProvider({children}:{children:ReactNode}){
       // Defer async Supabase calls outside the synchronous auth callback.
       setTimeout(()=>{if(active)void refresh();},0);
     });
+    // An administrator may deactivate this client while a tab is open.
+    // Poll and refresh on focus so cached assessment screens are cleared promptly.
+    const onFocus=()=>{if(active)void refresh();};
+    const interval=window.setInterval(onFocus,60000);
+    window.addEventListener('focus',onFocus);
     void refresh();
-    return ()=>{active=false;sequence++;subscription.unsubscribe();};
+    return ()=>{active=false;sequence++;subscription.unsubscribe();window.clearInterval(interval);window.removeEventListener('focus',onFocus);};
   },[revision]);
   const signIn=useCallback(async(identifier:string,password:string):Promise<boolean>=>{
     if(supabase){

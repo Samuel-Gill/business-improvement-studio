@@ -1,48 +1,130 @@
-import {useEffect,useState} from 'react';
-import {CheckCircle2, ChevronDown, ChevronUp,Settings2} from 'lucide-react';
+import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {CheckCircle2,ChevronDown,ChevronUp,Eye,EyeOff,Filter,KeyRound,Plus,Search,Settings2,ShieldCheck,UserRoundCheck,UserRoundX,Users} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
-import {listProfiles,listClientScopes,saveClientScope} from '../services/cloudService';
+import {changeCloudClientStatus,createCloudClient,listProfiles,listClientScopes,saveClientScope,type ClientProfile} from '../services/cloudService';
 import {useStudioStore} from '../store/useStudioStore';
 import type {AssessmentScope} from '../types/assessment';
-type Profile={id:string;email:string;display_name:string;role:string;created_at:string};
+
 export function ClientDirectoryPage(){
-  const [profiles,setProfiles]=useState<Profile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]),[error,setError]=useState(''),[message,setMessage]=useState('');
+  const [profiles,setProfiles]=useState<ClientProfile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]);
+  const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true);
   const [editing,setEditing]=useState<string|null>(null),[selected,setSelected]=useState<string[]>([]),[preview,setPreview]=useState(false),[saving,setSaving]=useState(false);
+  const [creating,setCreating]=useState(false),[showPassword,setShowPassword]=useState(false);
+  const [clientName,setClientName]=useState(''),[clientEmail,setClientEmail]=useState(''),[password,setPassword]=useState('');
+  const [search,setSearch]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[industryFilter,setIndustryFilter]=useState('all'),[domainFilter,setDomainFilter]=useState('all');
+  const [statusWorking,setStatusWorking]=useState<string|null>(null);
   const domains=useStudioStore(s=>s.domains),bank=useStudioStore(s=>s.bank);
   const available=domains.filter(d=>d.active);
-  useEffect(()=>{void Promise.all([listProfiles(),listClientScopes()]).then(([users,assigned])=>{setProfiles(users);setScopes(assigned);}).catch(e=>setError(e instanceof Error?e.message:'Unable to load client configuration'));},[]);
-  const open=(id:string)=>{const current=scopes.find(s=>s.owner_id===id);setEditing(editing===id?null:id);setSelected(current?.domain_ids||available.map(d=>d.id));setPreview(false);setMessage('');};
+  const refresh=async()=>{
+    const [users,assigned]=await Promise.all([listProfiles(),listClientScopes()]);
+    setProfiles(users);setScopes(assigned);
+  };
+  useEffect(()=>{let alive=true;void Promise.all([listProfiles(),listClientScopes()]).then(([users,assigned])=>{
+    if(alive){setProfiles(users);setScopes(assigned);}
+  }).catch(e=>{if(alive)setError(e instanceof Error?e.message:'Unable to load client accounts');})
+    .finally(()=>{if(alive)setLoading(false);});return ()=>{alive=false;};},[]);
+  const clients=profiles.filter(p=>p.role==='client');
+  const industries=useMemo(()=>[...new Set(clients.map(p=>p.industry.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),[profiles]);
+  const filtered=clients.filter(p=>{
+    const query=search.trim().toLowerCase();
+    const scope=scopes.find(s=>s.owner_id===p.id)?.domain_ids||available.map(d=>d.id);
+    return (!query||[p.display_name,p.email,p.organizationName,p.industry].some(text=>text.toLowerCase().includes(query)))
+      &&(statusFilter==='all'||(statusFilter==='active')===p.is_active)
+      &&(industryFilter==='all'||industryFilter===p.industry)
+      &&(domainFilter==='all'||scope.includes(domainFilter));
+  });
+  const open=(id:string)=>{const current=scopes.find(s=>s.owner_id===id);setEditing(editing===id?null:id);setSelected(current?.domain_ids||available.map(d=>d.id));setPreview(false);setMessage('');setError('');};
   const save=async()=>{
     if(!editing)return;
-    if(!selected.length){setMessage('Please enable at least one assessment area.');return;}
+    if(!selected.length){setError('Please enable at least one assessment area.');return;}
     const withoutQuestions=selected.filter(id=>!bank.some(q=>q.domain===id));
-    if(withoutQuestions.length){setMessage(`Cannot assign an area with no active questions: ${withoutQuestions.map(id=>domains.find(d=>d.id===id)?.label||id).join(', ')}`);return;}
+    if(withoutQuestions.length){setError(`Cannot assign an area with no active questions: ${withoutQuestions.map(id=>domains.find(d=>d.id===id)?.label||id).join(', ')}`);return;}
     setSaving(true);setError('');setMessage('');
-    try{await saveClientScope(editing,selected);setScopes(await listClientScopes());setMessage('Assignment saved. New assessments will use this scope; existing assessments remain unchanged.');setEditing(null);}
+    try{await saveClientScope(editing,selected);setScopes(await listClientScopes());setMessage('Assessment configuration saved. It applies to new assessments, not submitted records.');setEditing(null);}
     catch(e){setError(e instanceof Error?e.message:'Scope update failed');}finally{setSaving(false);}
   };
-  return <div className="space-y-6"><PageHeading eyebrow="ADMIN / CLIENTS" title="Clients & assessment configuration" description="Choose which business areas each client is asked to evaluate."/>
-    <InfoBanner>New clients receive all active domains by default. Saved selections apply only to future assessments: existing drafts, submitted answers and released findings are never rewritten. Only administrators can change assignments.</InfoBanner>
-    {error&&<InfoBanner tone="warning">{error}</InfoBanner>}{message&&<InfoBanner>{message}</InfoBanner>}
-    <section className="space-y-3" aria-label="Client configurations">
-      {profiles.filter(p=>p.role==='client').map(profile=>{
+  const create=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();setError('');setMessage('');
+    if(password.length<12){setError('Choose a temporary password with at least 12 characters.');return;}
+    setSaving(true);
+    try{
+      await createCloudClient({displayName:clientName.trim(),email:clientEmail.trim(),password});
+      setClientName('');setClientEmail('');setPassword('');setCreating(false);setShowPassword(false);
+      await refresh();
+      setMessage('Client account created. Share the temporary password privately. Organization details are collected at first login; password self-service is a future enhancement.');
+    }catch(e){setError(e instanceof Error?e.message:'Client creation failed');}
+    finally{setSaving(false);}
+  };
+  const toggleStatus=async(profile:ClientProfile)=>{
+    const makeActive=!profile.is_active;
+    if(!window.confirm(makeActive
+      ?`Reactivate ${profile.display_name}? They will be able to sign in and access any reports previously released to them.`
+      :`Deactivate ${profile.display_name}? Sign-in, assessments and report downloads will be blocked. Existing submissions will be preserved.`))return;
+    setStatusWorking(profile.id);setError('');setMessage('');
+    try{await changeCloudClientStatus(profile.id,makeActive);await refresh();
+      setMessage(makeActive?'Client reactivated; previously released findings are accessible again.':'Client deactivated; new access to assessments and downloads is blocked.');
+    }catch(e){setError(e instanceof Error?e.message:'Could not update client status. Refresh the list before retrying.');}
+    finally{setStatusWorking(null);}
+  };
+  return <div className="space-y-6">
+    <PageHeading eyebrow="ADMIN / CLIENT MANAGEMENT" title="Clients & assessment configuration" description="Create client accounts, manage access, find organizations and assign business assessment areas."
+      action={<button type="button" className="btn-primary" onClick={()=>{setCreating(v=>!v);setError('');setMessage('');}}><Plus size={18}/>{creating?'Close form':'Add client'}</button>}/>
+    <InfoBanner>New clients are assigned active assessment areas by default. Organization details are entered at first login. Deactivation preserves historical submissions but blocks client access to assessments and downloads.</InfoBanner>
+    {error&&<div role="alert"><InfoBanner tone="warning">{error}</InfoBanner></div>}
+    {message&&<div role="status"><InfoBanner>{message}</InfoBanner></div>}
+    {creating&&<section className="panel p-5 sm:p-7 space-y-5" aria-label="Create client account">
+      <div className="flex gap-3 items-start"><div className="p-3 rounded-xl bg-brand-50 dark:bg-[#1b405a]"><Users size={21} className="text-brand-700 dark:text-sky-300"/></div>
+        <div><h2 className="section-title">Create a client account</h2><p className="muted text-sm mt-1">The account is created securely in Supabase Authentication. No password is stored in this page or the profile table.</p></div></div>
+      <form className="grid md:grid-cols-2 gap-4" onSubmit={e=>void create(e)}>
+        <div><label htmlFor="new-client-name" className="text-sm font-semibold block mb-2">Client contact name</label><input id="new-client-name" className="input" autoComplete="name" required minLength={2} maxLength={120} placeholder="Contact full name" value={clientName} onChange={e=>setClientName(e.target.value)}/></div>
+        <div><label htmlFor="new-client-email" className="text-sm font-semibold block mb-2">Login email</label><input id="new-client-email" className="input" type="email" autoComplete="off" required maxLength={254} placeholder="client@company.com" value={clientEmail} onChange={e=>setClientEmail(e.target.value)}/></div>
+        <div className="md:col-span-2"><label htmlFor="new-client-password" className="text-sm font-semibold block mb-2">Temporary password (12+ characters)</label>
+          <div className="flex gap-2"><input id="new-client-password" className="input flex-1" type={showPassword?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Use a unique strong password"/>
+            <button type="button" className="btn-secondary" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
+          <p className="muted text-xs mt-2">Share the password via a secure channel; do not send it in ordinary email. It is not recoverable from this form.</p></div>
+        <div className="md:col-span-2 flex flex-wrap gap-3 items-center"><button className="btn-primary" type="submit" disabled={saving||password.length<12}><KeyRound size={17}/>{saving?'Creating account…':'Create client account'}</button><button className="btn-secondary" type="button" onClick={()=>setCreating(false)} disabled={saving}>Cancel</button></div>
+      </form>
+    </section>}
+    <section className="grid grid-cols-2 md:grid-cols-3 gap-3" aria-label="Client account totals">
+      {[{label:'Total clients',value:clients.length,icon:Users},{label:'Active',value:clients.filter(p=>p.is_active).length,icon:UserRoundCheck},{label:'Inactive',value:clients.filter(p=>!p.is_active).length,icon:UserRoundX}].map(({label,value,icon:Icon})=><div key={label} className="panel p-4"><div className="flex items-center gap-2 muted text-sm"><Icon size={17}/>{label}</div><div className="text-2xl font-extrabold mt-3">{value}</div></div>)}
+    </section>
+    <section className="panel p-4 sm:p-5 space-y-3" aria-label="Search and filter clients">
+      <div className="flex gap-2 items-center font-semibold text-sm"><Filter size={17}/>Find clients <span className="muted font-normal">({filtered.length} results)</span></div>
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="relative"><Search size={17} className="absolute left-3 top-3.5 text-slate-400"/><input className="input pl-10" aria-label="Search clients" placeholder="Name, company, or email" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+        <select className="input" aria-label="Filter industry" value={industryFilter} onChange={e=>setIndustryFilter(e.target.value)}><option value="all">All industries</option>{industries.map(industry=><option key={industry} value={industry}>{industry}</option>)}</select>
+        <select className="input" aria-label="Filter client status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">All account statuses</option><option value="active">Active clients</option><option value="inactive">Inactive clients</option></select>
+        <select className="input" aria-label="Filter assigned assessment area" value={domainFilter} onChange={e=>setDomainFilter(e.target.value)}><option value="all">All assessment areas</option>{available.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select>
+      </div>
+    </section>
+    <section className="space-y-3" aria-label="Client accounts">
+      {filtered.map(profile=>{
         const current=scopes.find(s=>s.owner_id===profile.id);
         const scope=current?.domain_ids||available.map(d=>d.id);
-        return <article className="panel p-5" key={profile.id}>
-          <div className="flex flex-col sm:flex-row sm:justify-between gap-3 sm:items-center"><div><h2 className="font-bold text-lg">{profile.display_name}</h2><p className="text-sm muted">{profile.email}</p><p className="text-xs muted mt-1">{scope.length} assigned area(s) · Account created {new Date(profile.created_at).toLocaleDateString()}</p></div>
-            <button className="btn-secondary" type="button" onClick={()=>open(profile.id)}><Settings2 size={17}/>Assessment configuration{editing===profile.id?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button></div>
-          {editing===profile.id&&<div className="mt-5 border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
-            <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Only the enabled domains appear in this client's new assessments.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
+        return <article className="panel p-5 space-y-4" key={profile.id}>
+          <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
+            <div className="min-w-0 space-y-1"><div className="flex flex-wrap gap-2 items-center"><h2 className="font-bold text-lg">{profile.organizationName||profile.display_name}</h2><span className={`tiny-badge ${profile.is_active?'':'opacity-70'}`}>{profile.is_active?'Active':'Inactive'}</span></div>
+              {profile.organizationName&&<p className="text-sm muted">Contact: {profile.display_name}</p>}
+              <p className="text-sm muted break-all">{profile.email}</p>
+              <p className="text-xs muted">{profile.industry||'Industry not provided'} · {scope.length} assigned area(s) · Created {new Date(profile.created_at).toLocaleDateString()}</p>
+            </div>
+            <div className="flex flex-wrap gap-2 items-center">
+              <button className="btn-secondary" type="button" disabled={!!statusWorking} onClick={()=>void toggleStatus(profile)}>{statusWorking===profile.id?'Updating…':profile.is_active?<><UserRoundX size={17}/>Deactivate</>:<><UserRoundCheck size={17}/>Reactivate</>}</button>
+              <button className="btn-secondary" type="button" onClick={()=>open(profile.id)}><Settings2 size={17}/>Assessment configuration{editing===profile.id?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
+            </div>
+          </div>
+          {editing===profile.id&&<div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Only enabled domains appear in this client's new assessments.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{available.map(domain=>{
               const count=bank.filter(q=>q.domain===domain.id).length,checked=selected.includes(domain.id);
               return <label key={domain.id} className={`p-4 rounded-xl border-2 cursor-pointer ${checked?'border-brand-500 bg-brand-50 dark:bg-[#1a415c]':'border-slate-200 dark:border-slate-600'}`}><div className="flex items-center gap-2 font-bold"><input type="checkbox" checked={checked} onChange={e=>setSelected(before=>e.target.checked?[...before,domain.id]:before.filter(id=>id!==domain.id))}/>{domain.label}{checked&&<CheckCircle2 className="text-teal-600 ml-auto" size={17}/>}</div><p className="text-sm muted mt-2">{domain.description}</p><p className="text-xs muted mt-2">{count} active questions</p></label>;
             })}</div>
-            <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(value=>!value)}>{preview?'Hide preview':'Preview assessment'}</button><button className="btn-primary" disabled={saving||selected.length===0} onClick={()=>void save()}>{saving?'Saving…':'Save configuration'}</button></div>
+            <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}>{preview?'Hide preview':'Preview assessment'}</button><button className="btn-primary" disabled={saving||selected.length===0} onClick={()=>void save()}><ShieldCheck size={17}/>{saving?'Saving…':'Save configuration'}</button></div>
             {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s)</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {bank.filter(q=>q.domain===id&&q.quickAssessment).length} quick / {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} detailed questions</p>)}</div>}
           </div>}
         </article>;
       })}
-      {profiles.filter(p=>p.role==='client').length===0&&<div className="panel p-8 text-center muted">No client accounts found.</div>}
+      {!filtered.length&&<div className="panel p-8 text-center muted">{loading?'Loading clients…':'No clients match these filters.'}</div>}
     </section>
   </div>;
 }
