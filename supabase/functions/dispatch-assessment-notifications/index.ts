@@ -10,14 +10,20 @@ const gatewayToken=(Deno.env.get('GOOGLE_APPS_SCRIPT_SECRET')||'').trim();
 const adminEmail=(Deno.env.get('ADMIN_REPORT_EMAIL')||'').trim();
 const configuredOrigin=(Deno.env.get('APP_ORIGIN')||'').trim();
 const origin=(()=>{try{return configuredOrigin?new URL(configuredOrigin).origin:'';}catch{return configuredOrigin.replace(/\/+$/,'');}})();
-const cors={'Access-Control-Allow-Origin':origin||'null','Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
+// Use an explicit deployment signature to distinguish a stale hosted function from
+// the local source. This is public build metadata, never a secret or account data.
+const dispatcherVersion='2026-10-17-findings-no-pdf-v2';
+const cors={'Access-Control-Allow-Origin':origin||'null','Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
+const json=(body:Record<string,unknown>,status=200)=>new Response(JSON.stringify({...body,dispatcherVersion}),{status,headers:{...cors,'Content-Type':'application/json','X-TSG-Dispatcher-Version':dispatcherVersion}});
 const isUuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value);
 type NotificationKind='client_receipt'|'admin_submission'|'client_findings_ready';
 const validKinds:NotificationKind[]=['client_receipt','admin_submission','client_findings_ready'];
 
 Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});
+  // Safe, credential-free probe. Run GET /functions/v1/dispatch-assessment-notifications
+  // after CLI deployment: older versions return 405 or omit dispatcherVersion.
+  if(req.method==='GET')return json({service:'TSG assessment notifications',findingsReadyRequiresStoredPdf:false});
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   if(origin&&req.headers.get('origin')&&req.headers.get('origin')!==origin)return json({error:'Origin not allowed'},403);
   if(!url||!anonKey||!serviceKey){

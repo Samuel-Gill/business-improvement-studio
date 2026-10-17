@@ -232,6 +232,13 @@ export async function listCloudNotifications():Promise<CloudNotificationStatus[]
 export async function dispatchCloudNotifications(assessmentId:string,action:'submission'|'release'):Promise<void>{
   const {data,error}=await client().functions.invoke('dispatch-assessment-notifications',{body:{assessmentId,action}});
   if(error||data?.accepted!==true){
-    throw new Error(await describeEdgeFunctionFailure(error,data,'One or more notification emails could not be sent.'));
+    const detail=await describeEdgeFunctionFailure(error,data,'One or more notification emails could not be sent.');
+    // This text belongs to a *previously deployed* dispatcher. The current
+    // server source never requires a stored PDF to send a findings-ready email.
+    // Vercel deployments do not deploy Supabase Edge Functions.
+    if(/report PDF has not yet been saved/i.test(detail)){
+      throw new Error('Supabase is running an older notification dispatcher that still requires a stored report PDF. Redeploy dispatch-assessment-notifications to your Supabase project (not Vercel), verify the dispatcher version, then retry this email.');
+    }
+    throw new Error(detail);
   }
 }
