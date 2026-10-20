@@ -1,14 +1,15 @@
 import {useEffect,useState} from 'react';
 import {Archive,Check,ChevronDown,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
-import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived} from '../services/cloudService';
+import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived,readQuestionClassificationOptions,insertQuestionClassificationOption} from '../services/cloudService';
 import {validateQuestionBank} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
 import {processContext} from '../data/processCatalog';
+import {applyQuestionClassification,optionsForKind} from '../services/questionClassification';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
-import type {AssessmentQuestion,ResponseType,AssessmentDomainOption,ProcessOption,ProcessTypeOption} from '../types/assessment';
+import type {AssessmentQuestion,ResponseType,AssessmentDomainOption,ProcessOption,ProcessTypeOption,QuestionClassificationOption} from '../types/assessment';
 
 type Row={id:string;content:AssessmentQuestion;position:number;active:boolean};
-type NewCategory='domain'|'type'|'process'|'subprocess';
+type NewCategory='domain'|'type'|'process'|'subprocess'|'domainElement'|'changeElement';
 const RESPONSE_TYPES:ResponseType[]=['maturity','agreement','likelihood','yes_no_partial','single','multi','number','currency','percentage','date'];
 const slug=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,42);
 const NEW:AssessmentQuestion={id:'',domain:'legal',subcategory:'General',question:'',responseType:'maturity',weight:1,quickAssessment:true,detailedAssessment:true,required:true,allowComments:true,notApplicableAllowed:true,scoringRule:'standard'};
@@ -16,9 +17,14 @@ export function CloudQuestionBankPage(){
   const [rows,setRows]=useState<Row[]>([]),[editing,setEditing]=useState<string|null>(null),[draft,setDraft]=useState<AssessmentQuestion|null>(null),[position,setPosition]=useState(0),[scoreJson,setScoreJson]=useState('{}');
   const [search,setSearch]=useState(''),[domainFilter,setDomainFilter]=useState(''),[processFilter,setProcessFilter]=useState(''),[stateFilter,setStateFilter]=useState('all');
   const [message,setMessage]=useState(''),[saving,setSaving]=useState(false),[preview,setPreview]=useState(false);
+  const [classificationOptions,setClassificationOptions]=useState<QuestionClassificationOption[]>([]),[classificationReady,setClassificationReady]=useState(false);
   const [addCategory,setAddCategory]=useState<NewCategory|null>(null),[categoryName,setCategoryName]=useState(''),[categoryDesc,setCategoryDesc]=useState(''),[categoryExample,setCategoryExample]=useState('');
   const domains=useStudioStore(s=>s.domains),processTypes=useStudioStore(s=>s.processTypes),processes=useStudioStore(s=>s.processes),refreshBank=useStudioStore(s=>s.refreshBank);
-  const load=async()=>{try{setRows(await listCloudQuestions());}catch(e){setMessage(e instanceof Error?e.message:'Cannot load questions');}};
+  const load=async()=>{
+    try{setRows(await listCloudQuestions());}catch(e){setMessage(e instanceof Error?e.message:'Cannot load questions');}
+    try{setClassificationOptions(await readQuestionClassificationOptions());setClassificationReady(true);}
+    catch(e){setClassificationReady(false);setMessage(`Cannot load classification options. Apply the new Supabase migration, then refresh this page. ${e instanceof Error?e.message:''}`);}
+  };
   useEffect(()=>{void load();},[]);
   const active=rows.filter(r=>r.active);
   const currentDomains=domains.filter(domain=>domain.active);
@@ -33,18 +39,23 @@ export function CloudQuestionBankPage(){
   const edit=(row?:Row)=>{setScoreJson(JSON.stringify(row?.content.optionScores||{},null,2));setPosition(row?.position??Math.max(-1,...rows.map(r=>r.position))+1);setEditing(row?.id||'__new__');setDraft(row?{...row.content}:{...NEW,id:`Q-${crypto.randomUUID().slice(0,8).toUpperCase()}`});setPreview(false);setMessage('');};
   const save=async()=>{
     if(!draft)return;
-    let candidate=draft;
+    if(!classificationReady){setMessage('Classification options are not loaded. Apply the new migration and refresh the page.');return;}
+    let candidate:AssessmentQuestion;
+    try{candidate=applyQuestionClassification(draft,classificationOptions,editing==='__new__');}
+    catch(e){setMessage(e instanceof Error?e.message:'Choose both classification elements.');return;}
     if(draft.responseType==='single'&&draft.scoringRule!=='informational'){
       try{const optionScores=JSON.parse(scoreJson) as Record<string,number>;
         if(!optionScores||typeof optionScores!=='object'||Array.isArray(optionScores))throw new Error();
-        candidate={...draft,optionScores};
+        candidate={...candidate,optionScores};
       }catch{setMessage('Enter a valid JSON object mapping each response choice to a score from 1 to 5.');return;}
     }
     if(!draft.domain||!domains.some(d=>d.id===draft.domain&&d.active)){setMessage('Select an active assessment domain.');return;}
-    if(!draft.processTypeId||!processTypes.some(t=>t.id===draft.processTypeId)){setMessage('Select a process type.');return;}
     const category=processes.find(p=>p.id===draft.processCategoryId);
+    // Process type is a legacy relationship required by the existing process catalog.
+    // It is inferred when selecting a category, not a competing top-level classification.
+    if(!draft.processTypeId||!processTypes.some(t=>t.id===draft.processTypeId)){setMessage('Select a valid process category or configure a process type under Advanced process mapping.');return;}
     if(!category||category.parent_id||category.type_id!==draft.processTypeId){setMessage('Choose a process category within the selected process type.');return;}
-    if(draft.subprocessId&&!processes.some(p=>p.id===draft.subprocessId&&p.parent_id===category.id)){setMessage('Select a subprocess within the selected category.');return;}
+    if(draft.subprocessId&&!processes.some(p=>p.id===draft.subprocessId&&p.parent_id===category?.id)){setMessage('Select a subprocess within the selected category.');return;}
     const next=editing==='__new__'?[...rows,{id:draft.id,content:candidate,position,active:true}]:rows.map(r=>r.id===draft.id?{...r,content:candidate,position}:r);
     const errors=validatePublished(next);
     if(errors.length){setMessage(errors.join(' · '));return;}
@@ -85,7 +96,16 @@ export function CloudQuestionBankPage(){
     const id=slug(categoryName);if(id.length<2){setMessage('Use a longer name with letters or numbers.');return;}
     setSaving(true);setMessage('');
     try{
-      if(addCategory==='domain'){
+      if(addCategory==='domainElement'||addCategory==='changeElement'){
+        if(!classificationReady)throw new Error('Classification options are not loaded. Run the new SQL migration first.');
+        const kind=addCategory==='domainElement'?'domain_element':'change_element';
+        if(classificationOptions.some(o=>o.kind===kind&&(o.id===id||o.label.trim().toLowerCase()===categoryName.trim().toLowerCase())))
+          throw new Error('This option already exists. Select the existing value.');
+        const entry:QuestionClassificationOption={kind,id,label:categoryName.trim(),description:categoryDesc.trim(),position:classificationOptions.filter(o=>o.kind===kind).length};
+        await insertQuestionClassificationOption(entry);
+        setClassificationOptions(current=>[...current,entry]);
+        setDraft(addCategory==='domainElement'?{...draft,domainElementId:id,domainElementName:entry.label}:{...draft,transformationElementId:id,transformationElementName:entry.label});
+      }else if(addCategory==='domain'){
         if(domains.some(d=>d.id===id||d.label.toLowerCase()===categoryName.trim().toLowerCase()))throw new Error('That assessment domain already exists.');
         const entry:AssessmentDomainOption={id,label:categoryName.trim(),description:categoryDesc.trim(),position:domains.length,active:true};
         await upsertAssessmentDomain(entry);setDraft({...draft,domain:id});
@@ -101,17 +121,26 @@ export function CloudQuestionBankPage(){
         await upsertProcess(entry);setDraft(addCategory==='subprocess'?{...draft,subprocessId:id}:{...draft,processCategoryId:id,subprocessId:undefined});
       }
       await refreshBank();setAddCategory(null);setCategoryName('');setCategoryDesc('');setCategoryExample('');
-      setMessage('Category saved and available for future questions. Remember to save your question.');
+      setMessage('Option saved and available for future questions. Remember to save your question.');
     }catch(e){setMessage(e instanceof Error?e.message:'Unable to create category');}finally{setSaving(false);}
   };
-  const choose=(field:keyof AssessmentQuestion,value:string)=>{if(!draft)return;setDraft({...draft,[field]:value||undefined,...(field==='processTypeId'?{processCategoryId:undefined,subprocessId:undefined}:{}),...(field==='processCategoryId'?{subprocessId:undefined}:{})});};
+  const choose=(field:keyof AssessmentQuestion,value:string)=>{
+    if(!draft)return;
+    const category=field==='processCategoryId'?processes.find(p=>p.id===value):undefined;
+    setDraft({...draft,[field]:value||undefined,
+      ...(field==='processTypeId'?{processCategoryId:undefined,subprocessId:undefined}:{}),
+      ...(field==='processCategoryId'?{processTypeId:category?.type_id||draft.processTypeId,subprocessId:undefined}:{}),
+      ...(field==='domainElementId'?{domainElementName:classificationOptions.find(o=>o.kind==='domain_element'&&o.id===value)?.label}:{}),
+      ...(field==='transformationElementId'?{transformationElementName:classificationOptions.find(o=>o.kind==='change_element'&&o.id===value)?.label}:{})
+    });
+  };
   const filtered=rows.filter(row=>(domains.find(d=>d.id===row.content.domain)?.active!==false||stateFilter==='retired')&&
     (stateFilter==='all'||stateFilter==='active'&&row.active||stateFilter==='retired'&&!row.active||stateFilter==='review'&&row.content.classificationNeedsReview)&&(!domainFilter||row.content.domain===domainFilter)&&(!processFilter||row.content.processTypeId===processFilter)&&
     `${row.id} ${row.content.question} ${row.content.subcategory} ${row.content.processCategoryId}`.toLowerCase().includes(search.toLowerCase()));
   const context=draft?processContext(draft,processTypes,processes):null;
   return <div className="space-y-5">
     <PageHeading eyebrow="ADMIN / QUESTION MANAGEMENT" title="Question bank & process classification" description="Create, edit, classify and retire questions. Only future assessments inherit changes; submitted and in-progress assessments retain their snapshots."/>
-    <InfoBanner>Domain, process type, process category and optional subprocess are distinct classifications. Existing questions have provisional categories marked for review.</InfoBanner>
+    <InfoBanner>Assessment domain, domain element, process category, transformation/change element and optional subprocess are separate classifications. Process type remains available under advanced mapping for compatibility. Existing questions have provisional categories marked for review.</InfoBanner>
     <section className="panel p-5 space-y-4" aria-label="Manage assessment areas">
       <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Active areas appear below. Archiving retires future questions and assignments while preserving historical submissions and reports. Standard assessment areas are protected from archiving.</p></div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -148,12 +177,15 @@ export function CloudQuestionBankPage(){
       <label className="field-label">Assessment question<textarea className="input min-h-24" maxLength={500} value={draft.question} onChange={e=>setDraft({...draft,question:e.target.value})}/></label>
       <label className="field-label">Supporting explanation<textarea className="input min-h-16" maxLength={1000} value={draft.description||''} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
       <div className="grid md:grid-cols-2 gap-4">
-        <div><label className="field-label">Assessment domain<select className="input" value={draft.domain} onChange={e=>choose('domain',e.target.value)}>{domains.filter(d=>d.active).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domain')}>+ Other / New domain</button></div>
-        <div><label className="field-label">Process type<select className="input" value={draft.processTypeId||''} onChange={e=>choose('processTypeId',e.target.value)}><option value="">Select type</option>{processTypes.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('type')}>+ Other / New type</button></div>
-        <div><label className="field-label">Process category<select className="input" value={draft.processCategoryId||''} onChange={e=>choose('processCategoryId',e.target.value)}><option value="">Select category</option>{processes.filter(p=>!p.parent_id&&p.type_id===draft.processTypeId).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('process')}>+ Other / New category</button></div>
-        <div><label className="field-label">Subprocess (optional)<select className="input" value={draft.subprocessId||''} onChange={e=>choose('subprocessId',e.target.value)}><option value="">None</option>{processes.filter(p=>p.parent_id===draft.processCategoryId).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('subprocess')}>+ Other / New subprocess</button></div>
+        <div><label className="field-label">Assessment domain<select className="input" value={draft.domain} onChange={e=>choose('domain',e.target.value)}>{domains.filter(d=>d.active).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domain')}>+ Other / New domain</button></div>
+        <div><label className="field-label">Domain Element<select className="input" value={draft.domainElementId||''} onChange={e=>choose('domainElementId',e.target.value)} disabled={!classificationReady}><option value="">{editing==='__new__'?'Select domain element':'Not classified (legacy question)'}</option>{optionsForKind(classificationOptions,'domain_element').map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domainElement')}>+ Other / New element</button></div>
+        <div><label className="field-label">Process Category<select className="input" value={draft.processCategoryId||''} onChange={e=>choose('processCategoryId',e.target.value)}><option value="">Select process category</option>{processTypes.map(type=><optgroup key={type.id} label={type.name}>{processes.filter(p=>!p.parent_id&&p.type_id===type.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('process')}>+ Other / New category</button></div>
+        <div><label className="field-label">Transformation / Change Element<select className="input" value={draft.transformationElementId||''} onChange={e=>choose('transformationElementId',e.target.value)} disabled={!classificationReady}><option value="">{editing==='__new__'?'Select change element':'Not classified (legacy question)'}</option>{optionsForKind(classificationOptions,'change_element').map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('changeElement')}>+ Other / New change element</button></div>
+        <div><label className="field-label">Subprocess (optional)<select className="input" value={draft.subprocessId||''} onChange={e=>choose('subprocessId',e.target.value)}><option value="">None</option>{processes.filter(p=>p.parent_id===draft.processCategoryId).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('subprocess')}>+ Other / New subprocess</button></div>
       </div>
-      {addCategory&&<div className="soft-panel p-4 space-y-3"><h3 className="font-bold">Create {addCategory==='type'?'process type':addCategory==='domain'?'assessment domain':addCategory}</h3><input className="input" aria-label="New category name" placeholder="Name" maxLength={120} value={categoryName} onChange={e=>setCategoryName(e.target.value)}/><textarea className="input" aria-label="Category explanation" placeholder="What does this process cover?" maxLength={1000} value={categoryDesc} onChange={e=>setCategoryDesc(e.target.value)}/>{['process','subprocess'].includes(addCategory)&&<textarea className="input" aria-label="Category example" placeholder="Practical example" maxLength={1000} value={categoryExample} onChange={e=>setCategoryExample(e.target.value)}/>}<div className="flex gap-2"><button className="btn-primary" disabled={saving} onClick={()=>void addTaxonomy()}>Save category</button><button className="btn-secondary" onClick={()=>setAddCategory(null)}>Cancel</button></div></div>}
+      <details className="soft-panel p-4" aria-label="Advanced process mapping"><summary className="cursor-pointer font-semibold text-sm">Advanced process mapping (existing process type)</summary><p className="muted text-xs mt-2 mb-3">Process category automatically determines the original Operational, Support or Management type. Keep this mapping for existing scoring, descriptions and reports. Choose a type here before creating a new process category.</p><label className="field-label">Process type<select className="input" value={draft.processTypeId||''} onChange={e=>choose('processTypeId',e.target.value)}><option value="">Select type</option>{processTypes.map(t=><option value={t.id} key={t.id}>{t.name}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('type')}>+ Other / New process type</button></details>
+
+      {addCategory&&<div className="soft-panel p-4 space-y-3"><h3 className="font-bold">Create {addCategory==='type'?'process type':addCategory==='domain'?'assessment domain':addCategory==='domainElement'?'domain element':addCategory==='changeElement'?'transformation / change element':addCategory}</h3><input className="input" aria-label="New category name" placeholder="Name" maxLength={120} value={categoryName} onChange={e=>setCategoryName(e.target.value)}/><textarea className="input" aria-label="Category explanation" placeholder="Description (optional)" maxLength={1000} value={categoryDesc} onChange={e=>setCategoryDesc(e.target.value)}/>{addCategory==='process'&&<label className="field-label">Process type for this new category<select className="input" value={draft.processTypeId||''} onChange={e=>choose('processTypeId',e.target.value)}><option value="">Choose a process type</option>{processTypes.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>}{['process','subprocess'].includes(addCategory)&&<textarea className="input" aria-label="Category example" placeholder="Practical example" maxLength={1000} value={categoryExample} onChange={e=>setCategoryExample(e.target.value)}/>}<div className="flex gap-2"><button className="btn-primary" disabled={saving} onClick={()=>void addTaxonomy()}>Save category</button><button className="btn-secondary" onClick={()=>setAddCategory(null)}>Cancel</button></div></div>}
       <div className="grid md:grid-cols-2 gap-4"><label className="field-label">Process explanation (optional override)<textarea className="input" value={draft.processDescription||''} onChange={e=>setDraft({...draft,processDescription:e.target.value})}/></label><label className="field-label">Practical example (optional override)<textarea className="input" value={draft.processExample||''} onChange={e=>setDraft({...draft,processExample:e.target.value})}/></label></div>
       <label className="field-label">Why this matters (optional)<textarea className="input" value={draft.whyItMatters||''} onChange={e=>setDraft({...draft,whyItMatters:e.target.value})}/></label>
       <div className="grid sm:grid-cols-3 gap-3"><label className="field-label">Response type<select className="input" value={draft.responseType} onChange={e=>setDraft({...draft,responseType:e.target.value as ResponseType})}>{RESPONSE_TYPES.map(t=><option key={t} value={t}>{t}</option>)}</select></label><label className="field-label">Weight (0–10)<input className="input" type="number" step="0.1" min="0.1" max="10" value={draft.weight} onChange={e=>setDraft({...draft,weight:Number(e.target.value)})}/></label><label className="field-label">Sort position<input className="input" type="number" min="0" value={position} onChange={e=>setPosition(Math.max(0,Math.floor(Number(e.target.value)||0)))}/></label></div>
@@ -163,10 +195,10 @@ export function CloudQuestionBankPage(){
       <div className="flex flex-wrap gap-4 text-sm">{([['quickAssessment','Quick assessment'],['detailedAssessment','Detailed assessment'],['required','Required'],['allowComments','Allow comments'],['notApplicableAllowed','Allow N/A']] as const).map(([key,label])=><label key={key} className="flex items-center gap-2"><input type="checkbox" checked={!!draft[key]} onChange={e=>setDraft({...draft,[key]:e.target.checked})}/>{label}</label>)}</div>
       {draft.classificationNeedsReview&&<label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={!draft.classificationNeedsReview} onChange={e=>setDraft({...draft,classificationNeedsReview:!e.target.checked})}/>I have reviewed and confirmed the process classification</label>}
       <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}><Eye size={16}/>{preview?'Hide preview':'Preview client card'}</button><button className="btn-primary" disabled={saving||!!addCategory} onClick={()=>void save()}><Check size={16}/>{saving?'Saving…':'Save question'}</button></div>
-      {preview&&<div className="soft-panel p-5 space-y-2"><p className="text-xs uppercase font-bold text-brand-600">{domains.find(d=>d.id===draft.domain)?.label} · {context?.type?.name} · {context?.process?.name}</p><p className="text-sm muted">{context?.description}</p><p className="text-sm"><strong>Example:</strong> {context?.example}</p><h3 className="font-bold">{draft.question||'Your question appears here'}</h3></div>}
+      {preview&&<div className="soft-panel p-5 space-y-2"><p className="text-xs uppercase font-bold text-brand-600">{domains.find(d=>d.id===draft.domain)?.label} · {draft.domainElementName||'Unclassified domain element'} · {context?.process?.name}</p>{draft.transformationElementName&&<p className="text-xs muted">Transformation / Change: {draft.transformationElementName}</p>}<p className="text-sm muted">{context?.description}</p><p className="text-sm"><strong>Example:</strong> {context?.example}</p><h3 className="font-bold">{draft.question||'Your question appears here'}</h3></div>}
     </section>}
     <div className="panel p-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3"><div className="relative"><Search className="absolute top-3 left-3 text-slate-400" size={17}/><input className="input pl-10" placeholder="Search questions" value={search} onChange={e=>setSearch(e.target.value)}/></div><select aria-label="Filter domain" className="input" value={domainFilter} onChange={e=>setDomainFilter(e.target.value)}><option value="">All active domains</option>{currentDomains.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select><select className="input" aria-label="Filter process type" value={processFilter} onChange={e=>setProcessFilter(e.target.value)}><option value="">All process types</option>{processTypes.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><select className="input" aria-label="Filter question status" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="retired">Retired</option><option value="review">Needs classification review</option></select></div>
-    {filtered.map(row=><article key={row.id} className={`panel p-5 ${!row.active?'opacity-70':''}`}><div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap gap-2 mb-2"><span className="tiny-badge">{row.id}</span><span className="tiny-badge">{domains.find(d=>d.id===row.content.domain)?.label||row.content.domain}</span>{row.content.classificationNeedsReview&&<span className="tiny-badge">Needs classification review</span>}{!row.active&&<span className="tiny-badge">Retired</span>}</div><p className="font-semibold">{row.content.question}</p><p className="muted text-xs mt-2">{processes.find(p=>p.id===row.content.processCategoryId)?.name||row.content.subcategory} · Weight {row.content.weight} · {row.content.quickAssessment?'Quick + Detailed':'Detailed'}</p></div><div className="flex gap-2 shrink-0"><button className="btn-secondary" disabled={saving||!row.active} onClick={()=>edit(row)}>Edit</button><button className="btn-ghost" disabled={saving} onClick={()=>void deactivate(row)}>{row.active?<><Trash2 size={16}/>Retire</>:<><RotateCcw size={16}/>Restore</>}</button></div></div></article>)}
+    {filtered.map(row=><article key={row.id} className={`panel p-5 ${!row.active?'opacity-70':''}`}><div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap gap-2 mb-2"><span className="tiny-badge">{row.id}</span><span className="tiny-badge">{domains.find(d=>d.id===row.content.domain)?.label||row.content.domain}</span>{row.content.classificationNeedsReview&&<span className="tiny-badge">Needs classification review</span>}{!row.active&&<span className="tiny-badge">Retired</span>}</div><p className="font-semibold">{row.content.question}</p><p className="muted text-xs mt-2">{row.content.domainElementName?`${row.content.domainElementName} · `:''}{processes.find(p=>p.id===row.content.processCategoryId)?.name||row.content.subcategory}{row.content.transformationElementName?` · ${row.content.transformationElementName}`:''} · Weight {row.content.weight} · {row.content.quickAssessment?'Quick + Detailed':'Detailed'}</p></div><div className="flex gap-2 shrink-0"><button className="btn-secondary" disabled={saving||!row.active} onClick={()=>edit(row)}>Edit</button><button className="btn-ghost" disabled={saving} onClick={()=>void deactivate(row)}>{row.active?<><Trash2 size={16}/>Retire</>:<><RotateCcw size={16}/>Restore</>}</button></div></div></article>)}
     {!filtered.length&&<p className="muted text-center py-8">No matching questions found.</p>}
   </div>;
 }

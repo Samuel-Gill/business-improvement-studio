@@ -108,7 +108,7 @@ export function AssessmentPage(){
     </nav>
     <div className="panel overflow-hidden">
       <div className="bg-slate-50 dark:bg-[#1c3a51] border-b border-slate-200 dark:border-slate-700 px-5 py-5 sm:px-8">
-        <div className="flex flex-wrap items-center gap-2 mb-3"><span className="tiny-badge">{domainLabel(question.domain)}</span><span className="tiny-badge">{context.type?.name||'Process type not classified'}</span>{(question.classificationNeedsReview||!question.processCategoryId)&&<span className="text-xs muted">General process context</span>}</div>
+        <div className="flex flex-wrap items-center gap-2 mb-3"><span className="tiny-badge">{domainLabel(question.domain)}</span><span className="tiny-badge">{context.type?.name||'Process type not classified'}</span>{question.domainElementName&&<span className="tiny-badge">{question.domainElementName}</span>}{question.transformationElementName&&<span className="tiny-badge">Change: {question.transformationElementName}</span>}{(question.classificationNeedsReview||!question.processCategoryId)&&<span className="text-xs muted">General process context</span>}</div>
         <div className="flex gap-3"><BriefcaseBusiness size={22} className="text-brand-700 dark:text-sky-300 shrink-0 mt-1"/><div className="min-w-0"><h2 className="font-bold text-lg">{context.sub?.name||context.process?.name||question.subcategory}</h2>
           {context.description&&<p className="text-sm leading-relaxed muted mt-2">{context.description}</p>}
           {context.example&&<p className="text-sm mt-2"><strong>Example:</strong> {context.example}</p>}

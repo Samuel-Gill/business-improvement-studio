@@ -166,6 +166,21 @@ export async function setCloudReviewStatus(assessmentId:string,ready:boolean):Pr
 }
 
 /** Taxonomy and per-client scope are first-class, RLS-protected tables. */
+/** Reusable Domain and Transformation/Change element options. RLS permits admin writes only. */
+export async function readQuestionClassificationOptions():Promise<import('../types/assessment').QuestionClassificationOption[]>{
+  const {data,error}=await client().from('question_classification_options')
+    .select('kind,id,label,description,position').order('position');
+  if(error)throw error;
+  return (data||[]) as import('../types/assessment').QuestionClassificationOption[];
+}
+export async function insertQuestionClassificationOption(option:import('../types/assessment').QuestionClassificationOption):Promise<void>{
+  const {error}=await client().from('question_classification_options').insert(option);
+  if(error){
+    if(error.code==='23505')throw new Error('An option with this name or ID already exists in this list.');
+    throw error;
+  }
+}
+
 export async function readAssessmentDomains(){
   const {data,error}=await client().from('assessment_domains').select('id,label,description,position,active').order('position');
   if(error)throw error;

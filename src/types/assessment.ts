@@ -3,6 +3,9 @@ export type Domain = string;
 export interface AssessmentDomainOption {id:string;label:string;description:string;position:number;active:boolean;}
 export interface ProcessTypeOption {id:string;name:string;description:string;}
 export interface ProcessOption {id:string;type_id:string;parent_id:string|null;name:string;description:string;example:string;}
+export interface QuestionClassificationOption {
+  kind:'domain_element'|'change_element'; id:string; label:string; description:string; position:number;
+}
 export interface AssessmentScope {owner_id:string;domain_ids:string[];updated_at?:string;}
 export const DOMAIN_LABELS: Record<string,string> = {
   legal:'Legal & Compliance', finance:'Finance & Accounting', operations:'Operations & Process',
@@ -22,6 +25,10 @@ export interface AssessmentQuestion {
   weight:number; reverseScored?:boolean; quickAssessment:boolean; detailedAssessment:boolean;
   required:boolean; allowComments:boolean; helpText?:string; recommendationTags?:string[];
   processTypeId?:string; processCategoryId?:string; subprocessId?:string;
+  // Separate reusable classifications; optional for pre-existing questions.
+  // Names are stored with question snapshots so historical labels remain stable.
+  domainElementId?:string; domainElementName?:string;
+  transformationElementId?:string; transformationElementName?:string;
   processDescription?:string; processExample?:string; whyItMatters?:string;
   classificationNeedsReview?:boolean;
   scoringRule?:'standard'|'informational'; conditionalRules?:ConditionalRule[];
