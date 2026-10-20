@@ -25,6 +25,7 @@ export interface AssessmentQuestion {
   weight:number; reverseScored?:boolean; quickAssessment:boolean; detailedAssessment:boolean;
   required:boolean; allowComments:boolean; helpText?:string; recommendationTags?:string[];
   processTypeId?:string; processCategoryId?:string; subprocessId?:string;
+  processCategoryName?:string; subprocessName?:string;
   // Separate reusable classifications; optional for pre-existing questions.
   // Names are stored with question snapshots so historical labels remain stable.
   domainElementId?:string; domainElementName?:string;

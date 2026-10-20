@@ -38,7 +38,7 @@ export function ClientDirectoryPage(){
   const save=async()=>{
     if(!editing)return;
     if(!selected.length){setError('Please enable at least one assessment area.');return;}
-    const withoutQuestions=selected.filter(id=>!bank.some(q=>q.domain===id));
+    const withoutQuestions=selected.filter(id=>!bank.some(q=>q.domain===id&&q.detailedAssessment));
     if(withoutQuestions.length){setError(`Cannot assign an area with no active questions: ${withoutQuestions.map(id=>domains.find(d=>d.id===id)?.label||id).join(', ')}`);return;}
     setSaving(true);setError('');setMessage('');
     try{await saveClientScope(editing,selected);setScopes(await listClientScopes());setMessage('Assessment configuration saved. It applies to new assessments, not submitted records.');setEditing(null);}
@@ -120,11 +120,11 @@ export function ClientDirectoryPage(){
           {editing===profile.id&&<div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Only enabled domains appear in this client's new assessments.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{available.map(domain=>{
-              const count=bank.filter(q=>q.domain===domain.id).length,checked=selected.includes(domain.id);
+              const count=bank.filter(q=>q.domain===domain.id&&q.detailedAssessment).length,checked=selected.includes(domain.id);
               return <label key={domain.id} className={`p-4 rounded-xl border-2 cursor-pointer ${checked?'border-brand-500 bg-brand-50 dark:bg-[#1a415c]':'border-slate-200 dark:border-slate-600'}`}><div className="flex items-center gap-2 font-bold"><input type="checkbox" checked={checked} onChange={e=>setSelected(before=>e.target.checked?[...before,domain.id]:before.filter(id=>id!==domain.id))}/>{domain.label}{checked&&<CheckCircle2 className="text-teal-600 ml-auto" size={17}/>}</div><p className="text-sm muted mt-2">{domain.description}</p><p className="text-xs muted mt-2">{count} active questions</p></label>;
             })}</div>
             <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}>{preview?'Hide preview':'Preview assessment'}</button><button className="btn-primary" disabled={saving||selected.length===0} onClick={()=>void save()}><ShieldCheck size={17}/>{saving?'Saving…':'Save configuration'}</button></div>
-            {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s)</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {bank.filter(q=>q.domain===id&&q.quickAssessment).length} quick / {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} detailed questions</p>)}</div>}
+            {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s)</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} Business Assessment questions</p>)}</div>}
           </div>}
         </article>;
       })}

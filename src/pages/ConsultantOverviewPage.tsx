@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {ArrowRight,Building2,ChartNoAxesColumnIncreasing,ClipboardCheck,Eye,FileDown,Search,TrendingUp} from 'lucide-react';
 import {useStudioStore} from '../store/useStudioStore';
+import {getDraftSummary} from '../services/draftService';
 import {analyzeAssessment} from '../services/scoringService';
 import {downloadReport} from '../services/pdfService';
 import {appConfig} from '../config/appConfig';
@@ -17,7 +18,8 @@ export function ConsultantOverviewPage(){
   const navigate=useNavigate();
   const {user}=useAuth();
   const admin=user?.role==='admin';
-  const records=useStudioStore(s=>s.records),seedDemo=useStudioStore(s=>s.seedDemo);
+  const allRecords=useStudioStore(s=>s.records),seedDemo=useStudioStore(s=>s.seedDemo);
+  const records=admin?allRecords:allRecords.filter(r=>r.stage!=='draft'||getDraftSummary(r).answered>0);
   const [search,setSearch]=useState(''),[kind,setKind]=useState('all'),[error,setError]=useState(''),[working,setWorking]=useState<string|null>(null);
   const [refreshing,setRefreshing]=useState(false);
   const [notifications,setNotifications]=useState<CloudNotificationStatus[]>([]);
@@ -75,7 +77,7 @@ export function ConsultantOverviewPage(){
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{[
       {label:'Assessments',value:records.length,icon:Building2,sub:backendEnabled?'In your account':'In this browser'},
       {label:'Submitted',value:completed.length,icon:ClipboardCheck,sub:backendEnabled&&!admin?'Awaiting or completed consultant review':'Submitted assessments'},
-      {label:'Quick / Detailed',value:`${records.filter(r=>r.type==='quick').length} / ${records.filter(r=>r.type==='detailed').length}`,icon:ChartNoAxesColumnIncreasing,sub:'Assessment formats'},
+      {label:'Answered drafts',value:records.filter(r=>r.stage==='draft'&&!r.isDemo&&getDraftSummary(r).answered>0).length,icon:ChartNoAxesColumnIncreasing,sub:'Saved progress available'},
       {label:backendEnabled&&!admin?'Released report average':'Average maturity',value:average,icon:TrendingUp,sub:backendEnabled&&!admin?'Only consultant-released findings':'Completed assessments · out of 5'}
     ].map(({label,value,icon:Icon,sub})=><div key={label} className="panel p-5">
       <div className="flex items-center justify-between gap-3 text-sm font-semibold muted"><span>{label}</span><Icon size={19} className="text-brand-600 dark:text-sky-300"/></div>
@@ -91,7 +93,7 @@ export function ConsultantOverviewPage(){
       </div>
       <div className="grid sm:grid-cols-[1fr_auto] gap-3 my-6">
         <div className="relative"><Search size={18} className="absolute left-3 top-3.5 text-slate-400"/><input className="input pl-10" aria-label="Search assessments" placeholder="Search organization or industry" value={search} onChange={e=>setSearch(e.target.value)}/></div>
-        <select className="input sm:w-44" aria-label="Filter assessment type" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All assessments</option><option value="quick">Quick</option><option value="detailed">Detailed</option></select>
+        <select className="input sm:w-44" aria-label="Filter assessment type" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">All assessments</option><option value="quick">Historical Quick</option><option value="detailed">Business Assessment / Detailed</option></select>
       </div>
       <div className="space-y-3">{visible.map(r=>{
         const released=mayViewFindings(r,backendEnabled,admin);
@@ -122,7 +124,7 @@ export function ConsultantOverviewPage(){
               })}
             </div>}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 border-t border-slate-200 dark:border-slate-700 pt-4">
-            {((r.stage==='draft'&&!admin)||released)&&<button className="btn-primary" onClick={()=>navigate(r.stage==='submitted'?`/results/${r.id}`:`/assess/questions/${r.id}`)}><Eye size={17}/>{r.stage==='submitted'?'Review findings':'Continue'}</button>}
+            {((r.stage==='draft'&&!admin)||released)&&<button className="btn-primary" onClick={()=>navigate(r.stage==='submitted'?`/results/${r.id}`:getDraftSummary(r).allAnswered?`/assess/review/${r.id}`:`/assess/questions/${r.id}`)}><Eye size={17}/>{r.stage==='submitted'?'Review findings':getDraftSummary(r).allAnswered?'Review & submit':'Continue'}</button>}
             {backendEnabled&&!admin&&r.stage==='submitted'&&!released&&<span className="tiny-badge">Awaiting consultant review</span>}
             {(appConfig.reports.allowAdminDownload||backendEnabled)&&released&&<button className="btn-secondary" onClick={()=>void report(r.id)}><FileDown size={17}/>Report PDF</button>}
             {backendEnabled&&admin&&r.stage==='submitted'&&!r.isDemo&&<>

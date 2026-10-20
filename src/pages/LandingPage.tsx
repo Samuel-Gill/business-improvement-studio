@@ -31,7 +31,7 @@ export function LandingPage(){const {user}=useAuth();const navigate=useNavigate(
         <p className="text-slate-200 text-base sm:text-lg leading-relaxed mt-6 max-w-[630px]">Take a practical assessment of your consultant-selected business capabilities to discover strengths, risks and opportunities for improvement.</p>
         <div className="flex flex-col sm:flex-row gap-3 mt-8"><button type="button" className="btn bg-[#69ced1] text-navy-950 hover:bg-[#91e4e4] font-extrabold" onClick={()=>navigate('/assess')}>Start Your Assessment<ArrowRight size={18}/></button>
           {(!backendEnabled||user?.role==='admin')&&<button type="button" onClick={async()=>{await seedDemo();navigate('/results/demo-riverbend-detailed');}} className="btn border border-slate-400 text-white hover:bg-white/10">View example report<ArrowUpRight size={18}/></button>}</div>
-        <div className="flex gap-x-6 gap-y-2 flex-wrap mt-8 text-sm text-[#d2e4f1]"><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Quick or detailed</span><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Practical next steps</span><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Private assessment drafts</span></div>
+        <div className="flex gap-x-6 gap-y-2 flex-wrap mt-8 text-sm text-[#d2e4f1]"><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Full business assessment</span><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Practical next steps</span><span className="flex items-center gap-2"><Check size={17} className="text-[#88e0df]"/>Private assessment drafts</span></div>
       </div>
       <div className="relative z-10 hidden lg:flex justify-center"><div className="rounded-[25px] border border-white/20 bg-white/10 backdrop-blur-xl p-6 w-full max-w-[360px] shadow-2xl rotate-[1deg]">
         <div className="flex items-center justify-between"><div><div className="text-[#aed9e7] text-xs font-semibold">ASSESSMENT SNAPSHOT</div><div className="font-bold mt-1">Your business, at a glance</div></div><span className="p-3 bg-white/10 rounded-xl"><ChartNoAxesCombined size={23}/></span></div>
@@ -46,7 +46,7 @@ export function LandingPage(){const {user}=useAuth();const navigate=useNavigate(
       </div>
     </section>}
     <section className="grid md:grid-cols-3 gap-4">{[
-      {icon:Clock3,title:'Choose your pace',text:'5–8 minutes for a snapshot, or 20–35 minutes for a deeper review.'},
+      {icon:Clock3,title:'Work at your pace',text:'Review your assigned areas and return to your saved answers whenever you need.'},
       {icon:ChartNoAxesCombined,title:'Understand the patterns',text:'See response-derived domain scores, risks, strengths and opportunities.'},
       {icon:FileText,title:'Findings after review',text:backendEnabled?'Receive your findings and downloadable report after a consultant releases them.':'Get specific recommended actions and a professional assessment report.'}
     ].map(({icon:Icon,title,text})=><div key={title} className="panel p-6"><Icon size={26} className="text-brand-600 dark:text-sky-300 mb-5"/><h2 className="font-bold text-lg text-navy-900 dark:text-white">{title}</h2><p className="muted mt-2 leading-relaxed text-sm">{text}</p></div>)}</section>

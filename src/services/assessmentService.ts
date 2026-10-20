@@ -51,7 +51,7 @@ export function getQuestions(record:AssessmentRecord):AssessmentQuestion[]{
 }
 export function isAnswered(answers:Answers,questionId:string):boolean{
   const v=answers[questionId]?.value;
-  return !(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length));
+  return !(v===undefined||v===null||(typeof v==='string'&&!v.trim())||(typeof v==='number'&&!Number.isFinite(v))||(Array.isArray(v)&&!v.some(value=>value.trim())));
 }
 export function getMissingRequired(record:AssessmentRecord):AssessmentQuestion[]{
   return getQuestions(record).filter(q=>q.required&&!isAnswered(record.answers,q.id));
@@ -83,5 +83,9 @@ export function upgradeAssessment(source:AssessmentRecord,bank?:AssessmentQuesti
   const compatibleIds=new Set(upgraded.questionSnapshot.map(q=>q.id));
   const answers=Object.fromEntries(Object.entries(source.answers).filter(([id])=>compatibleIds.has(id))) as Answers;
   return {...upgraded,parentId:source.id,answers};
+}
+/** All new product entry points use the full question set. Legacy factories remain for historical records/tests. */
+export function createBusinessAssessment(company:CompanyInfo,overrides:Record<string,QuestionOverride>={},bank?:AssessmentQuestion[],selectedDomains?:string[],domainNames?:Record<string,string>):AssessmentRecord{
+  return createAssessment(company,'detailed',overrides,bank,selectedDomains,domainNames);
 }
 export function safeFileName(s:string):string{return s.replace(/[^a-z0-9_-]/gi,'-').replace(/-+/g,'-').slice(0,60)||'assessment';}

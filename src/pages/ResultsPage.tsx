@@ -6,7 +6,6 @@ import {ArrowRight,Download,Send,ShieldAlert,TrendingUp,AlertCircle,FileText,Che
 import {DOMAIN_LABELS} from '../types/assessment';
 import {appConfig,isPresentationMode,shouldSendReportEmail} from '../config/appConfig';
 import {useStudioStore} from '../store/useStudioStore';
-import {upgradeAssessment} from '../services/assessmentService';
 import {analyzeAssessment} from '../services/scoringService';
 import {getRecommendations,summarizeOpportunity} from '../services/recommendationService';
 import {downloadReport} from '../services/pdfService';
@@ -15,9 +14,8 @@ import {DomainRadar,DomainBars,RiskPie,PriorityMatrix} from '../components/chart
 import {PageHeading,InfoBanner,PriorityBadge} from '../components/ui/Elements';
 import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
 import {backendEnabled} from '../services/supabaseClient';
-import {readAssignedDomains,readCloudBank,readAssessmentDomains} from '../services/cloudService';
 const timeframes=['0–30 days','31–60 days','61–90 days','Longer term'] as const;
-export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord),bank=useStudioStore(s=>s.bank),assignedDomains=useStudioStore(s=>s.assignedDomains),domains=useStudioStore(s=>s.domains),activeUserId=useStudioStore(s=>s.activeUserId);
+export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
   const record=records.find(r=>r.id===id),[downloading,setDownloading]=useState(false),[retrying,setRetrying]=useState(false),[token,setToken]=useState(''),[alert,setAlert]=useState('');
   if(!record)return <div className="panel p-8">Assessment not found or not available to your account.</div>;
   if(record.stage==='draft')return <div className="panel p-8"><h1 className="section-title mb-4">Finish your assessment first</h1><button className="btn-primary" onClick={()=>navigate(`/assess/questions/${record.id}`)}>Continue questions<ArrowRight size={17}/></button></div>;
@@ -26,13 +24,6 @@ export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navi
   const validDomains=data.domains.filter(d=>d.score!==null).sort((a,b)=>(b.score||0)-(a.score||0));
   const notice=(location.state as {submissionMessage?:string}|null)?.submissionMessage;
   const download=async()=>{setDownloading(true);try{await downloadReport(record,'client');}catch{setAlert('Unable to generate the report in this browser. Please try again.');}finally{setDownloading(false);}};
-  const upgrade=async()=>{try{
-    const latestDomains=backendEnabled?await readAssessmentDomains():domains;
-    const latest=backendEnabled?await readAssignedDomains(activeUserId||'',latestDomains.filter(d=>d.active).map(d=>d.id)):assignedDomains;
-    const currentBank=backendEnabled?await readCloudBank():bank;
-    const next=upgradeAssessment(record,backendEnabled?currentBank:undefined,backendEnabled?latest:undefined,Object.fromEntries(latestDomains.map(d=>[d.id,d.label])));
-    await upsert(next);navigate(`/assess/questions/${next.id}`);
-  }catch(e){setAlert(e instanceof Error?e.message:'Unable to start the detailed assessment.');}};
   const retry=async()=>{if(retrying)return;if(!backendEnabled&&!token){setAlert('Complete security verification before retrying email delivery.');return;}
     setRetrying(true);setAlert('');await upsert({...record,emailStatus:'sending'});
     try{const deliveryId=await emailAssessmentToAdmin(record,backendEnabled?'':token);
@@ -75,7 +66,7 @@ export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navi
       <div className="grid md:grid-cols-4 gap-3 mt-6">{timeframes.map((t,i)=>{const items=recommendations.filter(r=>r.timeframe===t);return <div key={t} className="soft-panel p-4"><div className="tiny-badge">PHASE {i+1}</div><h3 className="font-bold mt-3 text-sm">{t}</h3><p className="muted text-xs mt-2">{items.length} proposed actions</p><ul className="list-disc pl-4 mt-4 space-y-2 text-xs leading-relaxed">{items.slice(0,3).map(r=><li key={r.id}>{r.action}</li>)}</ul></div>})}</div>
     </section>
     <div className="panel p-6 flex flex-col lg:flex-row gap-4 lg:items-center justify-between"><div><h2 className="font-bold text-lg">Next steps</h2><p className="muted text-sm mt-1">Review the findings, validate key assumptions and agree action owners.</p></div>
-      <div className="flex flex-wrap gap-3">{record.type==='quick'&&appConfig.assessment.enableDetailedAssessment&&<button className="btn-primary" onClick={()=>void upgrade()}>Upgrade to detailed<ArrowRight size={17}/></button>}
+      <div className="flex flex-wrap gap-3">{record.type==='quick'&&appConfig.assessment.enableDetailedAssessment&&<button className="btn-primary" onClick={()=>navigate('/assess')}>Start New Assessment<ArrowRight size={17}/></button>}
         <button className="btn-secondary" onClick={()=>navigate(`/findings/${record.id}`)}>Explore findings</button></div></div>
     {user?.role==='admin'&&(backendEnabled||!isPresentationMode||shouldSendReportEmail)&&<div className="panel p-6"><h2 className="font-bold text-lg flex items-center gap-2"><Send size={18}/>Administrator delivery status</h2>
       <p className="muted mt-2 text-sm">{record.emailStatus==='sent'?'The provider accepted the full administrator PDF for delivery. Inbox receipt is not guaranteed.':record.emailStatus==='failed'?`Not sent: ${record.emailError||'The last attempt was unsuccessful.'}`:record.emailStatus==='sending'?'Delivery started but not confirmed. You can attempt again if needed.':'No confirmed email submission.'}</p>

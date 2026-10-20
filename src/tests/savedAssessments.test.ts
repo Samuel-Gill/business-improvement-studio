@@ -6,9 +6,23 @@ import type {CompanyInfo} from '../types/assessment';
 
 const company:CompanyInfo={organizationName:'Demo Company',industry:'Services',contactPerson:'Demo',contactEmail:'demo@example.org',assessmentType:'quick',consent:true};
 describe('saved assessment resume information',()=>{
+  it('hides newly opened and pre-existing empty drafts without deleting records',()=>{
+    const draft=createAssessment(company,'quick',{},assessmentQuestions,['hr']);
+    draft.lastQuestionId=getQuestions(draft)[2].id;
+    draft.answers[getQuestions(draft)[0].id]={value:null,comment:'A note alone',updatedAt:draft.updatedAt};
+    const records=[draft];
+    expect(getSavedDrafts(records)).toEqual([]);
+    expect(records).toHaveLength(1);
+    for(const value of ['unknown','not_applicable']){draft.answers[getQuestions(draft)[0].id]={value,updatedAt:draft.updatedAt};expect(getSavedDrafts(records)).toHaveLength(1);}
+    for(const value of ['', '   ', null, [], [' '], Number.NaN]){draft.answers[getQuestions(draft)[0].id]={value,updatedAt:draft.updatedAt};expect(getSavedDrafts(records)).toEqual([]);}
+    draft.answers[getQuestions(draft)[0].id]={value:0,updatedAt:draft.updatedAt};expect(getSavedDrafts(records)).toHaveLength(1);
+    draft.stage='submitted';expect(getSavedDrafts(records)).toEqual([]);
+  });
   it('lists only unfinished non-demo records in last-saved order',()=>{
     const older=createAssessment(company,'quick',{},assessmentQuestions,['hr']);
     const newer=createAssessment(company,'quick',{},assessmentQuestions,['hr']);
+    older.answers[getQuestions(older)[0].id]={value:'unknown',updatedAt:older.updatedAt};
+    newer.answers[getQuestions(newer)[0].id]={value:'not_applicable',updatedAt:newer.updatedAt};
     older.updatedAt='2026-01-01T00:00:00.000Z';
     newer.updatedAt='2026-01-02T00:00:00.000Z';
     const submitted={...createAssessment(company,'quick',{},assessmentQuestions,['hr']),stage:'submitted' as const};

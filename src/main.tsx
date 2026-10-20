@@ -1,4 +1,4 @@
-import {StrictMode,useEffect,type ReactNode} from 'react';
+import {lazy,Suspense,StrictMode,useEffect,type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Routes,Route,Navigate,Outlet} from 'react-router-dom';
 import {AppLayout} from './components/layout/AppLayout';
@@ -29,6 +29,12 @@ import {useStudioStore} from './store/useStudioStore';
 import {assessmentQuestions} from './data/assessmentQuestions';
 import {validateQuestionBank} from './services/assessmentService';
 import './index.css';
+const InitialConsultationsPage=lazy(()=>import('./pages/InitialConsultationsPage').then(module=>({default:module.InitialConsultationsPage})));
+const InitialConsultationDetailPage=lazy(()=>import('./pages/InitialConsultationDetailPage').then(module=>({default:module.InitialConsultationDetailPage})));
+const OrganizationMaturityInsightsPage=lazy(()=>import('./pages/OrganizationMaturityInsightsPage').then(module=>({default:module.OrganizationMaturityInsightsPage})));
+function AdminFeature({children}:{children:ReactNode}){
+  return <AdminOnly><Suspense fallback={<div className="panel p-8" role="status">Loading administrator workspace…</div>}>{children}</Suspense></AdminOnly>;
+}
 function WorkspaceBootstrap(){const {user}=useAuth();const hydrate=useStudioStore(s=>s.hydrate),hydrated=useStudioStore(s=>s.hydrated),activeUserId=useStudioStore(s=>s.activeUserId);
   const errors=validateQuestionBank(assessmentQuestions);
   useEffect(()=>{void hydrate(user?.id);},[hydrate,user?.id]);
@@ -64,6 +70,9 @@ function Bootstrap(){
     <Route path="admin" element={backendEnabled?<AdminOnly><ConsultantOverviewPage/></AdminOnly>:isPresentationMode?<ConsultantOverviewPage/>:<AdminDashboardPage/>}/>
     <Route path="my-assessments" element={<ConsultantOverviewPage/>}/>
     <Route path="admin/clients" element={backendEnabled?<AdminOnly><ClientDirectoryPage/></AdminOnly>:<Navigate to="/" replace/>}/>
+    <Route path="admin/consultations" element={<AdminFeature><InitialConsultationsPage/></AdminFeature>}/>
+    <Route path="admin/consultations/:id" element={<AdminFeature><InitialConsultationDetailPage/></AdminFeature>}/>
+    <Route path="admin/maturity-insights" element={<AdminFeature><OrganizationMaturityInsightsPage/></AdminFeature>}/>
     <Route path="admin/questions" element={backendEnabled?<AdminOnly><CloudQuestionBankPage/></AdminOnly>:isPresentationMode?<Navigate to="/" replace/>:<QuestionBankPage/>}/>
     <Route path="admin/settings" element={backendEnabled?<Navigate to="/" replace/>:isPresentationMode?<Navigate to="/" replace/>:<AdminSettingsPage/>}/>
     <Route path="findings" element={<FindingsPage/>}/><Route path="findings/:id" element={<FindingsPage/>}/>

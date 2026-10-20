@@ -66,11 +66,16 @@ export function AppLayout(){
     [{name:'Overview',to:'/',icon:Home},
      {name:'Admin dashboard',to:'/admin',icon:LayoutDashboard},
      {name:'Clients',to:'/admin/clients',icon:UserRound},
+     {name:'Initial Consultations',to:'/admin/consultations',icon:FileCheck2},
+     {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined},
      {name:'Question bank',to:'/admin/questions',icon:FileQuestion}]:
     [{name:'Overview',to:'/',icon:Home},
      {name:'New assessment',to:'/assess',icon:ClipboardCheck},
      {name:'Organization Profile',to:'/organization-profile',icon:Building2},
-     ...(released?[{name:'My findings',to:'/my-findings',icon:FileCheck2}]:[])]) :currentLinks;
+    ...(released?[{name:'My findings',to:'/my-findings',icon:FileCheck2}]:[])]) :[...currentLinks,...(user?.role==='admin'?[
+      {name:'Initial Consultations',to:'/admin/consultations',icon:FileCheck2},
+      {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined}
+    ]:[])];
   const navTo=(to:string)=>['/findings','/process-map','/blueprint'].includes(to)&&last?`${to}/${last.id}`:to;
   return <div className="min-h-screen flex">
     {!inAssessmentFlow&&menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}
@@ -85,7 +90,7 @@ export function AppLayout(){
         <button onClick={()=>setMenu(false)} className="ml-auto lg:hidden" aria-label="Close menu"><X/></button>
       </div>
       <div className="overflow-y-auto p-4 flex-1"><div className="px-3 pt-3 pb-3 text-[11px] uppercase tracking-widest font-semibold text-slate-400">Workspace</div>
-        <nav className="space-y-1" aria-label="Main navigation">{links.map(({name,to,icon:Icon})=><NavLink key={name} to={navTo(to)} end={backendEnabled} onClick={()=>setMenu(false)}
+        <nav className="space-y-1" aria-label="Main navigation">{links.map(({name,to,icon:Icon})=><NavLink key={name} to={navTo(to)} end={backendEnabled&&to!=='/admin/consultations'} onClick={()=>setMenu(false)}
           className={({isActive})=>`flex items-center gap-3.5 px-4 py-3 text-sm font-semibold rounded-xl transition-colors ${isActive?'bg-[#225174] text-white':'text-slate-300 hover:bg-white/10 hover:text-white'}`}>
           <Icon size={19}/>{name}</NavLink>)}</nav>
         <div className="p-4 mt-7 rounded-2xl bg-[#1a3650] border border-[#2e4a64]">

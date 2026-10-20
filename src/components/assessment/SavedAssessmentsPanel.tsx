@@ -64,7 +64,7 @@ export function SavedAssessmentsPanel({showEmpty=false}:{showEmpty?:boolean}){
         </div>
       </article>;
     })}</div>:<div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-600 p-5 text-sm muted">
-      No unfinished assessments were found in this account. Choose Quick or Detailed below to begin a new one.
+      No answered drafts were found in this account. Select Start Assessment to begin.
     </div>}
   </section>;
 }

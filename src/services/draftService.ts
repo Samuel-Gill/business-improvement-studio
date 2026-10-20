@@ -3,7 +3,7 @@ import {getQuestions,isAnswered} from './assessmentService';
 
 /** Only genuine, unfinished assessments may be continued by the client. */
 export function getSavedDrafts(records:AssessmentRecord[]):AssessmentRecord[]{
-  return records.filter(r=>r.stage==='draft'&&!r.isDemo)
+  return records.filter(r=>r.stage==='draft'&&!r.isDemo&&getDraftSummary(r).answered>0)
     .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
 }
 

@@ -11,7 +11,7 @@ export const appConfig = {
     supportEmail: 'support@example.com'
   },
   assessment: {
-    enableQuickAssessment: true, enableDetailedAssessment: true,
+    enableQuickAssessment: false, enableDetailedAssessment: true,
     allowComments: true, allowSaveDraft: true, showProgressBar: true,
     domainWeights: { legal: 1, finance: 1, operations: 1, hr: 1, technology: 1 },
     scoreThresholds: [1.8, 2.6, 3.4, 4.2]

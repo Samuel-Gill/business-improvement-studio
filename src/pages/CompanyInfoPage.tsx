@@ -1,10 +1,10 @@
 import {useEffect,useState} from 'react';
-import {useNavigate,useSearchParams} from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
-import {createAssessment} from '../services/assessmentService';
+import {createBusinessAssessment} from '../services/assessmentService';
 import {organizationProfileSchema,organizationProfileDefaults,organizationProfileToCompany,type OrganizationProfileInput} from '../services/organizationProfile';
 import {useStudioStore} from '../store/useStudioStore';
 import {appConfig,currentRetentionNotice,shouldSendReportEmail,isPresentationMode} from '../config/appConfig';
@@ -12,7 +12,7 @@ import type {AssessmentType} from '../types/assessment';
 import {backendEnabled} from '../services/supabaseClient';
 type FormInput=OrganizationProfileInput;
 const industries=['Professional services','Retail & ecommerce','Manufacturing','Wholesale & distribution','Construction','Hospitality','Healthcare','Education','Technology','Financial services','Nonprofit','Other'];
-export function CompanyInfoPage(){const navigate=useNavigate();const [params]=useSearchParams();const type:AssessmentType=params.get('type')==='detailed'?'detailed':'quick';
+export function CompanyInfoPage(){const navigate=useNavigate();const type:AssessmentType='detailed';
   const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides);
   const profile=useStudioStore(s=>s.organizationProfile),saveProfile=useStudioStore(s=>s.saveOrganizationProfile),profileError=useStudioStore(s=>s.profileError);
   const existing=useStudioStore(s=>s.records).find(r=>!r.isDemo)?.company;
@@ -24,7 +24,7 @@ export function CompanyInfoPage(){const navigate=useNavigate();const [params]=us
     try{const company=organizationProfileToCompany(raw);
       if(!company.numberOfLocations)throw new Error('Please enter the number of locations.');
       if(backendEnabled){await saveProfile({...company,organizationSize:undefined});navigate('/assess');return;}
-      const record=createAssessment(company,type,overrides);await upsert(record);navigate(`/assess/questions/${record.id}`);
+      const record=createBusinessAssessment(company,overrides);await upsert(record);navigate(`/assess/questions/${record.id}`);
     }catch(e){setNotice(e instanceof Error?e.message:'Unable to save organization details. Please retry.');}
   };
   const field=(name:'organizationName'|'city'|'state'|'zipCode'|'website'|'firstName'|'lastName'|'contactEmail'|'businessPhone'|'mobilePhone',label:string,placeholder='',required=false,kind='text')=><div key={name}>
@@ -54,7 +54,7 @@ export function CompanyInfoPage(){const navigate=useNavigate();const [params]=us
         <h2 className="font-bold text-navy-900 dark:text-white">Consent & privacy</h2><p className="text-sm muted mt-2 leading-relaxed">{backendEnabled?'Organization details are saved to your secure account and reused for future assessments. TSG administrators can review submitted answers, and findings become available to you after approval.':' '+currentRetentionNotice}</p>
         <label className="flex items-start gap-3 mt-5 cursor-pointer text-sm font-medium"><input className="mt-1 w-5 h-5 accent-brand-600 shrink-0" type="checkbox" {...register('consent')}/><span>{backendEnabled?'I agree to securely store my organization profile and future assessments for TSG consultant review, including administrator report email delivery where configured.':isPresentationMode&&!shouldSendReportEmail?'I understand my information is stored in this browser, is not emailed or synchronized, and must not include confidential details.':`I understand and consent to my assessment data and report being processed and emailed to ${appConfig.consultant.companyName}.`} <span className="text-rose-600">*</span></span></label>
         {errors.consent&&<p role="alert" className="text-rose-600 text-sm mt-2">Please give consent before continuing.</p>}</div></div></div>
-      <InfoBanner>{backendEnabled?'These organization details will be reused automatically for future assessments. Update them anytime from Organization Profile.':<>Selected path: <strong>{type==='quick'?'Quick Assessment (approximately 25 questions)':'Detailed Assessment (approximately 75 questions)'}</strong>. Answers are saved automatically on this device.</>}</InfoBanner>
+      <InfoBanner>{backendEnabled?'These organization details will be reused automatically for future assessments. Update them anytime from Organization Profile.':<>Business Assessment uses the full question set for your selected areas. Answers are saved automatically on this device.</>}</InfoBanner>
       <div className="flex flex-wrap justify-end gap-3">{(!backendEnabled||profile)&&<button type="button" onClick={()=>navigate(backendEnabled?'/':'/assess')} className="btn-secondary">Back</button>}<button type="submit" className="btn-primary" disabled={isSubmitting}>{backendEnabled?'Save organization profile':'Continue to assessment'}<ArrowRight size={18}/></button></div>
     </form>
   </div>;
