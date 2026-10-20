@@ -1,18 +1,68 @@
 import {ResponsiveContainer,RadarChart,Radar,PolarGrid,PolarAngleAxis,PolarRadiusAxis,BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,Cell,PieChart,Pie,Legend,Scatter,ScatterChart,ZAxis} from 'recharts';
 import type {Recommendation,ScoreResult} from '../../types/assessment';
-import {DOMAIN_SHORT} from '../../types/assessment';
+import {DOMAIN_LABELS,DOMAIN_SHORT} from '../../types/assessment';
+import {scoreBand} from '../../services/scoringService';
 const chartInk='var(--chart-label)';
 const tooltipStyle={backgroundColor:'var(--chart-tooltip-bg)',color:'var(--chart-tooltip-fg)',border:'1px solid var(--chart-tooltip-border)',borderRadius:12};
 const palette=['#da6670','#ed9652','#e2bf60','#2aa3a6'];
 function BoxTitle({title,desc}:{title:string;desc:string}){return <div className="mb-3"><h3 className="font-bold text-lg text-navy-900 dark:text-white">{title}</h3><p className="muted text-xs mt-1.5 leading-relaxed">{desc}</p></div>;}
-export function DomainRadar({data}:{data:ScoreResult}){
-  const points=data.domains.map(d=>({label:DOMAIN_SHORT[d.domain]||d.domain,score:d.score??0,available:d.score!==null}));
-  if(points.length<3||points.some(p=>!p.available))return <div className="panel p-5 sm:p-6"><BoxTitle title="Assessed capabilities" desc="A radar chart requires scores in at least three included areas. Refer to the domain comparison chart until there is enough scored coverage."/></div>;
-  return <div className="panel p-5 sm:p-6 min-w-0"><BoxTitle title="Business capability radar" desc="A wider shape indicates stronger assessed maturity. Only selected domains are shown; unanswered items do not count as scored maturity."/>
+/**
+ * Show an informative capability summary when radar geometry cannot represent
+ * the scored domains. In particular, unanswered / N/A-only areas must never
+ * be plotted at zero or interpreted as poor performance.
+ */
+export function DomainRadar({data,domainNames}:{data:ScoreResult;domainNames?:Record<string,string>}){
+  const scored=data.domains.filter((d):d is typeof d & {score:number}=>d.score!==null);
+  const unscoredCount=data.domains.length-scored.length;
+  const displayName=(domain:string)=>domainNames?.[domain]||DOMAIN_LABELS[domain]||domain;
+
+  if(scored.length===0)return <section className="panel p-5 sm:p-6 min-w-0" aria-label="Assessed capabilities">
+    <BoxTitle title="Assessed capabilities" desc="Your selected business areas will appear here once scored responses are available."/>
+    <div className="soft-panel p-5 rounded-xl mt-5">
+      <p className="font-semibold text-navy-900 dark:text-white">No scored responses yet</p>
+      <p className="muted text-sm mt-2 leading-relaxed">Responses marked Not Applicable, Don't Know / Needs Review, or otherwise unscored are excluded from maturity calculations. No score is assumed for these areas.</p>
+    </div>
+  </section>;
+
+  if(scored.length<3){
+    const ranked=[...scored].sort((a,b)=>b.score-a.score);
+    return <section className="panel p-5 sm:p-6 min-w-0" aria-label="Assessed capabilities">
+      <BoxTitle title="Assessed capabilities" desc={`${scored.length} ${scored.length===1?'area':'areas'} with scored responses. Maturity is based only on questions included in this assessment.`}/>
+      <div className={`grid gap-3 mt-5 ${scored.length===2?'sm:grid-cols-2':''}`}>
+        {scored.map(d=>{
+          const band=scoreBand(d.score);
+          const percent=Math.max(0,Math.min(100,Math.round(d.score/5*100)));
+          const name=displayName(d.domain);
+          return <div key={d.domain} className="soft-panel min-w-0 rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <h4 className="text-sm font-bold leading-snug text-navy-900 dark:text-white break-words">{name}</h4>
+              <span className="text-[11px] font-semibold muted shrink-0">{d.coverage}% scored</span>
+            </div>
+            <div className="flex items-end gap-1.5">
+              <strong className="text-3xl font-extrabold text-navy-900 dark:text-white tabular-nums">{d.score.toFixed(2)}</strong>
+              <span className="muted text-sm pb-1">/ 5</span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden" role="progressbar" aria-label={`${name} maturity score`} aria-valuemin={0} aria-valuemax={5} aria-valuenow={d.score}>
+              <div className="h-full rounded-full" style={{width:`${percent}%`,backgroundColor:band.color}}/>
+            </div>
+            <p className="text-sm font-semibold" style={{color:band.color}}>{band.label}</p>
+          </div>;
+        })}
+      </div>
+      {scored.length===2&&<p className="muted text-sm mt-4 leading-relaxed">{Math.abs(ranked[0].score-ranked[1].score)<0.01
+        ?'The two assessed areas have comparable response-derived maturity scores.'
+        :`${displayName(ranked[0].domain)} has the higher response-derived maturity score. Review the recommendations for both areas to prioritize next steps.`}</p>}
+      {unscoredCount>0&&<p className="muted text-xs mt-3">{unscoredCount} additional selected {unscoredCount===1?'area has':'areas have'} no scored responses and {unscoredCount===1?'is':'are'} not shown as zero.</p>}
+    </section>;
+  }
+
+  const points=scored.map(d=>({label:DOMAIN_SHORT[d.domain]||domainNames?.[d.domain]||d.domain,score:d.score,available:true}));
+  return <div className="panel p-5 sm:p-6 min-w-0"><BoxTitle title="Business capability radar" desc="A wider shape indicates stronger assessed maturity. Only selected domains with scored responses are shown; unscored items are never treated as zero."/>
+    {unscoredCount>0&&<p className="muted text-xs mt-2">{unscoredCount} {unscoredCount===1?'area is':'areas are'} omitted because no scored responses are available.</p>}
     <div className="w-full h-[285px] sm:h-[320px]"><ResponsiveContainer width="100%" height="100%"><RadarChart data={points} outerRadius="65%">
       <PolarGrid stroke="#b5c5d4"/><PolarAngleAxis dataKey="label" tick={{fill:chartInk,fontSize:12,fontWeight:600}}/><PolarRadiusAxis domain={[0,5]} tickCount={6} tick={{fill:chartInk,fontSize:10}} stroke="#c4d3de"/>
       <Radar name="Maturity / 5" dataKey="score" stroke="#2985db" fill="#3a96df" fillOpacity={.26} strokeWidth={2.4}/>
-      <Tooltip contentStyle={tooltipStyle} formatter={(v,name,props)=>[(props.payload?.available===false)?'Not assessed':`${Number(v).toFixed(2)} / 5`,name]}/>
+      <Tooltip contentStyle={tooltipStyle} formatter={v=>[`${Number(v).toFixed(2)} / 5`,'Maturity']}/>
     </RadarChart></ResponsiveContainer></div></div>;
 }
 export function DomainBars({data}:{data:ScoreResult}){
