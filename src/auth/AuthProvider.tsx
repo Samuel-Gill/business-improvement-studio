@@ -2,6 +2,7 @@ import {createContext,useCallback,useContext,useEffect,useState,type ReactNode} 
 import {lookupAccount,verifyCredentials,type AuthUser} from '../config/authConfig';
 import {backendEnabled,supabase} from '../services/supabaseClient';
 import {useStudioStore} from '../store/useStudioStore';
+import {usernameLoginEmail} from '../services/usernameLogin';
 
 const SESSION_KEY='tsg-access-account';
 type AuthContextValue={
@@ -27,7 +28,7 @@ export function AuthProvider({children}:{children:ReactNode}){
         const {data:{user:remoteUser},error}=await client.auth.getUser();
         if(error||!remoteUser){if(active&&current===sequence)setUser(null);return;}
         const {data:profile,error:profileError}=await client.from('profiles')
-          .select('role,display_name,is_active').eq('id',remoteUser.id).single();
+          .select('role,display_name,is_active,username').eq('id',remoteUser.id).single();
         if(profileError||!profile){if(active&&current===sequence)setUser(null);return;}
         if(!profile.is_active){
           if(active&&current===sequence){setUser(null);useStudioStore.getState().clearSession();}
@@ -35,7 +36,7 @@ export function AuthProvider({children}:{children:ReactNode}){
           return;
         }
         if(active&&current===sequence)setUser({id:remoteUser.id,role:profile.role==='admin'?'admin':'client',
-          displayName:profile.display_name||remoteUser.email||'Client',email:remoteUser.email||''});
+          displayName:profile.display_name||profile.username||remoteUser.email||'Client',email:profile.username?'':remoteUser.email||''});
       }catch{if(active&&current===sequence)setUser(null);}
       finally{if(active&&current===sequence)setReady(true);}
     };
@@ -53,7 +54,13 @@ export function AuthProvider({children}:{children:ReactNode}){
   },[revision]);
   const signIn=useCallback(async(identifier:string,password:string):Promise<boolean>=>{
     if(supabase){
-      const {error}=await supabase.auth.signInWithPassword({email:identifier.trim(),password});
+      const loginId=identifier.trim();
+      // Existing administrators/clients can still sign in with email; new clients use username.
+      let email=loginId;
+      if(!loginId.includes('@')){
+        try{email=usernameLoginEmail(loginId);}catch{return false;}
+      }
+      const {error}=await supabase.auth.signInWithPassword({email,password});
       if(error)return false;
       setReady(false);setRevision(n=>n+1);
       return true;

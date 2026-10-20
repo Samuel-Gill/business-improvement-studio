@@ -4,13 +4,14 @@ import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {changeCloudClientStatus,createCloudClient,listProfiles,listClientScopes,saveClientScope,type ClientProfile} from '../services/cloudService';
 import {useStudioStore} from '../store/useStudioStore';
 import type {AssessmentScope} from '../types/assessment';
+import {isValidClientUsername,normalizeClientUsername} from '../services/usernameLogin';
 
 export function ClientDirectoryPage(){
   const [profiles,setProfiles]=useState<ClientProfile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]);
   const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true);
   const [editing,setEditing]=useState<string|null>(null),[selected,setSelected]=useState<string[]>([]),[preview,setPreview]=useState(false),[saving,setSaving]=useState(false);
   const [creating,setCreating]=useState(false),[showPassword,setShowPassword]=useState(false);
-  const [clientName,setClientName]=useState(''),[clientEmail,setClientEmail]=useState(''),[password,setPassword]=useState('');
+  const [firstName,setFirstName]=useState(''),[lastName,setLastName]=useState(''),[clientUsername,setClientUsername]=useState(''),[password,setPassword]=useState('');
   const [search,setSearch]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[industryFilter,setIndustryFilter]=useState('all'),[domainFilter,setDomainFilter]=useState('all');
   const [statusWorking,setStatusWorking]=useState<string|null>(null);
   const domains=useStudioStore(s=>s.domains),bank=useStudioStore(s=>s.bank);
@@ -28,7 +29,7 @@ export function ClientDirectoryPage(){
   const filtered=clients.filter(p=>{
     const query=search.trim().toLowerCase();
     const scope=scopes.find(s=>s.owner_id===p.id)?.domain_ids||available.map(d=>d.id);
-    return (!query||[p.display_name,p.email,p.organizationName,p.industry].some(text=>text.toLowerCase().includes(query)))
+    return (!query||[p.display_name,p.username||'',p.email,p.organizationName,p.industry].some(text=>text.toLowerCase().includes(query)))
       &&(statusFilter==='all'||(statusFilter==='active')===p.is_active)
       &&(industryFilter==='all'||industryFilter===p.industry)
       &&(domainFilter==='all'||scope.includes(domainFilter));
@@ -46,12 +47,13 @@ export function ClientDirectoryPage(){
   const create=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setError('');setMessage('');
     if(password.length<12){setError('Choose a temporary password with at least 12 characters.');return;}
+    if(!isValidClientUsername(clientUsername)){setError('Username must be 3–32 characters, start with a letter, and contain only letters, numbers, _ or -.');return;}
     setSaving(true);
     try{
-      await createCloudClient({displayName:clientName.trim(),email:clientEmail.trim(),password});
-      setClientName('');setClientEmail('');setPassword('');setCreating(false);setShowPassword(false);
+      await createCloudClient({firstName:firstName.trim(),lastName:lastName.trim(),username:normalizeClientUsername(clientUsername),password});
+      setFirstName('');setLastName('');setClientUsername('');setPassword('');setCreating(false);setShowPassword(false);
       await refresh();
-      setMessage('Client account created. Share the temporary password privately. Organization details are collected at first login; password self-service is a future enhancement.');
+      setMessage('Client account created. Share the username and temporary password privately. The client will enter their contact email in Organization Profile to receive notifications.');
     }catch(e){setError(e instanceof Error?e.message:'Client creation failed');}
     finally{setSaving(false);}
   };
@@ -74,15 +76,16 @@ export function ClientDirectoryPage(){
     {message&&<div role="status"><InfoBanner>{message}</InfoBanner></div>}
     {creating&&<section className="panel p-5 sm:p-7 space-y-5" aria-label="Create client account">
       <div className="flex gap-3 items-start"><div className="p-3 rounded-xl bg-brand-50 dark:bg-[#1b405a]"><Users size={21} className="text-brand-700 dark:text-sky-300"/></div>
-        <div><h2 className="section-title">Create a client account</h2><p className="muted text-sm mt-1">The account is created securely in Supabase Authentication. No password is stored in this page or the profile table.</p></div></div>
+        <div><h2 className="section-title">Create a client account</h2><p className="muted text-sm mt-1">The account is created securely in Supabase Authentication. The client signs in with a username and password. Supabase Authentication securely manages the password; contact emails are collected in Organization Profile.</p></div></div>
       <form className="grid md:grid-cols-2 gap-4" onSubmit={e=>void create(e)}>
-        <div><label htmlFor="new-client-name" className="text-sm font-semibold block mb-2">Client contact name</label><input id="new-client-name" className="input" autoComplete="name" required minLength={2} maxLength={120} placeholder="Contact full name" value={clientName} onChange={e=>setClientName(e.target.value)}/></div>
-        <div><label htmlFor="new-client-email" className="text-sm font-semibold block mb-2">Login email</label><input id="new-client-email" className="input" type="email" autoComplete="off" required maxLength={254} placeholder="client@company.com" value={clientEmail} onChange={e=>setClientEmail(e.target.value)}/></div>
+        <div><label htmlFor="new-client-first-name" className="text-sm font-semibold block mb-2">First name</label><input id="new-client-first-name" className="input" autoComplete="given-name" required minLength={1} maxLength={70} placeholder="First name" value={firstName} onChange={e=>setFirstName(e.target.value)}/></div>
+        <div><label htmlFor="new-client-last-name" className="text-sm font-semibold block mb-2">Last name</label><input id="new-client-last-name" className="input" autoComplete="family-name" required minLength={1} maxLength={70} placeholder="Last name" value={lastName} onChange={e=>setLastName(e.target.value)}/></div>
+        <div className="md:col-span-2"><label htmlFor="new-client-username" className="text-sm font-semibold block mb-2">Unique login username</label><input id="new-client-username" className="input" autoComplete="off" required minLength={3} maxLength={32} autoCapitalize="characters" spellCheck={false} placeholder="E.g. TSG01" value={clientUsername} onChange={e=>setClientUsername(e.target.value.toUpperCase())}/><p className="muted text-xs mt-2">Choose a unique username: 3–32 characters, beginning with a letter. Letters, numbers, hyphens and underscores only. Duplicate usernames are rejected by Supabase.</p></div>
         <div className="md:col-span-2"><label htmlFor="new-client-password" className="text-sm font-semibold block mb-2">Temporary password (12+ characters)</label>
           <div className="flex gap-2"><input id="new-client-password" className="input flex-1" type={showPassword?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Use a unique strong password"/>
             <button type="button" className="btn-secondary" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
           <p className="muted text-xs mt-2">Share the password via a secure channel; do not send it in ordinary email. It is not recoverable from this form.</p></div>
-        <div className="md:col-span-2 flex flex-wrap gap-3 items-center"><button className="btn-primary" type="submit" disabled={saving||password.length<12}><KeyRound size={17}/>{saving?'Creating account…':'Create client account'}</button><button className="btn-secondary" type="button" onClick={()=>setCreating(false)} disabled={saving}>Cancel</button></div>
+        <div className="md:col-span-2 flex flex-wrap gap-3 items-center"><button className="btn-primary" type="submit" disabled={saving||password.length<12||!isValidClientUsername(clientUsername)||!firstName.trim()||!lastName.trim()}><KeyRound size={17}/>{saving?'Creating account…':'Create client account'}</button><button className="btn-secondary" type="button" onClick={()=>setCreating(false)} disabled={saving}>Cancel</button></div>
       </form>
     </section>}
     <section className="grid grid-cols-2 md:grid-cols-3 gap-3" aria-label="Client account totals">
@@ -91,7 +94,7 @@ export function ClientDirectoryPage(){
     <section className="panel p-4 sm:p-5 space-y-3" aria-label="Search and filter clients">
       <div className="flex gap-2 items-center font-semibold text-sm"><Filter size={17}/>Find clients <span className="muted font-normal">({filtered.length} results)</span></div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <div className="relative"><Search size={17} className="absolute left-3 top-3.5 text-slate-400"/><input className="input pl-10" aria-label="Search clients" placeholder="Name, company, or email" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+        <div className="relative"><Search size={17} className="absolute left-3 top-3.5 text-slate-400"/><input className="input pl-10" aria-label="Search clients" placeholder="Name, username, company, or contact email" value={search} onChange={e=>setSearch(e.target.value)}/></div>
         <select className="input" aria-label="Filter industry" value={industryFilter} onChange={e=>setIndustryFilter(e.target.value)}><option value="all">All industries</option>{industries.map(industry=><option key={industry} value={industry}>{industry}</option>)}</select>
         <select className="input" aria-label="Filter client status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">All account statuses</option><option value="active">Active clients</option><option value="inactive">Inactive clients</option></select>
         <select className="input" aria-label="Filter assigned assessment area" value={domainFilter} onChange={e=>setDomainFilter(e.target.value)}><option value="all">All assessment areas</option>{available.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select>
@@ -105,7 +108,8 @@ export function ClientDirectoryPage(){
           <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
             <div className="min-w-0 space-y-1"><div className="flex flex-wrap gap-2 items-center"><h2 className="font-bold text-lg">{profile.organizationName||profile.display_name}</h2><span className={`tiny-badge ${profile.is_active?'':'opacity-70'}`}>{profile.is_active?'Active':'Inactive'}</span></div>
               {profile.organizationName&&<p className="text-sm muted">Contact: {profile.display_name}</p>}
-              <p className="text-sm muted break-all">{profile.email}</p>
+              {profile.username&&<p className="text-sm font-semibold">Username: {profile.username}</p>}
+              <p className="text-sm muted break-all">{profile.email?`Contact email: ${profile.email}`:'Contact email: awaiting organization profile'}</p>
               <p className="text-xs muted">{profile.industry||'Industry not provided'} · {scope.length} assigned area(s) · Created {new Date(profile.created_at).toLocaleDateString()}</p>
             </div>
             <div className="flex flex-wrap gap-2 items-center">

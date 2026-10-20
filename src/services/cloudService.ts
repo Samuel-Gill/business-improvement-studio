@@ -88,24 +88,26 @@ export async function saveCloudQuestion(question:AssessmentQuestion,position:num
   const {error}=await client().from('question_bank').update({content:question,active,position}).eq('id',question.id);
   if(error)throw error;
 }
-export type ClientProfile={id:string;email:string;display_name:string;role:string;created_at:string;is_active:boolean;industry:string;organizationName:string};
+export type ClientProfile={id:string;email:string;display_name:string;first_name:string|null;last_name:string|null;username:string|null;role:string;created_at:string;is_active:boolean;industry:string;organizationName:string};
 export async function listProfiles():Promise<ClientProfile[]>{
   const [profiles,organizations]=await Promise.all([
-    client().from('profiles').select('id,email,display_name,role,created_at,is_active').order('created_at',{ascending:false}),
+    client().from('profiles').select('id,email,display_name,first_name,last_name,username,role,created_at,is_active').order('created_at',{ascending:false}),
     client().from('organization_profiles').select('owner_id,data')
   ]);
   if(profiles.error)throw profiles.error;
   if(organizations.error)throw organizations.error;
   const companies=new Map<string,CompanyInfo>((organizations.data||[]).map((row:{owner_id:string;data:unknown}):[string,CompanyInfo]=>[row.owner_id,row.data as CompanyInfo]));
-  return ((profiles.data||[]) as {id:string;email:string;display_name:string;role:string;created_at:string;is_active:boolean}[]).map(row=>({
+  return ((profiles.data||[]) as {id:string;email:string;display_name:string;first_name:string|null;last_name:string|null;username:string|null;role:string;created_at:string;is_active:boolean}[]).map(row=>({
     ...row,
+    // New username accounts use an internal Supabase Auth identity, never a notification recipient.
+    email:row.username?(companies.get(row.id)?.contactEmail||''):row.email,
     industry:companies.get(row.id)?.industry||'',
     organizationName:companies.get(row.id)?.organizationName||''
   }));
 }
-export async function createCloudClient(data:{email:string;displayName:string;password:string}):Promise<void>{
+export async function createCloudClient(data:{firstName:string;lastName:string;username:string;password:string}):Promise<void>{
   const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'create',...data}});
-  if(error||result?.error)throw new Error(result?.error||error?.message||'Could not create client');
+  if(error||result?.error)throw new Error(await describeEdgeFunctionFailure(error,result,'Could not create client'));
 }
 export async function changeCloudClientStatus(clientId:string,active:boolean):Promise<void>{
   const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'set-active',clientId,active}});

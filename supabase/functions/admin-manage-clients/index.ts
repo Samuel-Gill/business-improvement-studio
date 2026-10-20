@@ -22,23 +22,40 @@ Deno.serve(async req=>{
   let body:Record<string,unknown>;
   try{body=await req.json();if(!body||typeof body!=='object'||Array.isArray(body))throw new Error();}catch{return json({error:'Invalid request'},400);}
   if(body.action==='create'){
-    const email=typeof body.email==='string'?body.email.trim().toLowerCase():'',
-      name=typeof body.displayName==='string'?body.displayName.trim():'',
+    const firstName=typeof body.firstName==='string'?body.firstName.trim():'',
+      lastName=typeof body.lastName==='string'?body.lastName.trim():'',
+      username=typeof body.username==='string'?body.username.trim().toUpperCase():'',
       password=typeof body.password==='string'?body.password:'';
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return json({error:'Enter a valid client email address'},400);
-    if(name.length<2||name.length>120)return json({error:'Client name must be 2–120 characters'},400);
+    if(!firstName||firstName.length>70||!lastName||lastName.length>70)return json({error:'Enter a first and last name (up to 70 characters each)'},400);
+    if(!/^[A-Z][A-Z0-9_-]{2,31}$/.test(username))return json({error:'Username must be 3–32 characters, start with a letter, and contain only letters, numbers, hyphens or underscores'},400);
     if(password.length<12||password.length>128)return json({error:'Use a password between 12 and 128 characters'},400);
-    const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:name}});
-    if(createError||!created.user)return json({error:createError?.message||'Account could not be created'},400);
-    // The existing auth.users trigger normally creates the profile; synchronize
-    // the display name without giving the new account elevated privileges.
+    const {data:duplicate,error:duplicateError}=await admin.from('profiles').select('id').ilike('username',username).maybeSingle();
+    if(duplicateError)return json({error:'Could not verify username availability. Apply the client username SQL migration first.'},503);
+    if(duplicate)return json({error:`Username ${username} already exists. Choose another.`},409);
+    const name=`${firstName} ${lastName}`;
+    // Supabase Auth requires an email login identifier. This non-deliverable internal
+    // identity is NEVER a notification destination; the client supplies a real
+    // contact email in Organization Profile during first-login onboarding.
+    const email=`${username.toLowerCase()}@client-login.tsg.invalid`;
+    const {data:created,error:createError}=await admin.auth.admin.createUser({
+      email,password,email_confirm:true,
+      user_metadata:{display_name:name,first_name:firstName,last_name:lastName,username}
+    });
+    if(createError||!created.user){
+      const reason=createError?.message||'Account could not be created';
+      const duplicateAuth=/already|registered|exists|duplicate|unique/i.test(reason);
+      return json({error:duplicateAuth?`Username ${username} already exists. Choose another.`:reason},duplicateAuth?409:400);
+    }
+    // Preserve existing trigger/RLS, and store the admin-chosen identity separately.
     const {data:clientProfile,error:profileError}=await admin.from('profiles')
-      .update({display_name:name}).eq('id',created.user.id).eq('role','client').select('id').maybeSingle();
+      .update({username,first_name:firstName,last_name:lastName,display_name:name})
+      .eq('id',created.user.id).eq('role','client').select('id').maybeSingle();
     if(profileError||!clientProfile){
       await admin.auth.admin.deleteUser(created.user.id);
-      return json({error:'Account profile setup failed; new account was rolled back'},500);
+      if(profileError?.code==='23505')return json({error:`Username ${username} already exists. Choose another.`},409);
+      return json({error:'Account profile setup failed. Apply the username migration, then retry. New account creation was rolled back.'},500);
     }
-    return json({id:created.user.id,email,displayName:name});
+    return json({id:created.user.id,username,displayName:name});
   }
   if(body.action==='set-active'){
     const id=typeof body.clientId==='string'?body.clientId:'',active=body.active;

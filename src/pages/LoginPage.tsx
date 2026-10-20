@@ -3,7 +3,6 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {ArrowRight,BarChart3,CheckCircle2,Eye,EyeOff,LockKeyhole,ShieldCheck,Sparkles} from 'lucide-react';
 import {useAuth} from '../auth/AuthProvider';
 import {appConfig} from '../config/appConfig';
-import {backendEnabled} from '../services/supabaseClient';
 
 function returnPath(value: unknown): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value === '/login') return '/';
@@ -28,7 +27,7 @@ export function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      if (!await signIn(identifier,password)) setError('Sign-in failed. Check your email and password, or contact your administrator.');
+      if (!await signIn(identifier,password)) setError('Sign-in failed. Check your username or email and password, or contact your administrator.');
     } catch {setError('Sign-in service is unavailable. Please try again.');}
     finally {setSubmitting(false);}
   }
@@ -65,8 +64,8 @@ export function LoginPage() {
         <h2 className="text-[33px] sm:text-[40px] font-extrabold tracking-tight leading-tight text-[#10263e]">Welcome back<span className="text-[#1682c8]">.</span></h2>
         <p className="mt-3 text-[#5c7186] text-sm sm:text-base leading-relaxed">Sign in to continue to your business assessment workspace.</p>
         <form onSubmit={handleSubmit} className="mt-9 space-y-5" noValidate>
-          <div><label htmlFor="login-identifier" className="block text-sm font-bold text-[#243e58] mb-2">{backendEnabled?'Email address':'Username or email'}</label>
-            <input id="login-identifier" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={identifier} onChange={event=>{setIdentifier(event.target.value);setError('');}} placeholder={backendEnabled?"Enter your email address":"Enter your username or email"} className="w-full h-[54px] rounded-2xl border border-[#d4e0ec] bg-white px-4 text-[#132943] shadow-sm outline-none focus:border-[#2c89c8] focus:ring-4 focus:ring-[#268ace]/15 transition placeholder:text-[#94a3b5]"/></div>
+          <div><label htmlFor="login-identifier" className="block text-sm font-bold text-[#243e58] mb-2">Username or email</label>
+            <input id="login-identifier" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={identifier} onChange={event=>{setIdentifier(event.target.value);setError('');}} placeholder="Enter your username or email" className="w-full h-[54px] rounded-2xl border border-[#d4e0ec] bg-white px-4 text-[#132943] shadow-sm outline-none focus:border-[#2c89c8] focus:ring-4 focus:ring-[#268ace]/15 transition placeholder:text-[#94a3b5]"/></div>
           <div><div className="flex items-center justify-between mb-2"><label htmlFor="login-password" className="block text-sm font-bold text-[#243e58]">Password</label></div>
             <div className="relative"><input id="login-password" name="password" type={showPassword?'text':'password'} autoComplete="current-password" required value={password} onChange={event=>{setPassword(event.target.value);setError('');}} placeholder="Enter your password" className="w-full h-[54px] rounded-2xl border border-[#d4e0ec] bg-white pl-4 pr-14 text-[#132943] shadow-sm outline-none focus:border-[#2c89c8] focus:ring-4 focus:ring-[#268ace]/15 transition placeholder:text-[#94a3b5]"/>
               <button type="button" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword?'Hide password':'Show password'} aria-pressed={showPassword} className="absolute right-2 top-1/2 -translate-y-1/2 p-3 rounded-xl text-[#62768e] hover:text-[#135f99] hover:bg-[#ecf5fb] transition">{showPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div></div>

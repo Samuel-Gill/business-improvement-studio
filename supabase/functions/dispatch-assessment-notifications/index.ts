@@ -69,7 +69,18 @@ Deno.serve(async req=>{
   const {data:ownerProfile}=await admin.from('profiles').select('display_name,is_active').eq('id',record.owner_id).maybeSingle();
   const {data:ownerAuth,error:ownerError}=await admin.auth.admin.getUserById(record.owner_id);
   if(ownerError)return json({error:'Unable to resolve account email'},502);
-  const ownerEmail=ownerAuth.user?.email||'';
+  // Supabase Auth email for username accounts is a non-deliverable sign-in
+  // identity. Use the real contact email provided in Organization Profile for
+  // client notifications, while retaining the legacy email path unchanged.
+  const authEmail=ownerAuth.user?.email||'';
+  let ownerEmail=authEmail;
+  if(authEmail.toLowerCase().endsWith('@client-login.tsg.invalid')){
+    const {data:organization,error:organizationError}=await admin.from('organization_profiles')
+      .select('data').eq('owner_id',record.owner_id).maybeSingle();
+    if(organizationError)return json({error:'Unable to load client contact information'},502);
+    ownerEmail=typeof organization?.data?.contactEmail==='string'
+      ?organization.data.contactEmail.trim():'';
+  }
   const org=String(record.data?.company?.organizationName||'Client organization').slice(0,120);
   const name=String(ownerProfile?.display_name||record.data?.company?.contactPerson||'there').split(/\s+/)[0].slice(0,80);
   const assessmentType=record.data?.type==='quick'?'Quick':'Detailed';
@@ -90,7 +101,7 @@ Deno.serve(async req=>{
     // Do not strand this event as pending when there is no row in `reports`.
     const recipient=kind==='admin_submission'?adminEmail:ownerEmail;
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)){
-      results.push({kind,status:'failed',error:'Recipient email missing'});continue;
+      results.push({kind,status:'failed',error:kind==='admin_submission'?'Administrator recipient email missing':'Client contact email missing. Ask the client to complete Organization Profile.'});continue;
     }
     const {data:claimed,error:claimError}=await admin.rpc('claim_assessment_notification',{p_assessment_id:id,p_kind:kind});
     if(claimError){
