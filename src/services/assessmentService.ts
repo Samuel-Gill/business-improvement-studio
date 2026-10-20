@@ -12,6 +12,8 @@ export const companySchema = z.object({
   firstName:z.string().max(70).optional(), lastName:z.string().max(70).optional(),
   businessPhone:z.string().max(35).optional(), mobilePhone:z.string().max(35).optional(),
   city:z.string().max(90).optional(), state:z.string().max(90).optional(), zipCode:z.string().max(20).optional(),
+  // Permissive here for backwards compatibility; the editable profile validates its format.
+  ein:z.string().max(10).optional(),
   contactPhone:z.string().max(35).optional(), website:z.union([z.url(),z.literal('')]).optional(),
   countryState:z.string().max(90).optional(), revenueRange:z.string().optional(),
   yearsInBusiness:z.number().min(0).max(300).optional(), employees:z.number().int().min(0).max(100000000).optional(),
@@ -65,7 +67,11 @@ export function createAssessment(company:CompanyInfo,type:AssessmentType,overrid
   const snapshot=(bank?bank.map(q=>({...provisionalClassification(q),conditionalRules:q.conditionalRules?[...q.conditionalRules]:undefined})):createQuestionSnapshot(overrides))
     .filter(q=>(!selectedDomains||selectedDomains.includes(q.domain))&&(type==='quick'?q.quickAssessment:q.detailedAssessment));
   if(selectedDomains&&(!selectedDomains.length||!snapshot.length))throw new Error('The assigned assessment areas have no applicable questions. Ask your consultant to update your assessment configuration.');
-  return {id:crypto.randomUUID(), selectedDomains:selectedDomains?[...selectedDomains]:undefined, domainNames:domainNames?{...domainNames}:undefined, company:{...company,assessmentType:type},type,answers:{},
+  // EIN is profile-only: never copy a business tax ID into assessment records,
+  // report JSON snapshots or their eventual exports.
+  const assessmentCompany={...company,assessmentType:type};
+  delete assessmentCompany.ein;
+  return {id:crypto.randomUUID(), selectedDomains:selectedDomains?[...selectedDomains]:undefined, domainNames:domainNames?{...domainNames}:undefined, company:assessmentCompany,type,answers:{},
     questionBankVersion:bank?`cloud-${new Date().toISOString()}`:questionBankLabel(overrides),questionSnapshot:snapshot,
     createdAt:now,updatedAt:now,stage:'draft',reviewStatus:'pending',emailStatus:'not_sent'};
 }

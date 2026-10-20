@@ -34,6 +34,8 @@ export interface CompanyInfo {
   // New organization profiles additionally store the separated contact/address values.
   firstName?:string; lastName?:string; businessPhone?:string; mobilePhone?:string;
   city?:string; state?:string; zipCode?:string;
+  // Optional US business tax identifier. Keep in the profile, not in assessment snapshots.
+  ein?:string;
   contactPhone?:string; website?:string; countryState?:string; revenueRange?:string;
   yearsInBusiness?:number; employees?:number; mainChallenges?:string; assessmentReason?:string;
 }

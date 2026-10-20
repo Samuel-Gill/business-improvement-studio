@@ -18,7 +18,11 @@ export const organizationProfileSchema=companySchema.omit({
   mobilePhone:z.union([z.literal(''),phone]).optional(),
   city:z.string().trim().max(90).optional(),
   state:z.string().trim().max(90).optional(),
-  zipCode:z.string().trim().max(20).optional()
+  zipCode:z.string().trim().max(20).optional(),
+  ein:z.string().trim().refine(
+    value => value==='' || /^(?:\d{9}|\d{2}-\d{7})$/.test(value),
+    'Enter a 9-digit EIN in XX-XXXXXXX format, or leave blank'
+  ).optional()
 });
 
 export type OrganizationProfileInput=z.input<typeof organizationProfileSchema>;
@@ -57,7 +61,8 @@ export function organizationProfileDefaults(profile:Partial<CompanyInfo>,type:As
     mobilePhone:profile.mobilePhone||'',
     city:profile.city??location.city,
     state:profile.state??location.state,
-    zipCode:profile.zipCode??location.zipCode
+    zipCode:profile.zipCode??location.zipCode,
+    ein:profile.ein||''
   };
 }
 
@@ -66,10 +71,12 @@ export function organizationProfileToCompany(input:OrganizationProfileInput):Com
   const values=organizationProfileSchema.parse(input);
   const city=values.city||'';
   const region=[values.state,values.zipCode].filter(Boolean).join(' ');
+  const einDigits=values.ein?.replace(/\D/g,'')||'';
   return companySchema.parse({
     ...values,
     contactPerson:`${values.firstName} ${values.lastName}`,
     contactPhone:values.businessPhone,
+    ein:einDigits?`${einDigits.slice(0,2)}-${einDigits.slice(2)}`:undefined,
     countryState:[city,region].filter(Boolean).join(', ')
   });
 }

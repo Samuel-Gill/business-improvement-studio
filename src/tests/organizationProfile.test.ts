@@ -38,4 +38,24 @@ describe('organization profile backwards compatibility',()=>{
     expect(form.state).toBe('');
     expect(form.zipCode).toBe('');
   });
+  it('accepts and normalizes an optional EIN without changing previous profiles',()=>{
+    const form=organizationProfileDefaults(legacy,'quick');
+    expect(form.ein).toBe('');
+    expect(organizationProfileSchema.safeParse({...form,ein:''}).success).toBe(true);
+    expect(organizationProfileSchema.safeParse({...form,ein:'12-3456789'}).success).toBe(true);
+    expect(organizationProfileSchema.safeParse({...form,ein:'123456789'}).success).toBe(true);
+    expect(organizationProfileSchema.safeParse({...form,ein:'123-456789'}).success).toBe(false);
+    expect(organizationProfileSchema.safeParse({...form,ein:'12345678'}).success).toBe(false);
+    const company=organizationProfileToCompany({...form,ein:'123456789'});
+    expect(company.ein).toBe('12-3456789');
+    expect(organizationProfileDefaults(company,'quick').ein).toBe('12-3456789');
+  });
+  it('keeps EIN out of generated assessment records and reports',async()=>{
+    const {createAssessment}=await import('../services/assessmentService');
+    const form=organizationProfileDefaults(legacy,'quick');
+    const company=organizationProfileToCompany({...form,ein:'12-3456789'});
+    const assessment=createAssessment(company,'quick');
+    expect(assessment.company.ein).toBeUndefined();
+    expect(JSON.stringify(assessment)).not.toContain('12-3456789');
+  });
 });
