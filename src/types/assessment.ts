@@ -31,6 +31,8 @@ export interface AssessmentQuestion {
   transformationElementId?:string; transformationElementName?:string;
   processDescription?:string; processExample?:string; whyItMatters?:string;
   classificationNeedsReview?:boolean;
+  // Metadata from an imported consulting workbook (not included in maturity scoring).
+  sourceTargetRating?:number; sourceWorkbook?:string; sourceWorksheet?:string; importBatch?:string;
   scoringRule?:'standard'|'informational'; conditionalRules?:ConditionalRule[];
   notApplicableAllowed?:boolean;
 }
