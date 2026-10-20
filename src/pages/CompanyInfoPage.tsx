@@ -2,32 +2,32 @@ import {useEffect,useState} from 'react';
 import {useNavigate,useSearchParams} from 'react-router-dom';
 import {useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
-import {z} from 'zod';
 import {ArrowRight,LockKeyhole} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
-import {companySchema,createAssessment} from '../services/assessmentService';
+import {createAssessment} from '../services/assessmentService';
+import {organizationProfileSchema,organizationProfileDefaults,organizationProfileToCompany,type OrganizationProfileInput} from '../services/organizationProfile';
 import {useStudioStore} from '../store/useStudioStore';
 import {appConfig,currentRetentionNotice,shouldSendReportEmail,isPresentationMode} from '../config/appConfig';
 import type {AssessmentType} from '../types/assessment';
 import {backendEnabled} from '../services/supabaseClient';
-type FormInput=z.input<typeof companySchema>;
+type FormInput=OrganizationProfileInput;
 const industries=['Professional services','Retail & ecommerce','Manufacturing','Wholesale & distribution','Construction','Hospitality','Healthcare','Education','Technology','Financial services','Nonprofit','Other'];
 export function CompanyInfoPage(){const navigate=useNavigate();const [params]=useSearchParams();const type:AssessmentType=params.get('type')==='detailed'?'detailed':'quick';
   const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides);
   const profile=useStudioStore(s=>s.organizationProfile),saveProfile=useStudioStore(s=>s.saveOrganizationProfile),profileError=useStudioStore(s=>s.profileError);
   const existing=useStudioStore(s=>s.records).find(r=>!r.isDemo)?.company;
   const [notice,setNotice]=useState('');
-  const {register,handleSubmit,reset,formState:{errors,isSubmitting}}=useForm<FormInput>({resolver:zodResolver(companySchema),defaultValues:{assessmentType:type,consent:false}});
-  useEffect(()=>{if(backendEnabled&&(profile||existing))reset({...existing,...profile,assessmentType:type,consent:profile?.consent||false});},[profile,reset,type]);
+  const {register,handleSubmit,reset,formState:{errors,isSubmitting}}=useForm<FormInput>({resolver:zodResolver(organizationProfileSchema),defaultValues:{assessmentType:type,consent:false}});
+  useEffect(()=>{if(backendEnabled&&(profile||existing))reset(organizationProfileDefaults({...existing,...profile},type));},[profile,existing,reset,type]);
   const onSubmit=async (raw:FormInput)=>{
     setNotice('');
-    try{const company=companySchema.parse(raw);
+    try{const company=organizationProfileToCompany(raw);
       if(!company.numberOfLocations)throw new Error('Please enter the number of locations.');
       if(backendEnabled){await saveProfile({...company,organizationSize:undefined});navigate('/assess');return;}
       const record=createAssessment(company,type,overrides);await upsert(record);navigate(`/assess/questions/${record.id}`);
     }catch(e){setNotice(e instanceof Error?e.message:'Unable to save organization details. Please retry.');}
   };
-  const field=(name:'organizationName'|'countryState'|'website'|'contactPerson'|'contactEmail'|'contactPhone',label:string,placeholder='',required=false,kind='text')=><div key={name}>
+  const field=(name:'organizationName'|'city'|'state'|'zipCode'|'website'|'firstName'|'lastName'|'contactEmail'|'businessPhone'|'mobilePhone',label:string,placeholder='',required=false,kind='text')=><div key={name}>
     <label className="field-label" htmlFor={`field-${name}`}>{label} {required&&<span className="text-rose-600">*</span>}</label>
     <input id={`field-${name}`} type={kind} placeholder={placeholder} className="input" {...register(name)}/>
     {(errors as Record<string,{message?:string}>)[name]?.message&&<p role="alert" className="text-rose-600 text-xs mt-1.5">{(errors as Record<string,{message?:string}>)[name].message}</p>}
@@ -39,13 +39,13 @@ export function CompanyInfoPage(){const navigate=useNavigate();const [params]=us
         <div className="grid md:grid-cols-2 gap-5">{field('organizationName','Organization name','E.g. Samuel Labs',true)}
           <div><label className="field-label" htmlFor="industry">Industry <span className="text-rose-600">*</span></label><select className="input" id="industry" {...register('industry')} defaultValue=""><option value="" disabled>Select your industry</option>{industries.map(x=><option key={x}>{x}</option>)}</select>{errors.industry&&<p className="text-rose-600 text-xs mt-1.5">{errors.industry.message}</p>}</div>
           <div><label className="field-label" htmlFor="locations">No. of locations <span className="text-rose-600">*</span></label><input id="locations" type="number" min="1" required className="input" placeholder="E.g. 3" {...register('numberOfLocations',{setValueAs:v=>v===''?undefined:Number(v)})}/>{errors.numberOfLocations&&<p role="alert" className="text-rose-600 text-xs mt-1.5">{errors.numberOfLocations.message}</p>}</div>
-          {field('countryState','City / State','E.g. Philadelphia, PA')}{field('website','Website','https://example.com')}
+          {field('city','City','E.g. Philadelphia')}{field('state','State / Province','E.g. PA')}{field('zipCode','ZIP / Postal code','E.g. 19103')}{field('website','Website','https://example.com')}
           <div><label className="field-label" htmlFor="revenue">Annual revenue range (optional)</label><select className="input" id="revenue" {...register('revenueRange')}><option value="">Prefer not to say</option>{['Under 250K','250K–1M','1M–5M','5M–25M','Above 25M'].map(x=><option key={x}>{x}</option>)}</select></div>
           <div><label className="field-label" htmlFor="years">Years in business (optional)</label><input type="number" min="0" max="300" id="years" className="input" {...register('yearsInBusiness',{setValueAs:v=>v===''?undefined:Number(v)})}/></div>
           <div><label className="field-label" htmlFor="employees">Number of employees (optional)</label><input type="number" min="0" id="employees" className="input" {...register('employees',{setValueAs:v=>v===''?undefined:Number(v)})}/></div>
         </div></div>
       <div className="panel p-6 sm:p-8"><h2 className="font-bold text-lg mb-6 text-navy-900 dark:text-white">Your contact information</h2>
-        <div className="grid md:grid-cols-2 gap-5">{field('contactPerson','Contact person','Full name',true)}{field('contactEmail','Contact email','you@company.com',true,'email')}{field('contactPhone','Contact phone','Optional')}
+        <div className="grid md:grid-cols-2 gap-5">{field('firstName','First name','E.g. Alex',true)}{field('lastName','Last name','E.g. Morgan',true)}{field('contactEmail','Contact email','you@company.com',true,'email')}{field('businessPhone','Business phone','E.g. (215) 555-0100',true,'tel')}{field('mobilePhone','Mobile phone','Optional',false,'tel')}
           <div><label className="field-label" htmlFor="reason">Reason for assessment (optional)</label><input className="input" id="reason" {...register('assessmentReason')} placeholder="E.g. Growth planning"/></div></div>
         <div className="mt-5"><label className="field-label" htmlFor="challenges">Main business challenges (optional)</label><textarea className="input min-h-28" rows={3} id="challenges" {...register('mainChallenges')} placeholder="Tell us what you would most like to improve..."/></div>
       </div>

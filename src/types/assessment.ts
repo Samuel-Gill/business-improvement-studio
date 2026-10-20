@@ -30,6 +30,10 @@ export interface AssessmentQuestion {
 export interface CompanyInfo {
   organizationName:string; industry:string; organizationSize?:string; numberOfLocations?:number; contactPerson:string; contactEmail:string;
   assessmentType: AssessmentType; consent:boolean;
+  // Keep the original combined fields for historical assessments, PDF reports and emails.
+  // New organization profiles additionally store the separated contact/address values.
+  firstName?:string; lastName?:string; businessPhone?:string; mobilePhone?:string;
+  city?:string; state?:string; zipCode?:string;
   contactPhone?:string; website?:string; countryState?:string; revenueRange?:string;
   yearsInBusiness?:number; employees?:number; mainChallenges?:string; assessmentReason?:string;
 }

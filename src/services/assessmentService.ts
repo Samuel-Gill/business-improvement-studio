@@ -8,6 +8,10 @@ export const companySchema = z.object({
   numberOfLocations:z.number().int().min(1,'Enter at least one location').max(1000000).optional(),
   contactPerson:z.string().trim().min(2,'Enter your name').max(100), contactEmail:z.email('Enter a valid email address'),
   assessmentType:z.enum(['quick','detailed']), consent:z.boolean().refine(Boolean,'Consent is required to submit the assessment'),
+  // Optional here to keep older assessment snapshots valid and readable.
+  firstName:z.string().max(70).optional(), lastName:z.string().max(70).optional(),
+  businessPhone:z.string().max(35).optional(), mobilePhone:z.string().max(35).optional(),
+  city:z.string().max(90).optional(), state:z.string().max(90).optional(), zipCode:z.string().max(20).optional(),
   contactPhone:z.string().max(35).optional(), website:z.union([z.url(),z.literal('')]).optional(),
   countryState:z.string().max(90).optional(), revenueRange:z.string().optional(),
   yearsInBusiness:z.number().min(0).max(300).optional(), employees:z.number().int().min(0).max(100000000).optional(),
