@@ -1,0 +1,638 @@
+{
+  "source": "User-provided Finance & Accounting markdown business process list",
+  "notes": "No POPIT/Transformation element or subprocess was supplied. All entries have Domain Element Business Process. Question wording preserved.",
+  "questions": [
+    {
+      "id": "FIN-BP-001",
+      "ordinal": 1,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Journal entry processing",
+      "question": "Are journals authorized, supported, and posted to the correct ledger and period?"
+    },
+    {
+      "id": "FIN-BP-002",
+      "ordinal": 2,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Accruals and deferrals",
+      "question": "Is accruals and deferrals documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-003",
+      "ordinal": 3,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "G/L reconciliation",
+      "question": "Is g/l reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-004",
+      "ordinal": 4,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Ledger and parallel accounting",
+      "question": "Is ledger and parallel accounting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-005",
+      "ordinal": 5,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Supplier invoice processing",
+      "question": "Are invoice approvals, duplicate checks, and three-way matching effective?"
+    },
+    {
+      "id": "FIN-BP-006",
+      "ordinal": 6,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Payment runs and approvals",
+      "question": "Are payment proposals reviewed and bank detail changes independently controlled?"
+    },
+    {
+      "id": "FIN-BP-007",
+      "ordinal": 7,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Supplier account reconciliation",
+      "question": "Is supplier account reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-008",
+      "ordinal": 8,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "AP aging and exceptions",
+      "question": "Is ap aging and exceptions documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-009",
+      "ordinal": 9,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Customer invoice accounting",
+      "question": "Is customer invoice accounting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-010",
+      "ordinal": 10,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Cash application",
+      "question": "Are incoming receipts matched promptly with minimal unapplied cash?"
+    },
+    {
+      "id": "FIN-BP-011",
+      "ordinal": 11,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Dunning and collections",
+      "question": "Is dunning and collections documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-012",
+      "ordinal": 12,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "AR aging and reconciliation",
+      "question": "Is ar aging and reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-013",
+      "ordinal": 13,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Asset acquisition and capitalization",
+      "question": "Is asset acquisition and capitalization documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-014",
+      "ordinal": 14,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Depreciation runs",
+      "question": "Is depreciation runs documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-015",
+      "ordinal": 15,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Transfers and impairment",
+      "question": "Is transfers and impairment documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-016",
+      "ordinal": 16,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Asset retirement and reconciliation",
+      "question": "Is asset retirement and reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-017",
+      "ordinal": 17,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Bank account administration",
+      "question": "Is bank account administration documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-018",
+      "ordinal": 18,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Electronic bank statements",
+      "question": "Is electronic bank statements documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-019",
+      "ordinal": 19,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Bank reconciliation",
+      "question": "Is bank reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-020",
+      "ordinal": 20,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Debt and investments",
+      "question": "Is debt and investments documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-021",
+      "ordinal": 21,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "FX and hedging",
+      "question": "Is fx and hedging documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-022",
+      "ordinal": 22,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Counterparty risk management",
+      "question": "Is counterparty risk management documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-023",
+      "ordinal": 23,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Cash position reporting",
+      "question": "Is cash position reporting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-024",
+      "ordinal": 24,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Liquidity forecasting",
+      "question": "Is liquidity forecasting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-025",
+      "ordinal": 25,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Cash pooling and funding",
+      "question": "Is cash pooling and funding documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-026",
+      "ordinal": 26,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Period close orchestration",
+      "question": "Are close tasks assigned, evidenced, monitored and completed on schedule?"
+    },
+    {
+      "id": "FIN-BP-027",
+      "ordinal": 27,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Foreign currency valuation",
+      "question": "Is foreign currency valuation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-028",
+      "ordinal": 28,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Subledger reconciliation",
+      "question": "Is subledger reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-029",
+      "ordinal": 29,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Year-end close",
+      "question": "Is year-end close documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-030",
+      "ordinal": 30,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Statutory statements",
+      "question": "Is statutory statements documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-031",
+      "ordinal": 31,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Management financial reports",
+      "question": "Is management financial reports documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-032",
+      "ordinal": 32,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Financial statement mapping",
+      "question": "Is financial statement mapping documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-033",
+      "ordinal": 33,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Indirect tax determination",
+      "question": "Is indirect tax determination documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-034",
+      "ordinal": 34,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Withholding tax",
+      "question": "Is withholding tax documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-035",
+      "ordinal": 35,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Tax reconciliation and reporting",
+      "question": "Is tax reconciliation and reporting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-036",
+      "ordinal": 36,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Cross-company postings",
+      "question": "Is cross-company postings documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-037",
+      "ordinal": 37,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Intercompany reconciliation",
+      "question": "Is intercompany reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-038",
+      "ordinal": 38,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Intercompany settlement",
+      "question": "Is intercompany settlement documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-039",
+      "ordinal": 39,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Credit limit administration",
+      "question": "Is credit limit administration documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-040",
+      "ordinal": 40,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Credit exposure monitoring",
+      "question": "Is credit exposure monitoring documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-041",
+      "ordinal": 41,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Credit reviews",
+      "question": "Is credit reviews documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-042",
+      "ordinal": 42,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Collections strategy",
+      "question": "Is collections strategy documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-043",
+      "ordinal": 43,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Overdue follow-up",
+      "question": "Is overdue follow-up documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-044",
+      "ordinal": 44,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Collection performance",
+      "question": "Is collection performance documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-045",
+      "ordinal": 45,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Dispute case handling",
+      "question": "Is dispute case handling documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-046",
+      "ordinal": 46,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Deduction investigation",
+      "question": "Is deduction investigation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-047",
+      "ordinal": 47,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Dispute resolution",
+      "question": "Is dispute resolution documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-048",
+      "ordinal": 48,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Consolidation data collection",
+      "question": "Is consolidation data collection documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-049",
+      "ordinal": 49,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Intercompany elimination",
+      "question": "Is intercompany elimination documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-050",
+      "ordinal": 50,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Group reporting",
+      "question": "Is group reporting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-051",
+      "ordinal": 51,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Exchange rate governance",
+      "question": "Is exchange rate governance documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-052",
+      "ordinal": 52,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Currency valuation",
+      "question": "Is currency valuation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-053",
+      "ordinal": 53,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "FX gain and loss reconciliation",
+      "question": "Is fx gain and loss reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-054",
+      "ordinal": 54,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Ledger-specific accounting",
+      "question": "Is ledger-specific accounting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-055",
+      "ordinal": 55,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Accounting principle adjustments",
+      "question": "Is accounting principle adjustments documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-056",
+      "ordinal": 56,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Expense claims",
+      "question": "Is expense claims documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-057",
+      "ordinal": 57,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Employee reimbursements",
+      "question": "Is employee reimbursements documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-058",
+      "ordinal": 58,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Travel advances",
+      "question": "Is travel advances documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-059",
+      "ordinal": 59,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Project cost capture",
+      "question": "Is project cost capture documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-060",
+      "ordinal": 60,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "WIP and capitalization",
+      "question": "Is wip and capitalization documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-061",
+      "ordinal": 61,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Project settlement",
+      "question": "Is project settlement documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-062",
+      "ordinal": 62,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Revenue contract assessment",
+      "question": "Is revenue contract assessment documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-063",
+      "ordinal": 63,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Revenue recognition",
+      "question": "Is revenue recognition documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-064",
+      "ordinal": 64,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Deferred revenue reconciliation",
+      "question": "Is deferred revenue reconciliation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-065",
+      "ordinal": 65,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Lease contract setup",
+      "question": "Is lease contract setup documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-066",
+      "ordinal": 66,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "ROU asset and liability accounting",
+      "question": "Is rou asset and liability accounting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-067",
+      "ordinal": 67,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Lease remeasurement",
+      "question": "Is lease remeasurement documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-068",
+      "ordinal": 68,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Segregation of duties",
+      "question": "Are incompatible financial roles identified, mitigated and periodically reviewed?"
+    },
+    {
+      "id": "FIN-BP-069",
+      "ordinal": 69,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Approval and posting controls",
+      "question": "Is approval and posting controls documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-070",
+      "ordinal": 70,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Audit trail monitoring",
+      "question": "Is audit trail monitoring documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-071",
+      "ordinal": 71,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Payment file generation",
+      "question": "Is payment file generation documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-072",
+      "ordinal": 72,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Payment exceptions",
+      "question": "Is payment exceptions documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-073",
+      "ordinal": 73,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Receipt matching",
+      "question": "Is receipt matching documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-074",
+      "ordinal": 74,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Procure-to-pay MM/FI",
+      "question": "Is procure-to-pay mm/fi documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-075",
+      "ordinal": 75,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Order-to-cash SD/FI",
+      "question": "Is order-to-cash sd/fi documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-076",
+      "ordinal": 76,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Payroll and external interfaces",
+      "question": "Is payroll and external interfaces documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-077",
+      "ordinal": 77,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Budget-to-actual reporting",
+      "question": "Is budget-to-actual reporting documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-078",
+      "ordinal": 78,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Cost allocations",
+      "question": "Is cost allocations documented, controlled, measured and consistently executed?"
+    },
+    {
+      "id": "FIN-BP-079",
+      "ordinal": 79,
+      "domain": "Finance & Accounting",
+      "domainElement": "Business Process",
+      "businessProcess": "Profitability reporting",
+      "question": "Is profitability reporting documented, controlled, measured and consistently executed?"
+    }
+  ]
+}
