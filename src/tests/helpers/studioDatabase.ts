@@ -24,7 +24,7 @@ export async function createStudioDatabase(){
     GRANT USAGE ON SCHEMA public TO anon,authenticated;
     SELECT set_config('request.jwt.claim.role','service_role',false);
   `);
-  const files=(await readdir(new URL('../../../supabase/migrations/',import.meta.url))).filter(name=>name.endsWith('.sql')&&name!==NEW_MIGRATION).sort();
+  const files=(await readdir(new URL('../../../supabase/migrations/',import.meta.url))).filter(name=>name.endsWith('.sql')&&name<NEW_MIGRATION).sort();
   for(const file of files)await db.exec(await migrationText(file));
   await db.exec(`INSERT INTO auth.users(id,email) VALUES('${ADMIN}','admin@example.test'),('${CLIENT}','one@example.test'),('${OTHER}','two@example.test');
     UPDATE public.profiles SET role='admin' WHERE id='${ADMIN}';

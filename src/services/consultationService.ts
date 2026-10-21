@@ -48,3 +48,13 @@ export async function saveConsultationReview(record:InitialConsultation,observat
   const {data,error}=await client().rpc('save_consultation_review',{p_consultation_id:record.id,p_expected_revision:record.revision,p_observations:observations,p_status:status});
   if(error)throw error;return data;
 }
+
+/** Permanently delete an entire consultation with its answers, consultant review and audit rows.
+ * The database RPC enforces active-admin authorization and an optimistic revision check. */
+export async function deleteInitialConsultation(id:string,expectedRevision:number):Promise<void>{
+  const {data,error}=await client().rpc('delete_initial_consultation',{
+    p_consultation_id:id,p_expected_revision:expectedRevision
+  });
+  if(error)throw error;
+  if(data!==true)throw new Error('The deletion was not confirmed. Reload the consultation before trying again.');
+}

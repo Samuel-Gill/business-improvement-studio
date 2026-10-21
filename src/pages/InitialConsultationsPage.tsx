@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
-import {Link,useNavigate} from 'react-router-dom';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {ArrowRight,FileSpreadsheet,Plus,Search,Upload} from 'lucide-react';
 import type {WorkBook} from 'xlsx';
 import {InfoBanner,PageHeading} from '../components/ui/Elements';
@@ -84,6 +84,7 @@ function ConsultationImport(){
   </section>;
 }
 export function InitialConsultationsPage(){
+  const location=useLocation();const deleted=location.state as {deletedConsultation?:string}|null;
   const [records,setRecords]=useState<InitialConsultation[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[importing,setImporting]=useState(false),[search,setSearch]=useState(''),[status,setStatus]=useState('all');
   const load=async()=>{setLoading(true);setError('');try{setRecords(await listInitialConsultations());}catch(e){setError(studioError(e,'Unable to load consultations.'));}finally{setLoading(false);}};
   useEffect(()=>{void load();},[]);
@@ -92,6 +93,7 @@ export function InitialConsultationsPage(){
     <PageHeading eyebrow="ADMIN / CONSULTANT WORKSPACE" title="Initial Consultations" description="Import client responses and keep consultant reviews in one private workspace."
       action={<button type="button" className="btn-primary" onClick={()=>setImporting(value=>!value)}><Plus size={18}/>{importing?'Close import':'Import Consultation'}</button>}/>
     {error&&<div role="alert"><InfoBanner tone="warning">{error} <button className="underline" onClick={()=>void load()}>Retry</button></InfoBanner></div>}
+    {deleted?.deletedConsultation&&<div role="status"><InfoBanner tone="success">“{deleted.deletedConsultation}” and all associated questions, answers, reviews and audit history were permanently deleted. You can import the same workbook again.</InfoBanner></div>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{[{label:'Total consultations',value:records.length},{label:'Pending review',value:records.filter(r=>r.status==='imported').length},{label:'In review',value:records.filter(r=>r.status==='in_review').length},{label:'Reviewed',value:records.filter(r=>r.status==='reviewed').length}].map(kpi=><div className="panel p-5" key={kpi.label}><p className="muted text-sm font-semibold">{kpi.label}</p><p className="text-3xl font-extrabold mt-3">{loading?'—':kpi.value}</p></div>)}</div>
     {importing&&<ConsultationImport/>}
     <section className="panel p-5 sm:p-7 space-y-4"><h2 className="section-title">Recent consultation imports</h2><div className="grid sm:grid-cols-[1fr_auto] gap-3"><input aria-label="Search consultations" placeholder="Search client, username, organization or title" className="input" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Filter consultation review status" className="input" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All review statuses</option>{Object.entries(CONSULTATION_STATUS_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>

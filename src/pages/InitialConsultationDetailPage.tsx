@@ -1,8 +1,8 @@
 import {useCallback,useEffect,useState} from 'react';
-import {Link,useLocation,useParams} from 'react-router-dom';
-import {ArrowLeft,CheckCircle2,Save} from 'lucide-react';
+import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
+import {ArrowLeft,CheckCircle2,Save,Trash2} from 'lucide-react';
 import {InfoBanner,PageHeading} from '../components/ui/Elements';
-import {readConsultationAudit,readInitialConsultation,saveConsultationItem,saveConsultationReview,studioError} from '../services/consultationService';
+import {deleteInitialConsultation,readConsultationAudit,readInitialConsultation,saveConsultationItem,saveConsultationReview,studioError} from '../services/consultationService';
 import {CONSULTATION_STATUS_LABELS,type ConsultationAuditEntry,type ConsultationItem,type ConsultationStatus,type InitialConsultation} from '../types/consultation';
 
 function ItemEditor({item,onSaved,onDirty}:{item:ConsultationItem;onSaved:(result:{item:ConsultationItem;consultation:InitialConsultation})=>void;onDirty:(id:string,dirty:boolean)=>void}){
@@ -29,17 +29,18 @@ function ItemEditor({item,onSaved,onDirty}:{item:ConsultationItem;onSaved:(resul
   </article>;
 }
 export function InitialConsultationDetailPage(){
-  const {id}=useParams();const location=useLocation();
+  const {id}=useParams();const location=useLocation();const navigate=useNavigate();
   const [record,setRecord]=useState<InitialConsultation|null>(null),[items,setItems]=useState<ConsultationItem[]>([]),[audit,setAudit]=useState<ConsultationAuditEntry[]>([]);
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[saving,setSaving]=useState(false),[search,setSearch]=useState(''),[pending,setPending]=useState(false),[page,setPage]=useState(0);
   const [observations,setObservations]=useState(''),[status,setStatus]=useState<ConsultationStatus>('imported'),[dirtyIds,setDirtyIds]=useState<Set<string>>(new Set());
+  const [confirmingDelete,setConfirmingDelete]=useState(false),[deleteText,setDeleteText]=useState(''),[deleting,setDeleting]=useState(false);
   const state=location.state as {duplicate?:boolean;imported?:boolean}|null;
   const load=async()=>{
     setLoading(true);setError('');
     try{const data=await readInitialConsultation(id||'');setRecord(data.consultation);setItems(data.items);setObservations(data.consultation.observations);setStatus(data.consultation.status);setDirtyIds(new Set());setAudit(await readConsultationAudit(id||''));}
     catch(e){setError(studioError(e,'Unable to load consultation.'));}finally{setLoading(false);}
   };
-  useEffect(()=>{void load();},[id]);
+  useEffect(()=>{setConfirmingDelete(false);setDeleteText('');void load();},[id]);
   const summaryDirty=!!record&&(observations!==record.observations||status!==record.status);
   const unsaved=dirtyIds.size>0||summaryDirty;
   useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(unsaved){event.preventDefault();event.returnValue='';}};window.addEventListener('beforeunload',warn);return ()=>window.removeEventListener('beforeunload',warn);},[unsaved]);
@@ -52,6 +53,17 @@ export function InitialConsultationDetailPage(){
     setSaving(true);setError('');setMessage('');
     try{const result=await saveConsultationReview(record,observations,status);setRecord(result);setStatus(result.status);setMessage('Consultation summary saved.');void readConsultationAudit(record.id).then(setAudit).catch(()=>setMessage('Consultation summary saved. Review history could not be refreshed; reload to retry.'));}
     catch(e){setError(studioError(e,'Unable to save the summary.'));}finally{setSaving(false);}
+  };
+  const removeConsultation=async()=>{
+    if(deleting||saving||unsaved||deleteText!=='DELETE'||!record)return;
+    setDeleting(true);setError('');setMessage('');
+    try{
+      await deleteInitialConsultation(record.id,record.revision);
+      navigate('/admin/consultations',{replace:true,state:{deletedConsultation:record.title}});
+    }catch(e){
+      setError(studioError(e,'Unable to delete this consultation. No data was removed. Reload and try again.'));
+      setConfirmingDelete(false);setDeleteText('');setDeleting(false);
+    }
   };
   const leavePage=()=>!unsaved||window.confirm('Some review edits have not been saved. Leave this page?');
   return <div className="max-w-6xl space-y-6">
@@ -71,6 +83,22 @@ export function InitialConsultationDetailPage(){
     <div className="flex flex-wrap gap-3 items-center"><input className="input flex-1 min-w-48" aria-label="Search consultation items" placeholder="Search question, answer or topic" value={search} disabled={dirtyIds.size>0} onChange={e=>{setSearch(e.target.value);setPage(0);}}/><label className="flex gap-2 text-sm"><input type="checkbox" checked={pending} disabled={dirtyIds.size>0} onChange={e=>{setPending(e.target.checked);setPage(0);}}/>Unreviewed only</label></div>
     <div className="space-y-4">{filtered.slice(displayPage*20,displayPage*20+20).map(item=><ItemEditor key={item.id} item={item} onDirty={onDirty} onSaved={result=>{onDirty(result.item.id,false);setItems(previous=>previous.map(row=>row.id===result.item.id?result.item:row));setRecord(previous=>previous&&previous.revision>result.consultation.revision?previous:result.consultation);setStatus(current=>current===record.status?result.consultation.status:current);void readConsultationAudit(record.id).then(setAudit).catch(()=>{});}}/>)}{!filtered.length&&<div className="panel p-6 muted">No questions match these filters.</div>}</div>
     {filtered.length>20&&<div className="flex flex-wrap gap-3 items-center"><button className="btn-secondary" disabled={!displayPage||dirtyIds.size>0} onClick={()=>setPage(displayPage-1)}>Previous questions</button><span className="text-sm muted">{displayPage*20+1}–{Math.min(displayPage*20+20,filtered.length)} of {filtered.length}</span><button className="btn-secondary" disabled={(displayPage+1)*20>=filtered.length||dirtyIds.size>0} onClick={()=>setPage(displayPage+1)}>Next questions</button></div>}
+    <section className="panel border border-rose-300 dark:border-rose-800 p-5 space-y-3" aria-label="Delete consultation">
+      <h2 className="section-title text-rose-700 dark:text-rose-300">Delete consultation</h2>
+      <p className="text-sm muted">Permanently remove this consultation, all {record.item_count} imported questions and answers, consultant remarks, scores, and review history. This cannot be undone. The client's formal assessments and other consultations will not be affected. You may then re-import the same Excel for this client.</p>
+      {!confirmingDelete?
+        <button type="button" className="btn-secondary text-rose-700 dark:text-rose-300" disabled={saving||deleting||unsaved} onClick={()=>{setConfirmingDelete(true);setDeleteText('');}}><Trash2 size={17}/>Delete consultation…</button>:
+        <div className="rounded-xl border border-rose-300 dark:border-rose-800 p-4 space-y-3">
+          <p className="text-sm font-semibold">You are deleting “{record.title}” for {record.original_client_name} ({record.original_username}). Type DELETE to confirm permanent removal of this consultation and its entire review history.</p>
+          <label className="field-label" htmlFor="confirm-consultation-deletion">Confirmation text<input id="confirm-consultation-deletion" className="input mt-2" autoComplete="off" spellCheck={false} value={deleteText} disabled={deleting} placeholder="Type DELETE" onChange={event=>setDeleteText(event.target.value)}/></label>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className="btn-secondary" disabled={deleting} onClick={()=>{setConfirmingDelete(false);setDeleteText('');}}>Cancel</button>
+            <button type="button" className="btn-primary bg-rose-700 hover:bg-rose-800" disabled={deleting||saving||unsaved||deleteText!=='DELETE'} onClick={()=>void removeConsultation()}><Trash2 size={17}/>{deleting?'Deleting…':'Permanently delete consultation'}</button>
+          </div>
+        </div>
+      }
+      {unsaved&&<p className="text-xs text-rose-700 dark:text-rose-300">Save or discard unsaved review changes before deleting.</p>}
+    </section>
     <details className="panel p-5"><summary className="cursor-pointer font-bold">Recent review history ({audit.length} most recent events)</summary><p className="text-xs muted mt-2">Complete previous and new values are retained in the administrator-only audit table.</p><ul className="mt-4 space-y-2 text-xs muted">{audit.map(entry=><li className="break-words" key={entry.id}>{new Date(entry.changed_at).toLocaleString()} · {entry.action.replaceAll('_',' ')}{entry.item_id?` · Question ${items.find(item=>item.id===entry.item_id)?.position||entry.item_id}`:''} · Administrator {entry.actor_id}</li>)}</ul></details>
   </div>;
 }
