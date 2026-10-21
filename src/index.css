@@ -7,6 +7,34 @@ body{margin:0;background:#f3f6fb;color:#1b2c42;min-width:320px}
 .dark body{background:#0a1624;color:#e8f1fb}
 *{box-sizing:border-box}
 button,input,textarea,select{font:inherit}
+
+/* Plain content should not suggest that it is an editable text field.
+   Keep text selectable/copyable: cursor styling must not use user-select:none. */
+body { cursor: default; }
+
+/* Preserve the insertion cursor on actual text-entry surfaces. */
+:where(
+  input:not(:disabled):not([readonly]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  textarea:not(:disabled):not([readonly]),
+  [contenteditable="true"],
+  [contenteditable=""],
+  [contenteditable="plaintext-only"],
+  [role="textbox"]
+) { cursor: text; }
+
+/* Keep obvious interactive controls recognizable, including their child text/icons. */
+:where(
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  [role="button"],
+  [role="link"],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  input[type="file"]:not(:disabled)
+) { cursor: pointer; }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #59bbeb;outline-offset:3px}
 @layer components{
  .panel{@apply bg-white dark:bg-[#13273a] border border-slate-200 dark:border-slate-700/70 rounded-2xl shadow-panel}
