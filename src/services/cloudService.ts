@@ -69,10 +69,20 @@ export async function removeCloudAssessment(id:string):Promise<void>{
   const {error}=await client().from('assessments').delete().eq('id',id);
   if(error)throw error;
 }
+// Question banks can exceed Supabase's default 1,000-row response cap after multiple domain imports.
+// Fetch stable, deterministic pages so new assessments and admin lists never silently omit questions.
+const QUESTION_BANK_PAGE_SIZE=500;
 export async function readCloudBank():Promise<AssessmentQuestion[]>{
-  const {data,error}=await client().from('question_bank').select('content').eq('active',true).order('position',{ascending:true});
-  if(error)throw error;
-  const bank=(data||[]).map(row=>row.content as AssessmentQuestion);
+  const bank:AssessmentQuestion[]=[];
+  for(let start=0;;start+=QUESTION_BANK_PAGE_SIZE){
+    const {data,error}=await client().from('question_bank').select('content')
+      .eq('active',true).order('position',{ascending:true}).order('id',{ascending:true})
+      .range(start,start+QUESTION_BANK_PAGE_SIZE-1);
+    if(error)throw error;
+    const page=data||[];
+    bank.push(...page.map(row=>row.content as AssessmentQuestion));
+    if(page.length<QUESTION_BANK_PAGE_SIZE)break;
+  }
   if(!bank.length)throw new Error('The published question bank is empty. Ask an administrator to load the initial migration.');
   // Clients may receive a filtered question bank; conditional source questions in excluded domains are intentionally unavailable.
   const errors=validateQuestionBank(bank,true);
@@ -80,9 +90,17 @@ export async function readCloudBank():Promise<AssessmentQuestion[]>{
   return bank;
 }
 export async function listCloudQuestions(){
-  const {data,error}=await client().from('question_bank').select('id,content,position,active').order('position');
-  if(error)throw error;
-  return (data||[]) as {id:string;content:AssessmentQuestion;position:number;active:boolean}[];
+  const rows:{id:string;content:AssessmentQuestion;position:number;active:boolean}[]=[];
+  for(let start=0;;start+=QUESTION_BANK_PAGE_SIZE){
+    const {data,error}=await client().from('question_bank').select('id,content,position,active')
+      .order('position',{ascending:true}).order('id',{ascending:true})
+      .range(start,start+QUESTION_BANK_PAGE_SIZE-1);
+    if(error)throw error;
+    const page=(data||[]) as {id:string;content:AssessmentQuestion;position:number;active:boolean}[];
+    rows.push(...page);
+    if(page.length<QUESTION_BANK_PAGE_SIZE)break;
+  }
+  return rows;
 }
 export async function saveCloudQuestion(question:AssessmentQuestion,position:number,active=true):Promise<void>{
   const {error}=await client().from('question_bank').update({content:question,active,position}).eq('id',question.id);

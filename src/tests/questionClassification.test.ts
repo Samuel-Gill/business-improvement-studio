@@ -23,9 +23,13 @@ describe('Domain / Transformation classification',()=>{
     expect(classified.domainElementName).toBe('Master Data');
     expect(classified.transformationElementName).toBe('Technology');
   });
-  it('rejects unrecognized or missing selections for new questions',()=>{
+  it('requires Domain Element but allows POPIT to remain genuinely blank',()=>{
     expect(()=>applyQuestionClassification({...example,domainElementId:'unknown'},options,true)).toThrow('Domain Element');
-    expect(()=>applyQuestionClassification({...example,transformationElementId:undefined},options,true)).toThrow('Transformation');
+    expect(()=>applyQuestionClassification({...example,domainElementId:undefined},options,true)).toThrow('Domain Element');
+    const blank=applyQuestionClassification({...example,transformationElementId:undefined,transformationElementName:undefined},options,true);
+    expect(blank.transformationElementId).toBeUndefined();
+    expect(blank.transformationElementName).toBeUndefined();
+    expect(()=>applyQuestionClassification({...example,transformationElementId:'invalid'},options,true)).toThrow('Transformation');
   });
   it('keeps old questions unclassified until an administrator chooses values',()=>{
     const legacy=assessmentQuestions[0];

@@ -9,10 +9,12 @@ export interface QuestionClassificationOption {
 export interface AssessmentScope {owner_id:string;domain_ids:string[];updated_at?:string;}
 export const DOMAIN_LABELS: Record<string,string> = {
   legal:'Legal & Compliance', finance:'Finance & Accounting', operations:'Operations & Process',
-  hr:'People & Organization', technology:'Technology & Digital'
+  hr:'People & Organization', technology:'Technology & Digital',
+  'sales-distribution':'Sales & Distribution', 'materials-management':'Materials Management', integration:'Integration'
 };
 export const DOMAIN_SHORT: Record<string,string> = {
-  legal:'Legal', finance:'Finance', operations:'Operations', hr:'People', technology:'Technology'
+  legal:'Legal', finance:'Finance', operations:'Operations', hr:'People', technology:'Technology',
+  'sales-distribution':'Sales', 'materials-management':'Materials', integration:'Integration'
 };
 export type AssessmentType = 'quick'|'detailed';
 export type ResponseType = 'maturity'|'agreement'|'likelihood'|'yes_no_partial'|'single'|'multi'|'number'|'currency'|'percentage'|'date';
@@ -36,6 +38,7 @@ export interface AssessmentQuestion {
   classificationNeedsReview?:boolean;
   // Metadata from an imported consulting workbook (not included in maturity scoring).
   sourceTargetRating?:number; sourceWorkbook?:string; sourceWorksheet?:string; importBatch?:string;
+  sourceRecordId?:string; sourceQuestionOrigin?:string;
   scoringRule?:'standard'|'informational'; conditionalRules?:ConditionalRule[];
   notApplicableAllowed?:boolean;
 }

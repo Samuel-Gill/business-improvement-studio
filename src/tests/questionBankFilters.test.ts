@@ -75,6 +75,25 @@ describe('Question Bank search and cascading classification filters',()=>{
     expect(filtered({domain:'finance',status:'retired',domainElement:UNCLASSIFIED_FILTER})).toEqual(['LEGACY']);
     expect(filtered({domain:'finance',status:'active'})).toEqual(['BP-01','MD-01','MD-02']);
   });
+  it('supports Integration Target cascading filters without mixing classifications',()=>{
+    const integration:{id:string;content:AssessmentQuestion;position:number;active:boolean}={
+      id:'SD-INT-001',active:true,position:5,content:{...base,id:'SD-INT-001',domain:'integration',
+        domainElementId:'integration',domainElementName:'Integration',
+        processCategoryId:'cross-module',processCategoryName:'Cross-Module Integration',
+        subprocessId:'sap-fi',subprocessName:'Finance & Accounting',
+        transformationElementId:undefined,transformationElementName:undefined}
+    };
+    const all=[...rows,integration];
+    const choices=getQuestionBankFilterOptions(all,{domain:'integration',domainElement:'integration',category:'cross-module'},classifications,processes,objects);
+    expect(choices.activities).toEqual([{value:'sap-fi',label:'Finance & Accounting'}]);
+    const matches=filterQuestionBank(all,{...initial,domain:'integration',activity:'sap-fi'},[
+      ...domains,{id:'integration',label:'Integration',active:true,description:'',position:2}
+    ],processes);
+    expect(matches.map(row=>row.id)).toEqual(['SD-INT-001']);
+    expect(filterQuestionBank(all,{...initial,domain:'integration',popit:UNCLASSIFIED_FILTER},[
+      ...domains,{id:'integration',label:'Integration',active:true,description:'',position:2}
+    ],processes).map(row=>row.id)).toEqual(['SD-INT-001']);
+  });
   it('searches question wording, Data Object, and category labels',()=>{
     expect(filtered({domain:'finance',search:'bank details'})).toEqual(['MD-01']);
     expect(filtered({domain:'finance',search:'General Ledger'})).toEqual(['MD-02']);

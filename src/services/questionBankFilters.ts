@@ -10,6 +10,7 @@ export interface QuestionBankFilterState {
   domainElement:string;
   category:string;
   dataObject:string;
+  activity?:string;
   popit:string;
   status:'all'|'active'|'retired'|'review';
 }
@@ -45,7 +46,7 @@ export function getQuestionBankFilterOptions(
   const scoped=rows.filter(row=>!filters.domain||row.content.domain===filters.domain);
   const optionsFor=(kind:QuestionClassificationOption['kind'],key:(q:AssessmentQuestion)=>string,name:(q:AssessmentQuestion)=>string|undefined)=>{
     const configured=classificationOptions.filter(option=>option.kind===kind).map(option=>({value:option.id,label:option.label}));
-    const observed=scoped.map(row=>({value:key(row.content),label:name(row.content)||'Unclassified'}));
+    const observed=scoped.map(row=>({value:key(row.content),label:name(row.content)||'Not assigned'}));
     return orderedOptions([...configured,...observed]);
   };
   const domainElements=optionsFor('domain_element',domainElementKey,q=>q.domainElementName);
@@ -62,8 +63,11 @@ export function getQuestionBankFilterOptions(
     ...categoryScoped.filter(row=>row.content.dataObjectId||row.content.dataObjectName)
       .map(row=>({value:dataObjectKey(row.content),label:row.content.dataObjectName||'Unclassified'}))
   ]);
+  const activities=orderedOptions(categoryScoped.filter(row=>row.content.subprocessId)
+    .map(row=>({value:row.content.subprocessId!,label:row.content.subprocessName
+      ||processes.find(p=>p.id===row.content.subprocessId)?.name||row.content.subprocessId!})));
   const popit=optionsFor('change_element',popitKey,q=>q.transformationElementName);
-  return {domainElements,categories,dataObjects,popit};
+  return {domainElements,categories,dataObjects,activities,popit};
 }
 
 export function filterQuestionBank(
@@ -81,11 +85,12 @@ export function filterQuestionBank(
     if(filters.domainElement&&domainElementKey(q)!==filters.domainElement)return false;
     if(filters.category&&categoryKey(q)!==filters.category)return false;
     if(filters.dataObject&&dataObjectKey(q)!==filters.dataObject)return false;
+    if(filters.activity&&q.subprocessId!==filters.activity)return false;
     if(filters.popit&&popitKey(q)!==filters.popit)return false;
     if(!needle)return true;
     const haystack=[row.id,q.question,q.subcategory,q.processCategoryId,q.processCategoryName,
       processes.find(p=>p.id===q.processCategoryId)?.name,q.domainElementName,
-      q.dataObjectId,q.dataObjectName,q.transformationElementName,
+      q.dataObjectId,q.dataObjectName,q.subprocessId,q.subprocessName,q.transformationElementName,
       domains.find(d=>d.id===q.domain)?.label].filter(Boolean).join(' ').toLocaleLowerCase();
     return haystack.includes(needle);
   });
