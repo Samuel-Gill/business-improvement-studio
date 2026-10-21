@@ -4,7 +4,7 @@ import {DOMAIN_LABELS,type AssessmentQuestion,type AssessmentRecord} from '../ty
 import type {MaturityAssessment,MaturityFilters,MaturityGroup,MaturityMetric,OrganizationMaturity} from '../types/maturity';
 
 export const UNCLASSIFIED='__unclassified__';
-export type QuestionDimension='domain'|'domainElement'|'processCategory'|'changeElement'|'subprocess';
+export type QuestionDimension='domain'|'domainElement'|'processCategory'|'changeElement'|'subprocess'|'dataObject';
 export function dimensionValue(question:AssessmentQuestion,dimension:QuestionDimension):string{
   switch(dimension){
     case 'domain':return question.domain;
@@ -12,6 +12,7 @@ export function dimensionValue(question:AssessmentQuestion,dimension:QuestionDim
     case 'processCategory':return question.processCategoryId||(question.processCategoryName?`name:${question.processCategoryName}`:UNCLASSIFIED);
     case 'changeElement':return question.transformationElementId||(question.transformationElementName?`name:${question.transformationElementName}`:UNCLASSIFIED);
     case 'subprocess':return question.subprocessId||(question.subprocessName?`name:${question.subprocessName}`:UNCLASSIFIED);
+    case 'dataObject':return question.dataObjectId||(question.dataObjectName?`name:${question.dataObjectName}`:UNCLASSIFIED);
   }
 }
 export function dimensionLabel(question:AssessmentQuestion,dimension:QuestionDimension,record:AssessmentRecord):string{
@@ -24,10 +25,11 @@ export function dimensionLabel(question:AssessmentQuestion,dimension:QuestionDim
     case 'processCategory':return question.processCategoryName||(question.importBatch==='tsg-hr-business-process-20261020'?question.subcategory:undefined)||question.processCategoryId||'Unclassified';
     case 'changeElement':return question.transformationElementName||question.transformationElementId||'Unclassified';
     case 'subprocess':return question.subprocessName||question.subprocessId||'Unclassified';
+    case 'dataObject':return question.dataObjectName||question.dataObjectId||'Unclassified';
   }
 }
 export function questionMatches(question:AssessmentQuestion,filters:MaturityFilters):boolean{
-  return (['domain','domainElement','processCategory','changeElement','subprocess'] as const).every(dimension=>!filters[dimension]||dimensionValue(question,dimension)===filters[dimension]);
+  return (['domain','domainElement','processCategory','changeElement','subprocess','dataObject'] as const).every(dimension=>!filters[dimension]||dimensionValue(question,dimension)===filters[dimension]);
 }
 const submittedDate=(entry:MaturityAssessment)=>entry.record.submittedAt||entry.record.updatedAt||entry.record.createdAt;
 function metadataMatches(entry:MaturityAssessment,filters:MaturityFilters){
@@ -82,7 +84,7 @@ export function questionnaireSignature(record:AssessmentRecord):string{
     id:question.id,domain:question.domain,question:question.question,responseType:question.responseType,options:question.options,
     optionScores:question.optionScores,weight:question.weight,reverseScored:question.reverseScored||false,scoringRule:question.scoringRule||'standard',
     domainElement:dimensionValue(question,'domainElement'),changeElement:dimensionValue(question,'changeElement'),
-    processCategory:dimensionValue(question,'processCategory'),subprocess:dimensionValue(question,'subprocess')
+    processCategory:dimensionValue(question,'processCategory'),subprocess:dimensionValue(question,'subprocess'),dataObject:dimensionValue(question,'dataObject')
   })).sort((a,b)=>a.id.localeCompare(b.id))}));
 }
 export function buildMaturityInsights(source:MaturityAssessment[],filters:MaturityFilters){
@@ -110,14 +112,14 @@ export function buildMaturityInsights(source:MaturityAssessment[],filters:Maturi
   const individualTrend=matchingHistory.filter(entry=>!filters.organization||entry.ownerId===filters.organization).sort((a,b)=>submittedDate(a).localeCompare(submittedDate(b))||a.id.localeCompare(b.id))
     .map(entry=>({id:entry.id,period:submittedDate(entry).slice(0,10),...maturityMetric([entry])}));
   return {metric:maturityMetric(relevant),organizations,domains,changes:groupMaturity(relevant,'changeElement'),processes:groupMaturity(relevant,'processCategory'),
-    domainElements:groupMaturity(relevant,'domainElement'),subprocesses:groupMaturity(relevant,'subprocess'),
+    domainElements:groupMaturity(relevant,'domainElement'),subprocesses:groupMaturity(relevant,'subprocess'),dataObjects:groupMaturity(relevant,'dataObject'),
     weakest:scoredDomains[0]||null,strongest:scoredDomains.at(-1)||null,
     attention:organizations.filter(org=>org.score!==null&&org.score<3.4).length,
     questionnaireCount:new Set(relevant.map(entry=>questionnaireSignature(entry.record))).size,
     history:matchingHistory,selected:relevant,trend,individualTrend};
 }
 export function maturityFilterOptions(source:MaturityAssessment[],domain=''){
-  const dimensions:Record<QuestionDimension,Map<string,string>>={domain:new Map(),domainElement:new Map(),processCategory:new Map(),changeElement:new Map(),subprocess:new Map()};
+  const dimensions:Record<QuestionDimension,Map<string,string>>={domain:new Map(),domainElement:new Map(),processCategory:new Map(),changeElement:new Map(),subprocess:new Map(),dataObject:new Map()};
   for(const entry of source){
     if(entry.record.stage!=='submitted'||entry.record.isDemo)continue;
     for(const question of getQuestions(entry.record))for(const dimension of Object.keys(dimensions) as QuestionDimension[]){

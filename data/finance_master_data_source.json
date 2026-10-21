@@ -1,0 +1,415 @@
+{
+  "sourceFile": "MasterData-Finance&Accounting.xlsx",
+  "sourceSheet": "Sheet1",
+  "sourceColumns": [
+    "Domain",
+    "Domain Element",
+    "Master Data",
+    "Data Object"
+  ],
+  "domain": "finance",
+  "domainElement": "master-data",
+  "popitMethod": "information: designed questions explicitly assess data quality/control; not supplied by source workbook",
+  "items": [
+    {
+      "ordinal": 1,
+      "area": "General Ledger",
+      "dataObject": "G/L account",
+      "question": "How consistently are G/L accounts governed with approved descriptions, account ownership, posting controls, and periodic reviews of obsolete or duplicate accounts?",
+      "popit": "information",
+      "id": "FIN-MD-001",
+      "objectId": "tsg-fin-md-object-001",
+      "areaId": "tsg-fin-md-area-01"
+    },
+    {
+      "ordinal": 2,
+      "area": "General Ledger",
+      "dataObject": "Chart of accounts",
+      "question": "How effectively is the chart of accounts standardized and controlled so account definitions support accurate postings and consistent financial reporting?",
+      "popit": "information",
+      "id": "FIN-MD-002",
+      "objectId": "tsg-fin-md-object-002",
+      "areaId": "tsg-fin-md-area-01"
+    },
+    {
+      "ordinal": 3,
+      "area": "General Ledger",
+      "dataObject": "G/L company-code view",
+      "question": "How reliably are company-code-specific G/L account settings, including reconciliation, tax, and field-status controls, validated and maintained?",
+      "popit": "information",
+      "id": "FIN-MD-003",
+      "objectId": "tsg-fin-md-object-003",
+      "areaId": "tsg-fin-md-area-01"
+    },
+    {
+      "ordinal": 4,
+      "area": "General Ledger",
+      "dataObject": "Account group",
+      "question": "How consistently are account groups and their permitted account ranges, field requirements, and approval rules governed to prevent incorrect account setup?",
+      "popit": "information",
+      "id": "FIN-MD-004",
+      "objectId": "tsg-fin-md-object-004",
+      "areaId": "tsg-fin-md-area-01"
+    },
+    {
+      "ordinal": 5,
+      "area": "Business Partner - Supplier",
+      "dataObject": "Supplier BP general data",
+      "question": "How reliably are supplier business partner identity, address, tax, and contact details verified for accuracy, completeness, and duplication before activation?",
+      "popit": "information",
+      "id": "FIN-MD-005",
+      "objectId": "tsg-fin-md-object-005",
+      "areaId": "tsg-fin-md-area-02"
+    },
+    {
+      "ordinal": 6,
+      "area": "Business Partner - Supplier",
+      "dataObject": "Supplier company-code view",
+      "question": "How effectively are supplier company-code settings, including payment terms, reconciliation accounts, and payment blocks, validated and independently approved?",
+      "popit": "information",
+      "id": "FIN-MD-006",
+      "objectId": "tsg-fin-md-object-006",
+      "areaId": "tsg-fin-md-area-02"
+    },
+    {
+      "ordinal": 7,
+      "area": "Business Partner - Supplier",
+      "dataObject": "Supplier purchasing view",
+      "question": "How consistently are supplier purchasing attributes, including purchasing organization assignments and order currencies, maintained across procurement and finance?",
+      "popit": "information",
+      "id": "FIN-MD-007",
+      "objectId": "tsg-fin-md-object-007",
+      "areaId": "tsg-fin-md-area-02"
+    },
+    {
+      "ordinal": 8,
+      "area": "Business Partner - Supplier",
+      "dataObject": "Supplier bank details",
+      "question": "How effectively are changes to supplier bank details independently verified, approved, logged, and monitored to prevent erroneous or fraudulent payments?",
+      "popit": "information",
+      "id": "FIN-MD-008",
+      "objectId": "tsg-fin-md-object-008",
+      "areaId": "tsg-fin-md-area-02"
+    },
+    {
+      "ordinal": 9,
+      "area": "Business Partner - Customer",
+      "dataObject": "Customer BP general data",
+      "question": "How reliably are customer business partner identity, address, tax, and contact data validated, deduplicated, and periodically reviewed?",
+      "popit": "information",
+      "id": "FIN-MD-009",
+      "objectId": "tsg-fin-md-object-009",
+      "areaId": "tsg-fin-md-area-03"
+    },
+    {
+      "ordinal": 10,
+      "area": "Business Partner - Customer",
+      "dataObject": "Customer company-code view",
+      "question": "How consistently are customer company-code financial settings, including reconciliation accounts, payment terms, and dunning data, approved and maintained?",
+      "popit": "information",
+      "id": "FIN-MD-010",
+      "objectId": "tsg-fin-md-object-010",
+      "areaId": "tsg-fin-md-area-03"
+    },
+    {
+      "ordinal": 11,
+      "area": "Business Partner - Customer",
+      "dataObject": "Customer sales-area view",
+      "question": "How accurately are customer sales-area details, partner roles, billing settings, and finance-relevant attributes synchronized across sales and accounting?",
+      "popit": "information",
+      "id": "FIN-MD-011",
+      "objectId": "tsg-fin-md-object-011",
+      "areaId": "tsg-fin-md-area-03"
+    },
+    {
+      "ordinal": 12,
+      "area": "Business Partner - Customer",
+      "dataObject": "Customer bank details",
+      "question": "How consistently are customer bank and refund-payment details validated, access-controlled, and monitored for unauthorized changes?",
+      "popit": "information",
+      "id": "FIN-MD-012",
+      "objectId": "tsg-fin-md-object-012",
+      "areaId": "tsg-fin-md-area-03"
+    },
+    {
+      "ordinal": 13,
+      "area": "Bank",
+      "dataObject": "Bank master",
+      "question": "How reliably are bank master identifiers, routing details, and institution records validated against authoritative information and checked for duplicates?",
+      "popit": "information",
+      "id": "FIN-MD-013",
+      "objectId": "tsg-fin-md-object-013",
+      "areaId": "tsg-fin-md-area-04"
+    },
+    {
+      "ordinal": 14,
+      "area": "Bank",
+      "dataObject": "House bank",
+      "question": "How effectively are house bank records maintained with clear ownership, approved configuration, and regular reconciliation to authorized banking relationships?",
+      "popit": "information",
+      "id": "FIN-MD-014",
+      "objectId": "tsg-fin-md-object-014",
+      "areaId": "tsg-fin-md-area-04"
+    },
+    {
+      "ordinal": 15,
+      "area": "Bank",
+      "dataObject": "House bank account",
+      "question": "How consistently are house bank account identifiers, currencies, signatories, and payment configurations verified and updated under controlled approval?",
+      "popit": "information",
+      "id": "FIN-MD-015",
+      "objectId": "tsg-fin-md-object-015",
+      "areaId": "tsg-fin-md-area-04"
+    },
+    {
+      "ordinal": 16,
+      "area": "Bank",
+      "dataObject": "Bank account master",
+      "question": "How reliably are bank account master records reconciled to bank confirmations, ownership documentation, and approved account lifecycle changes?",
+      "popit": "information",
+      "id": "FIN-MD-016",
+      "objectId": "tsg-fin-md-object-016",
+      "areaId": "tsg-fin-md-area-04"
+    },
+    {
+      "ordinal": 17,
+      "area": "Asset Accounting",
+      "dataObject": "Fixed asset master",
+      "question": "How consistently are fixed asset master records created with accurate descriptions, useful lives, depreciation methods, cost assignments, and supporting approvals?",
+      "popit": "information",
+      "id": "FIN-MD-017",
+      "objectId": "tsg-fin-md-object-017",
+      "areaId": "tsg-fin-md-area-05"
+    },
+    {
+      "ordinal": 18,
+      "area": "Asset Accounting",
+      "dataObject": "Asset class",
+      "question": "How effectively are asset class definitions governed so capitalization thresholds, account determination, and depreciation rules remain consistent?",
+      "popit": "information",
+      "id": "FIN-MD-018",
+      "objectId": "tsg-fin-md-object-018",
+      "areaId": "tsg-fin-md-area-05"
+    },
+    {
+      "ordinal": 19,
+      "area": "Asset Accounting",
+      "dataObject": "Asset subnumber",
+      "question": "How reliably are asset subnumbers used and maintained to distinguish significant components, improvements, and disposals without duplicate or incomplete records?",
+      "popit": "information",
+      "id": "FIN-MD-019",
+      "objectId": "tsg-fin-md-object-019",
+      "areaId": "tsg-fin-md-area-05"
+    },
+    {
+      "ordinal": 20,
+      "area": "Treasury",
+      "dataObject": "Counterparty business partner",
+      "question": "How accurately are treasury counterparty records maintained with validated legal identity, settlement instructions, and relevant counterparty-risk information?",
+      "popit": "information",
+      "id": "FIN-MD-020",
+      "objectId": "tsg-fin-md-object-020",
+      "areaId": "tsg-fin-md-area-06"
+    },
+    {
+      "ordinal": 21,
+      "area": "Treasury",
+      "dataObject": "Security master",
+      "question": "How consistently are security master records validated for identifiers, instrument terms, currencies, maturity dates, and reliable valuation sources?",
+      "popit": "information",
+      "id": "FIN-MD-021",
+      "objectId": "tsg-fin-md-object-021",
+      "areaId": "tsg-fin-md-area-06"
+    },
+    {
+      "ordinal": 22,
+      "area": "Treasury",
+      "dataObject": "Financial instrument reference",
+      "question": "How reliably are financial instrument reference attributes, including rates, dates, payment schedules, and accounting classifications, controlled and reconciled?",
+      "popit": "information",
+      "id": "FIN-MD-022",
+      "objectId": "tsg-fin-md-object-022",
+      "areaId": "tsg-fin-md-area-06"
+    },
+    {
+      "ordinal": 23,
+      "area": "Credit Management",
+      "dataObject": "Credit profile",
+      "question": "How accurately are customer credit profiles maintained with documented credit ownership, risk ratings, and timely updates based on current evidence?",
+      "popit": "information",
+      "id": "FIN-MD-023",
+      "objectId": "tsg-fin-md-object-023",
+      "areaId": "tsg-fin-md-area-07"
+    },
+    {
+      "ordinal": 24,
+      "area": "Credit Management",
+      "dataObject": "Credit segment data",
+      "question": "How consistently are credit segment assignments and exposure-related data kept accurate and aligned with approved credit policies?",
+      "popit": "information",
+      "id": "FIN-MD-024",
+      "objectId": "tsg-fin-md-object-024",
+      "areaId": "tsg-fin-md-area-07"
+    },
+    {
+      "ordinal": 25,
+      "area": "Credit Management",
+      "dataObject": "Credit limit",
+      "question": "How effectively are customer credit limits supported by documented authorization, current financial analysis, periodic review, and controlled changes?",
+      "popit": "information",
+      "id": "FIN-MD-025",
+      "objectId": "tsg-fin-md-object-025",
+      "areaId": "tsg-fin-md-area-07"
+    },
+    {
+      "ordinal": 26,
+      "area": "Controlling Integration",
+      "dataObject": "Cost center",
+      "question": "How reliably are cost center master records maintained with correct organizational ownership, validity dates, responsible managers, and allocation attributes?",
+      "popit": "information",
+      "id": "FIN-MD-026",
+      "objectId": "tsg-fin-md-object-026",
+      "areaId": "tsg-fin-md-area-08"
+    },
+    {
+      "ordinal": 27,
+      "area": "Controlling Integration",
+      "dataObject": "Profit center",
+      "question": "How consistently are profit center definitions, hierarchies, and assignments validated to support accurate management and financial reporting?",
+      "popit": "information",
+      "id": "FIN-MD-027",
+      "objectId": "tsg-fin-md-object-027",
+      "areaId": "tsg-fin-md-area-08"
+    },
+    {
+      "ordinal": 28,
+      "area": "Controlling Integration",
+      "dataObject": "Internal order",
+      "question": "How effectively are internal order master records classified, assigned to responsible owners, and managed through creation, settlement, and closure?",
+      "popit": "information",
+      "id": "FIN-MD-028",
+      "objectId": "tsg-fin-md-object-028",
+      "areaId": "tsg-fin-md-area-08"
+    },
+    {
+      "ordinal": 29,
+      "area": "Controlling Integration",
+      "dataObject": "Activity type",
+      "question": "How reliably are activity type definitions, units of measure, and costing attributes maintained to support accurate activity allocation?",
+      "popit": "information",
+      "id": "FIN-MD-029",
+      "objectId": "tsg-fin-md-object-029",
+      "areaId": "tsg-fin-md-area-08"
+    },
+    {
+      "ordinal": 30,
+      "area": "Project Integration",
+      "dataObject": "Project definition",
+      "question": "How consistently are project definition records governed for responsible ownership, reporting attributes, planned dates, and integration with financial controls?",
+      "popit": "information",
+      "id": "FIN-MD-030",
+      "objectId": "tsg-fin-md-object-030",
+      "areaId": "tsg-fin-md-area-09"
+    },
+    {
+      "ordinal": 31,
+      "area": "Project Integration",
+      "dataObject": "WBS element",
+      "question": "How accurately are work breakdown structure elements created and maintained with valid hierarchies, budget ownership, settlement rules, and cost assignments?",
+      "popit": "information",
+      "id": "FIN-MD-031",
+      "objectId": "tsg-fin-md-object-031",
+      "areaId": "tsg-fin-md-area-09"
+    },
+    {
+      "ordinal": 32,
+      "area": "Intercompany",
+      "dataObject": "Trading partner assignment",
+      "question": "How effectively are trading partner identifiers kept complete and consistent across entities to support reliable intercompany elimination and reconciliation?",
+      "popit": "information",
+      "id": "FIN-MD-032",
+      "objectId": "tsg-fin-md-object-032",
+      "areaId": "tsg-fin-md-area-10"
+    },
+    {
+      "ordinal": 33,
+      "area": "Intercompany",
+      "dataObject": "Intercompany customer/supplier BP",
+      "question": "How reliably are intercompany customer and supplier business partner relationships synchronized, reconciled, and maintained across participating legal entities?",
+      "popit": "information",
+      "id": "FIN-MD-033",
+      "objectId": "tsg-fin-md-object-033",
+      "areaId": "tsg-fin-md-area-10"
+    },
+    {
+      "ordinal": 34,
+      "area": "Group Reporting",
+      "dataObject": "Consolidation unit",
+      "question": "How consistently are consolidation unit records mapped to valid legal entities, currencies, ownership structures, and financial reporting requirements?",
+      "popit": "information",
+      "id": "FIN-MD-034",
+      "objectId": "tsg-fin-md-object-034",
+      "areaId": "tsg-fin-md-area-11"
+    },
+    {
+      "ordinal": 35,
+      "area": "Group Reporting",
+      "dataObject": "Consolidation group",
+      "question": "How effectively are consolidation group structures, membership periods, and ownership relationships controlled and kept current for group reporting?",
+      "popit": "information",
+      "id": "FIN-MD-035",
+      "objectId": "tsg-fin-md-object-035",
+      "areaId": "tsg-fin-md-area-11"
+    },
+    {
+      "ordinal": 36,
+      "area": "Group Reporting",
+      "dataObject": "Financial statement item",
+      "question": "How reliably are financial statement item mappings, hierarchies, and accounting attributes maintained to ensure complete and consistent consolidated results?",
+      "popit": "information",
+      "id": "FIN-MD-036",
+      "objectId": "tsg-fin-md-object-036",
+      "areaId": "tsg-fin-md-area-11"
+    },
+    {
+      "ordinal": 37,
+      "area": "Lease Accounting",
+      "dataObject": "Lease contract",
+      "question": "How consistently are lease contract master records maintained with verified terms, commencement dates, payment schedules, and approvals for accounting?",
+      "popit": "information",
+      "id": "FIN-MD-037",
+      "objectId": "tsg-fin-md-object-037",
+      "areaId": "tsg-fin-md-area-12"
+    },
+    {
+      "ordinal": 38,
+      "area": "Lease Accounting",
+      "dataObject": "Leased object reference",
+      "question": "How accurately are leased object references associated with the correct lease agreements, assets, locations, and accounting records throughout their lifecycle?",
+      "popit": "information",
+      "id": "FIN-MD-038",
+      "objectId": "tsg-fin-md-object-038",
+      "areaId": "tsg-fin-md-area-12"
+    },
+    {
+      "ordinal": 39,
+      "area": "Employee Expenses",
+      "dataObject": "Employee BP reference",
+      "question": "How reliably are employee business partner references created, deduplicated, and synchronized with approved HR and expense-management records?",
+      "popit": "information",
+      "id": "FIN-MD-039",
+      "objectId": "tsg-fin-md-object-039",
+      "areaId": "tsg-fin-md-area-13"
+    },
+    {
+      "ordinal": 40,
+      "area": "Employee Expenses",
+      "dataObject": "Employee payment details",
+      "question": "How consistently are employee payment details protected, independently verified on change, and periodically reviewed to prevent incorrect reimbursements?",
+      "popit": "information",
+      "id": "FIN-MD-040",
+      "objectId": "tsg-fin-md-object-040",
+      "areaId": "tsg-fin-md-area-13"
+    }
+  ]
+}

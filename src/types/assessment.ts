@@ -26,6 +26,8 @@ export interface AssessmentQuestion {
   required:boolean; allowComments:boolean; helpText?:string; recommendationTags?:string[];
   processTypeId?:string; processCategoryId?:string; subprocessId?:string;
   processCategoryName?:string; subprocessName?:string;
+  // Optional, stable Master Data catalog association. Frozen on new assessment snapshots.
+  dataObjectId?:string; dataObjectName?:string;
   // Separate reusable classifications; optional for pre-existing questions.
   // Names are stored with question snapshots so historical labels remain stable.
   domainElementId?:string; domainElementName?:string;
@@ -36,6 +38,9 @@ export interface AssessmentQuestion {
   sourceTargetRating?:number; sourceWorkbook?:string; sourceWorksheet?:string; importBatch?:string;
   scoringRule?:'standard'|'informational'; conditionalRules?:ConditionalRule[];
   notApplicableAllowed?:boolean;
+}
+export interface MasterDataObjectOption {
+  id:string; domain_id:string; category_id:string; name:string; description:string;
 }
 export interface CompanyInfo {
   organizationName:string; industry:string; organizationSize?:string; numberOfLocations?:number; contactPerson:string; contactEmail:string;

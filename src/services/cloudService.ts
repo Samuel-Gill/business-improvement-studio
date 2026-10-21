@@ -181,6 +181,21 @@ export async function insertQuestionClassificationOption(option:import('../types
   }
 }
 
+/** Admin-managed Master Data objects. Existing Bank and assessment records do not depend on this list. */
+export async function readMasterDataObjects():Promise<import('../types/assessment').MasterDataObjectOption[]>{
+  const {data,error}=await client().from('master_data_objects')
+    .select('id,domain_id,category_id,name,description').order('name');
+  if(error)throw error;
+  return (data||[]) as import('../types/assessment').MasterDataObjectOption[];
+}
+export async function insertMasterDataObject(object:import('../types/assessment').MasterDataObjectOption):Promise<void>{
+  const {error}=await client().from('master_data_objects').insert(object);
+  if(error){
+    if(error.code==='23505')throw new Error('A Data Object with that name or ID already exists for this Master Data Area.');
+    throw error;
+  }
+}
+
 export async function readAssessmentDomains(){
   const {data,error}=await client().from('assessment_domains').select('id,label,description,position,active').order('position');
   if(error)throw error;
