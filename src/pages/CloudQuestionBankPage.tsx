@@ -1,10 +1,11 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {Archive,Check,ChevronDown,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
 import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived,readQuestionClassificationOptions,insertQuestionClassificationOption,readMasterDataObjects,insertMasterDataObject} from '../services/cloudService';
 import {validateQuestionBank} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
 import {processContext} from '../data/processCatalog';
 import {applyQuestionClassification,optionsForKind} from '../services/questionClassification';
+import {filterQuestionBank,getQuestionBankFilterOptions} from '../services/questionBankFilters';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import type {AssessmentQuestion,ResponseType,AssessmentDomainOption,ProcessOption,ProcessTypeOption,QuestionClassificationOption,MasterDataObjectOption} from '../types/assessment';
 
@@ -15,7 +16,9 @@ const slug=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-')
 const NEW:AssessmentQuestion={id:'',domain:'legal',subcategory:'General',question:'',responseType:'maturity',weight:1,quickAssessment:true,detailedAssessment:true,required:true,allowComments:true,notApplicableAllowed:true,scoringRule:'standard'};
 export function CloudQuestionBankPage(){
   const [rows,setRows]=useState<Row[]>([]),[editing,setEditing]=useState<string|null>(null),[draft,setDraft]=useState<AssessmentQuestion|null>(null),[position,setPosition]=useState(0),[scoreJson,setScoreJson]=useState('{}');
-  const [search,setSearch]=useState(''),[domainFilter,setDomainFilter]=useState(''),[processFilter,setProcessFilter]=useState(''),[stateFilter,setStateFilter]=useState('all');
+  const [search,setSearch]=useState(''),[domainFilter,setDomainFilter]=useState(''),[elementFilter,setElementFilter]=useState(''),
+    [categoryFilter,setCategoryFilter]=useState(''),[objectFilter,setObjectFilter]=useState(''),[popitFilter,setPopitFilter]=useState(''),
+    [stateFilter,setStateFilter]=useState<'all'|'active'|'retired'|'review'>('all');
   const [message,setMessage]=useState(''),[saving,setSaving]=useState(false),[preview,setPreview]=useState(false);
   const [classificationOptions,setClassificationOptions]=useState<QuestionClassificationOption[]>([]),[classificationReady,setClassificationReady]=useState(false);
   const [masterDataObjects,setMasterDataObjects]=useState<MasterDataObjectOption[]>([]),[masterDataReady,setMasterDataReady]=useState(false);
@@ -168,9 +171,18 @@ export function CloudQuestionBankPage(){
       ...(field==='transformationElementId'?{transformationElementName:classificationOptions.find(o=>o.kind==='change_element'&&o.id===value)?.label}:{})
     });
   };
-  const filtered=rows.filter(row=>(domains.find(d=>d.id===row.content.domain)?.active!==false||stateFilter==='retired')&&
-    (stateFilter==='all'||stateFilter==='active'&&row.active||stateFilter==='retired'&&!row.active||stateFilter==='review'&&row.content.classificationNeedsReview)&&(!domainFilter||row.content.domain===domainFilter)&&(!processFilter||row.content.processTypeId===processFilter)&&
-    `${row.id} ${row.content.question} ${row.content.subcategory} ${row.content.processCategoryId} ${row.content.dataObjectName||''}`.toLowerCase().includes(search.toLowerCase()));
+  const filterOptions=useMemo(()=>getQuestionBankFilterOptions(
+    rows,{domain:domainFilter,domainElement:elementFilter,category:categoryFilter},classificationOptions,processes,masterDataObjects
+  ),[rows,domainFilter,elementFilter,categoryFilter,classificationOptions,processes,masterDataObjects]);
+  const filtered=useMemo(()=>filterQuestionBank(rows,{
+    search,domain:domainFilter,domainElement:elementFilter,category:categoryFilter,
+    dataObject:objectFilter,popit:popitFilter,status:stateFilter
+  },domains,processes),[rows,search,domainFilter,elementFilter,categoryFilter,objectFilter,popitFilter,stateFilter,domains,processes]);
+  const resetQuestionFilters=()=>{setSearch('');setDomainFilter('');setElementFilter('');setCategoryFilter('');setObjectFilter('');setPopitFilter('');setStateFilter('all');};
+  const selectedElementLabel=classificationOptions.find(o=>o.kind==='domain_element'&&o.id===elementFilter)?.label
+    ||filterOptions.domainElements.find(o=>o.value===elementFilter)?.label;
+  const categoryPlural=selectedElementLabel==='Master Data'?'master data areas':selectedElementLabel==='Reporting'?'reporting areas':'business processes';
+  const hasFilters=!!(search||domainFilter||elementFilter||categoryFilter||objectFilter||popitFilter||stateFilter!=='all');
   const isMasterData=draft?.domainElementId==='master-data';
   const isFinanceMasterData=isMasterData&&draft?.domain==='finance';
   const masterAreas=processes.filter(p=>!p.parent_id&&(p.id.startsWith('tsg-fin-md-area-')||p.id===draft?.processCategoryId));
@@ -235,7 +247,33 @@ export function CloudQuestionBankPage(){
       <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}><Eye size={16}/>{preview?'Hide preview':'Preview client card'}</button><button className="btn-primary" disabled={saving||!!addCategory} onClick={()=>void save()}><Check size={16}/>{saving?'Saving…':'Save question'}</button></div>
       {preview&&<div className="soft-panel p-5 space-y-2"><p className="text-xs uppercase font-bold text-brand-600">{domains.find(d=>d.id===draft.domain)?.label} · {draft.domainElementName||'Unclassified domain element'} · {context?.process?.name}</p>{draft.transformationElementName&&<p className="text-xs muted">Transformation / Change: {draft.transformationElementName}</p>}<p className="text-sm muted">{context?.description}</p><p className="text-sm"><strong>Example:</strong> {context?.example}</p><h3 className="font-bold">{draft.question||'Your question appears here'}</h3></div>}
     </section>}
-    <div className="panel p-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3"><div className="relative"><Search className="absolute top-3 left-3 text-slate-400" size={17}/><input className="input pl-10" placeholder="Search questions" value={search} onChange={e=>setSearch(e.target.value)}/></div><select aria-label="Filter domain" className="input" value={domainFilter} onChange={e=>setDomainFilter(e.target.value)}><option value="">All active domains</option>{currentDomains.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select><select className="input" aria-label="Filter process type" value={processFilter} onChange={e=>setProcessFilter(e.target.value)}><option value="">All process types</option>{processTypes.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><select className="input" aria-label="Filter question status" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Active</option><option value="retired">Retired</option><option value="review">Needs classification review</option></select></div>
+    <section className="panel p-4 space-y-3" aria-label="Question bank search and filters">
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="relative"><Search className="absolute top-3 left-3 text-slate-400" size={17}/><input aria-label="Search questions" className="input pl-10" placeholder="Search questions, processes, objects…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+        <select aria-label="Filter assessment domain" className="input" value={domainFilter} onChange={e=>{setDomainFilter(e.target.value);setElementFilter('');setCategoryFilter('');setObjectFilter('');setPopitFilter('');}}>
+          <option value="">All assessment domains</option>{domains.filter(d=>d.active||stateFilter==='retired').map(d=><option key={d.id} value={d.id}>{d.label}{d.active?'':' (archived)'}</option>)}
+        </select>
+        <select aria-label="Filter domain element" className="input" value={elementFilter} onChange={e=>{setElementFilter(e.target.value);setCategoryFilter('');setObjectFilter('');}}>
+          <option value="">All domain elements</option>{filterOptions.domainElements.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        <select aria-label={selectedElementLabel?`Filter ${selectedElementLabel==='Master Data'?'Master Data Area':selectedElementLabel==='Reporting'?'Reporting Area':'Business Process'}`:'Filter business process or area'} className="input" value={categoryFilter} onChange={e=>{setCategoryFilter(e.target.value);setObjectFilter('');}}>
+          <option value="">All {elementFilter?categoryPlural:'business processes / areas'}</option>{filterOptions.categories.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        {selectedElementLabel==='Master Data'&&<select aria-label="Filter data object" className="input" value={objectFilter} onChange={e=>setObjectFilter(e.target.value)}>
+          <option value="">All data objects</option>{filterOptions.dataObjects.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>}
+        <select aria-label="Filter transformation or change element (POPIT)" className="input" value={popitFilter} onChange={e=>setPopitFilter(e.target.value)}>
+          <option value="">All POPIT elements</option>{filterOptions.popit.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        <select className="input" aria-label="Filter question status" value={stateFilter} onChange={e=>setStateFilter(e.target.value as 'all'|'active'|'retired'|'review')}>
+          <option value="all">All statuses</option><option value="active">Active</option><option value="retired">Retired</option><option value="review">Needs classification review</option>
+        </select>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm muted" role="status">Showing {filtered.length} of {rows.length} questions</p>
+        {hasFilters&&<button type="button" className="btn-ghost text-sm" onClick={resetQuestionFilters}><X size={15}/>Clear filters</button>}
+      </div>
+    </section>
     {filtered.map(row=><article key={row.id} className={`panel p-5 ${!row.active?'opacity-70':''}`}><div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap gap-2 mb-2"><span className="tiny-badge">{row.id}</span><span className="tiny-badge">{domains.find(d=>d.id===row.content.domain)?.label||row.content.domain}</span>{row.content.classificationNeedsReview&&<span className="tiny-badge">Needs classification review</span>}{!row.active&&<span className="tiny-badge">Retired</span>}</div><p className="font-semibold">{row.content.question}</p><p className="muted text-xs mt-2">{row.content.domainElementName?`${row.content.domainElementName} · `:''}{processes.find(p=>p.id===row.content.processCategoryId)?.name||row.content.subcategory}{row.content.dataObjectName?` · ${row.content.dataObjectName}`:''}{row.content.transformationElementName?` · ${row.content.transformationElementName}`:''} · Weight {row.content.weight} · {row.content.detailedAssessment?'Business Assessment':'Legacy only'}</p></div><div className="flex gap-2 shrink-0"><button className="btn-secondary" disabled={saving||!row.active} onClick={()=>edit(row)}>Edit</button><button className="btn-ghost" disabled={saving} onClick={()=>void deactivate(row)}>{row.active?<><Trash2 size={16}/>Retire</>:<><RotateCcw size={16}/>Restore</>}</button></div></div></article>)}
     {!filtered.length&&<p className="muted text-center py-8">No matching questions found.</p>}
   </div>;
