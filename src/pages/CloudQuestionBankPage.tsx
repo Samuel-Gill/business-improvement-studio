@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Archive,Check,ChevronDown,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
-import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived,readQuestionClassificationOptions,insertQuestionClassificationOption,readMasterDataObjects,insertMasterDataObject} from '../services/cloudService';
+import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived,deleteCloudArchivedAssessmentDomain,readQuestionClassificationOptions,insertQuestionClassificationOption,readMasterDataObjects,insertMasterDataObject} from '../services/cloudService';
 import {validateQuestionBank} from '../services/assessmentService';
 import {useStudioStore} from '../store/useStudioStore';
 import {processContext} from '../data/processCatalog';
@@ -110,6 +110,22 @@ export function CloudQuestionBankPage(){
       setMessage(archive?`“${domain.label}” archived. Historical reports were preserved.`:`“${domain.label}” restored. Review its retired questions before reassigning clients.`);
       if(domainFilter===domain.id)setDomainFilter('');
     }catch(e){setMessage(e instanceof Error?e.message:'Unable to change assessment area status.');}
+    finally{setSaving(false);}
+  };
+  const deleteArchivedDomain=async(domain:AssessmentDomainOption)=>{
+    if(domain.active||['legal','finance','operations','hr','technology'].includes(domain.id)||saving)return;
+    const confirmation=window.prompt(
+      `PERMANENTLY delete “${domain.label}”?\n\nThis permanently removes the category, its retired question-bank entries, and its Data Objects. It will disappear from new-question and client-assignment dropdowns. Historical assessment snapshots, answers and reports will be kept. Shared process categories will not be removed.\n\nType ${domain.label} to confirm:`
+    );
+    if(confirmation!==domain.label)return;
+    setSaving(true);setMessage('');
+    try{
+      const deleted=await deleteCloudArchivedAssessmentDomain(domain.id);
+      await refreshBank();await load();
+      if(domainFilter===domain.id)setDomainFilter('');
+      if(draft?.domain===domain.id){setEditing(null);setDraft(null);setAddCategory(null);}
+      setMessage(`“${domain.label}” permanently deleted (${deleted.deletedQuestions} retired questions, ${deleted.deletedDataObjects} Data Objects). Historical assessment records remain intact.`);
+    }catch(e){setMessage(e instanceof Error?e.message:'Unable to delete archived assessment area.');}
     finally{setSaving(false);}
   };
   const addTaxonomy=async()=>{
@@ -232,12 +248,15 @@ export function CloudQuestionBankPage(){
           <span className="flex items-center gap-2"><Archive size={18}/>Archived areas <span className="tiny-badge">{archivedDomains.length}</span></span>
           <ChevronDown size={18} className="transition-transform group-open:rotate-180"/>
         </summary>
-        <p className="muted text-xs mt-2 mb-3 px-2">Archived areas are excluded from new assessments. Restore an area here if you need to reuse it; retired questions and client assignments are not automatically restored.</p>
+        <p className="muted text-xs mt-2 mb-3 px-2">Archived areas are excluded from new assessments. Restore an area to reuse it, or permanently delete a custom archived area and its retired questions and Data Objects. Historical assessments and reports are always preserved. Shared process categories remain.</p>
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {archivedDomains.map(domain=><div key={domain.id} className="soft-panel p-4 space-y-3">
             <div className="flex flex-wrap gap-2 items-center"><h3 className="font-semibold">{domain.label}</h3><span className="tiny-badge">Archived</span></div>
             <p className="muted text-xs">{domain.description||'Custom assessment area'}</p>
-            <button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><RotateCcw size={16}/>Restore area</button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><RotateCcw size={16}/>Restore area</button>
+              {!['legal','finance','operations','hr','technology'].includes(domain.id)&&<button type="button" disabled={saving} className="btn-secondary text-rose-700 dark:text-rose-300" onClick={()=>void deleteArchivedDomain(domain)} aria-label={`Permanently delete ${domain.label}`}><Trash2 size={16}/>Delete permanently</button>}
+            </div>
           </div>)}
         </div>
       </details>}

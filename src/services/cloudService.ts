@@ -271,6 +271,15 @@ export async function setCloudAssessmentDomainArchived(domainId:string,archive:b
   if(error)throw error;
 }
 
+/** Permanently delete an archived custom area and its retired taxonomy rows.
+ * The server checks admin rights and references atomically; assessment history is retained.
+ */
+export async function deleteCloudArchivedAssessmentDomain(domainId:string):Promise<{deletedQuestions:number;deletedDataObjects:number}>{
+  const {data,error}=await client().rpc('delete_archived_assessment_domain',{p_domain_id:domainId});
+  if(error)throw error;
+  return data as {deletedQuestions:number;deletedDataObjects:number};
+}
+
 /** Branded Gmail notification delivery states, visible only to active administrators through RLS. */
 export type CloudNotificationStatus={assessment_id:string;kind:'client_receipt'|'admin_submission'|'client_findings_ready';status:'pending'|'processing'|'sent'|'failed';attempts:number;last_error:string|null};
 export async function listCloudNotifications():Promise<CloudNotificationStatus[]>{
