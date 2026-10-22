@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Archive,Check,ChevronDown,Plus,RotateCcw,Search,Trash2,Eye, X} from 'lucide-react';
 import {listCloudQuestions,saveCloudQuestion,insertCloudQuestion,upsertAssessmentDomain,upsertProcessType,upsertProcess,setCloudAssessmentDomainArchived,deleteCloudArchivedAssessmentDomain,readQuestionClassificationOptions,insertQuestionClassificationOption,readMasterDataObjects,insertMasterDataObject} from '../services/cloudService';
 import {validateQuestionBank} from '../services/assessmentService';
@@ -20,6 +20,8 @@ export function CloudQuestionBankPage(){
     [categoryFilter,setCategoryFilter]=useState(''),[objectFilter,setObjectFilter]=useState(''),[activityFilter,setActivityFilter]=useState(''),[popitFilter,setPopitFilter]=useState(''),
     [stateFilter,setStateFilter]=useState<'all'|'active'|'retired'|'review'>('all');
   const [message,setMessage]=useState(''),[saving,setSaving]=useState(false),[preview,setPreview]=useState(false);
+  const editorRef=useRef<HTMLElement|null>(null);
+  const [editorScrollRequest,setEditorScrollRequest]=useState(0);
   const [classificationOptions,setClassificationOptions]=useState<QuestionClassificationOption[]>([]),[classificationReady,setClassificationReady]=useState(false);
   const [masterDataObjects,setMasterDataObjects]=useState<MasterDataObjectOption[]>([]),[masterDataReady,setMasterDataReady]=useState(false);
   const [addCategory,setAddCategory]=useState<NewCategory|null>(null),[categoryName,setCategoryName]=useState(''),[categoryDesc,setCategoryDesc]=useState(''),[categoryExample,setCategoryExample]=useState('');
@@ -32,6 +34,13 @@ export function CloudQuestionBankPage(){
     catch(e){setClassificationReady(false);setMessage(`Cannot load classification options. Apply the new Supabase migration, then refresh this page. ${e instanceof Error?e.message:''}`);}
   };
   useEffect(()=>{void load();},[]);
+  useLayoutEffect(()=>{
+    if(!editorScrollRequest)return;
+    editorRef.current?.scrollIntoView({
+      behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
+      block:'start'
+    });
+  },[editorScrollRequest]);
   const active=rows.filter(r=>r.active);
   const currentDomains=domains.filter(domain=>domain.active);
   const archivedDomains=domains.filter(domain=>!domain.active);
@@ -41,7 +50,7 @@ export function CloudQuestionBankPage(){
     if(!published.some(q=>q.detailedAssessment))errors.push('At least one Business Assessment question must remain active');
     return errors;
   };
-  const edit=(row?:Row)=>{setScoreJson(JSON.stringify(row?.content.optionScores||{},null,2));setPosition(row?.position??Math.max(-1,...rows.map(r=>r.position))+1);setEditing(row?.id||'__new__');setDraft(row?{...row.content}:{...NEW,id:`Q-${crypto.randomUUID().slice(0,8).toUpperCase()}`});setPreview(false);setMessage('');};
+  const edit=(row?:Row)=>{setScoreJson(JSON.stringify(row?.content.optionScores||{},null,2));setPosition(row?.position??Math.max(-1,...rows.map(r=>r.position))+1);setEditing(row?.id||'__new__');setDraft(row?{...row.content}:{...NEW,id:`Q-${crypto.randomUUID().slice(0,8).toUpperCase()}`});setPreview(false);setMessage('');setEditorScrollRequest(count=>count+1);};
   const save=async()=>{
     if(!draft)return;
     if(!classificationReady){setMessage('Classification options are not loaded. Apply the new migration and refresh the page.');return;}
@@ -263,7 +272,7 @@ export function CloudQuestionBankPage(){
     </section>
     {message&&<div role="status"><InfoBanner tone="warning">{message}</InfoBanner></div>}
     <div className="panel p-5 flex flex-wrap gap-3 items-center justify-between"><p className="font-semibold">{active.length} active · {rows.length-active.length} retired · {rows.filter(r=>r.content.classificationNeedsReview).length} classifications to review</p><button className="btn-primary" onClick={()=>edit()}><Plus size={17}/>Add question</button></div>
-    {draft&&<section className="panel p-5 sm:p-7 space-y-4" aria-label="Question editor">
+    {draft&&<section ref={editorRef} className="panel p-5 sm:p-7 space-y-4 scroll-mt-24" aria-label="Question editor">
       <div className="flex items-center justify-between"><h2 className="section-title">{editing==='__new__'?'Create question':`Edit ${draft.id}`}</h2><button className="btn-secondary" onClick={()=>{setDraft(null);setEditing(null);setAddCategory(null);}}><X size={16}/>Close</button></div>
       <div className="grid sm:grid-cols-2 gap-4"><label className="field-label">Question ID<input className="input" value={draft.id} disabled/></label><label className="field-label">Question topic / subcategory<input className="input" value={draft.subcategory} maxLength={120} onChange={e=>setDraft({...draft,subcategory:e.target.value})}/></label></div>
       <label className="field-label">Assessment question<textarea className="input min-h-24" maxLength={500} value={draft.question} onChange={e=>setDraft({...draft,question:e.target.value})}/></label>
