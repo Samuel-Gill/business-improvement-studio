@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useState} from 'react';
 import {NavLink,Outlet,useLocation,useNavigate} from 'react-router-dom';
-import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck,LogOut,UserRound,Building2,FileCheck2} from 'lucide-react';
+import {LayoutDashboard,ClipboardCheck,ChartNoAxesCombined,BarChart3,GitBranch,Route,Settings,FileQuestion,Home,Menu,X,Sun,Moon,ChevronsRight,ShieldCheck,LogOut,UserRound,Building2,FileCheck2} from 'lucide-react';
 import {appConfig,isPresentationMode} from '../../config/appConfig';
 import {getQuestions,isAnswered} from '../../services/assessmentService';
 import {backendEnabled} from '../../services/supabaseClient';
@@ -68,13 +68,15 @@ export function AppLayout(){
      {name:'Clients',to:'/admin/clients',icon:UserRound},
      {name:'Initial Consultations',to:'/admin/consultations',icon:FileCheck2},
      {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined},
+     {name:'Industry Performance Insights',to:'/admin/industry-benchmarks',icon:BarChart3},
      {name:'Question bank',to:'/admin/questions',icon:FileQuestion}]:
     [{name:'Overview',to:'/',icon:Home},
      {name:'New assessment',to:'/assess',icon:ClipboardCheck},
      {name:'Organization Profile',to:'/organization-profile',icon:Building2},
     ...(released?[{name:'My findings',to:'/my-findings',icon:FileCheck2}]:[])]) :[...currentLinks,...(user?.role==='admin'?[
       {name:'Initial Consultations',to:'/admin/consultations',icon:FileCheck2},
-      {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined}
+      {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined},
+      {name:'Industry Performance Insights',to:'/admin/industry-benchmarks',icon:BarChart3}
     ]:[])];
   const navTo=(to:string)=>['/findings','/process-map','/blueprint'].includes(to)&&last?`${to}/${last.id}`:to;
   return <div className="min-h-screen flex">

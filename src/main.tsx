@@ -32,6 +32,7 @@ import './index.css';
 const InitialConsultationsPage=lazy(()=>import('./pages/InitialConsultationsPage').then(module=>({default:module.InitialConsultationsPage})));
 const InitialConsultationDetailPage=lazy(()=>import('./pages/InitialConsultationDetailPage').then(module=>({default:module.InitialConsultationDetailPage})));
 const OrganizationMaturityInsightsPage=lazy(()=>import('./pages/OrganizationMaturityInsightsPage').then(module=>({default:module.OrganizationMaturityInsightsPage})));
+const IndustryBenchmarksPage=lazy(()=>import('./pages/IndustryBenchmarksPage').then(module=>({default:module.IndustryBenchmarksPage})));
 function AdminFeature({children}:{children:ReactNode}){
   return <AdminOnly><Suspense fallback={<div className="panel p-8" role="status">Loading administrator workspace…</div>}>{children}</Suspense></AdminOnly>;
 }
@@ -73,6 +74,7 @@ function Bootstrap(){
     <Route path="admin/consultations" element={<AdminFeature><InitialConsultationsPage/></AdminFeature>}/>
     <Route path="admin/consultations/:id" element={<AdminFeature><InitialConsultationDetailPage/></AdminFeature>}/>
     <Route path="admin/maturity-insights" element={<AdminFeature><OrganizationMaturityInsightsPage/></AdminFeature>}/>
+    <Route path="admin/industry-benchmarks" element={<AdminFeature><IndustryBenchmarksPage/></AdminFeature>}/>
     <Route path="admin/questions" element={backendEnabled?<AdminOnly><CloudQuestionBankPage/></AdminOnly>:isPresentationMode?<Navigate to="/" replace/>:<QuestionBankPage/>}/>
     <Route path="admin/settings" element={backendEnabled?<Navigate to="/" replace/>:isPresentationMode?<Navigate to="/" replace/>:<AdminSettingsPage/>}/>
     <Route path="findings" element={<FindingsPage/>}/><Route path="findings/:id" element={<FindingsPage/>}/>
