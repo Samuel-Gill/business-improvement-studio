@@ -6,6 +6,7 @@ import {useStudioStore} from '../store/useStudioStore';
 import {processContext} from '../data/processCatalog';
 import {applyQuestionClassification,optionsForKind} from '../services/questionClassification';
 import {filterQuestionBank,getQuestionBankFilterOptions} from '../services/questionBankFilters';
+import {getEditorProcessOptions,defaultProcessType} from '../services/editorProcessOptions';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import type {AssessmentQuestion,ResponseType,AssessmentDomainOption,ProcessOption,ProcessTypeOption,QuestionClassificationOption,MasterDataObjectOption} from '../types/assessment';
 
@@ -22,6 +23,7 @@ export function CloudQuestionBankPage(){
   const [message,setMessage]=useState(''),[saving,setSaving]=useState(false),[preview,setPreview]=useState(false);
   const editorRef=useRef<HTMLElement|null>(null);
   const [editorScrollRequest,setEditorScrollRequest]=useState(0);
+  const [showSharedProcesses,setShowSharedProcesses]=useState(false);
   const [classificationOptions,setClassificationOptions]=useState<QuestionClassificationOption[]>([]),[classificationReady,setClassificationReady]=useState(false);
   const [masterDataObjects,setMasterDataObjects]=useState<MasterDataObjectOption[]>([]),[masterDataReady,setMasterDataReady]=useState(false);
   const [addCategory,setAddCategory]=useState<NewCategory|null>(null),[categoryName,setCategoryName]=useState(''),[categoryDesc,setCategoryDesc]=useState(''),[categoryExample,setCategoryExample]=useState('');
@@ -50,7 +52,7 @@ export function CloudQuestionBankPage(){
     if(!published.some(q=>q.detailedAssessment))errors.push('At least one Business Assessment question must remain active');
     return errors;
   };
-  const edit=(row?:Row)=>{setScoreJson(JSON.stringify(row?.content.optionScores||{},null,2));setPosition(row?.position??Math.max(-1,...rows.map(r=>r.position))+1);setEditing(row?.id||'__new__');setDraft(row?{...row.content}:{...NEW,id:`Q-${crypto.randomUUID().slice(0,8).toUpperCase()}`});setPreview(false);setMessage('');setEditorScrollRequest(count=>count+1);};
+  const edit=(row?:Row)=>{setShowSharedProcesses(false);setScoreJson(JSON.stringify(row?.content.optionScores||{},null,2));setPosition(row?.position??Math.max(-1,...rows.map(r=>r.position))+1);setEditing(row?.id||'__new__');setDraft(row?{...row.content}:{...NEW,processTypeId:defaultProcessType(NEW.domain),id:`Q-${crypto.randomUUID().slice(0,8).toUpperCase()}`});setPreview(false);setMessage('');setEditorScrollRequest(count=>count+1);};
   const save=async()=>{
     if(!draft)return;
     if(!classificationReady){setMessage('Classification options are not loaded. Apply the new migration and refresh the page.');return;}
@@ -191,13 +193,13 @@ export function CloudQuestionBankPage(){
   };
   const choose=(field:keyof AssessmentQuestion,value:string)=>{
     if(!draft)return;
+    if(field==='domain'||field==='domainElementId')setShowSharedProcesses(false);
     const category=field==='processCategoryId'?processes.find(p=>p.id===value):undefined;
     setDraft({...draft,[field]:value||undefined,
       ...(field==='processTypeId'?{processCategoryId:undefined,subprocessId:undefined,dataObjectId:undefined,dataObjectName:undefined}:{}),
-      ...(field==='domain'?{processCategoryId:undefined,subprocessId:undefined,processTypeId:undefined,dataObjectId:undefined,dataObjectName:undefined}:{}),
+      ...(field==='domain'?{processCategoryId:undefined,subprocessId:undefined,processTypeId:defaultProcessType(value,draft.domainElementId),dataObjectId:undefined,dataObjectName:undefined}:{}),
       ...(field==='domainElementId'?{processCategoryId:undefined,subprocessId:undefined,
-        processTypeId:['sales-distribution','materials-management','integration'].includes(draft.domain)
-          ?(value==='business-process'?'operational':'support'):undefined,
+        processTypeId:defaultProcessType(draft.domain,value),
         dataObjectId:undefined,dataObjectName:undefined}:{}),
       ...(field==='processCategoryId'?{processTypeId:category?.type_id||draft.processTypeId,subprocessId:undefined,dataObjectId:undefined,dataObjectName:undefined}:{}),
       ...(field==='dataObjectId'?{dataObjectName:masterDataObjects.find(o=>o.id===value)?.name}:{}),
@@ -218,22 +220,8 @@ export function CloudQuestionBankPage(){
   const categoryPlural=selectedElementLabel==='Master Data'?'master data areas':selectedElementLabel==='Reporting'?'reporting areas':selectedElementLabel==='Integration'?'integration categories':'business processes';
   const hasFilters=!!(search||domainFilter||elementFilter||categoryFilter||objectFilter||activityFilter||popitFilter||stateFilter!=='all');
   const isMasterData=draft?.domainElementId==='master-data';
-  const scopedPrefix=draft?.domain==='sales-distribution'
-    ?(isMasterData?'tsg-sd-md-area-':'tsg-sd-bp-')
-    :draft?.domain==='materials-management'
-      ?(isMasterData?'tsg-mm-md-area-':'tsg-mm-bp-')
-      :draft?.domain==='integration'?'tsg-int-':'';
-  const hasScopedCatalog=!!scopedPrefix;
-  const masterAreas=processes.filter(p=>!p.parent_id&&(p.id.startsWith(
-    draft?.domain==='finance'?'tsg-fin-md-area-':scopedPrefix
-  )||p.id===draft?.processCategoryId));
-  // The legacy process catalog is global. Do not offer Sales/MM/Integration-only imported
-  // categories when editing unrelated domains, while retaining the current legacy selection.
-  const importedPrefixes=['tsg-sd-','tsg-mm-','tsg-int-'];
-  const scopedCategories=processes.filter(p=>!p.parent_id&&(
-    p.id===draft?.processCategoryId || (hasScopedCatalog?p.id.startsWith(scopedPrefix)
-      :!importedPrefixes.some(prefix=>p.id.startsWith(prefix)))
-  ));
+  const editorCategories=getEditorProcessOptions(rows,processes,draft?.domain||'',draft?.domainElementId,
+    draft?.processCategoryId,showSharedProcesses);
   const isIntegration=draft?.domainElementId==='integration';
   const context=draft?processContext(draft,processTypes,processes):null;
   return <div className="space-y-5">
@@ -280,10 +268,7 @@ export function CloudQuestionBankPage(){
       <div className="grid md:grid-cols-2 gap-4">
         <div><label className="field-label">Assessment domain<select className="input" value={draft.domain} onChange={e=>choose('domain',e.target.value)}>{domains.filter(d=>d.active).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domain')}>+ Other / New domain</button></div>
         <div><label className="field-label">Domain Element<select className="input" value={draft.domainElementId||''} onChange={e=>choose('domainElementId',e.target.value)} disabled={!classificationReady}><option value="">{editing==='__new__'?'Select domain element':'Not classified (legacy question)'}</option>{optionsForKind(classificationOptions,'domain_element').map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domainElement')}>+ Other / New element</button></div>
-        <div><label className="field-label">{isMasterData?'Master Data Area':draft.domainElementId==='reporting'?'Reporting Area':draft.domainElementId==='integration'?'Integration Category':'Business Process'}<select className="input" value={draft.processCategoryId||''} onChange={e=>choose('processCategoryId',e.target.value)}><option value="">{isMasterData?'Select Master Data Area':draft.domainElementId==='reporting'?'Select Reporting Area':isIntegration?'Select Integration Category':'Select Business Process'}</option>{isMasterData&&['finance','sales-distribution','materials-management'].includes(draft.domain)
-          ?masterAreas.map(p=><option key={p.id} value={p.id}>{p.name}</option>)
-          :processTypes.map(type=><optgroup key={type.id} label={type.name}>{scopedCategories.filter(p=>p.type_id===type.id&&
-            (draft.domain!=='finance'||!p.id.startsWith('tsg-fin-md-area-')||p.id===draft.processCategoryId)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('process')}>+ Other / New {isMasterData?'Master Data Area':draft.domainElementId==='reporting'?'Reporting Area':draft.domainElementId==='integration'?'Integration Category':'Business Process'}</button></div>
+        <div><label className="field-label">{isMasterData?'Master Data Area':draft.domainElementId==='reporting'?'Reporting Area':draft.domainElementId==='integration'?'Integration Category':'Business Process'}<select className="input" value={draft.processCategoryId||''} onChange={e=>choose('processCategoryId',e.target.value)}><option value="">{isMasterData?'Select Master Data Area':draft.domainElementId==='reporting'?'Select Reporting Area':isIntegration?'Select Integration Category':'Select Business Process'}</option>{processTypes.filter(type=>editorCategories.some(p=>p.type_id===type.id)).map(type=><optgroup key={type.id} label={type.name}>{editorCategories.filter(p=>p.type_id===type.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('process')}>+ Other / New {isMasterData?'Master Data Area':draft.domainElementId==='reporting'?'Reporting Area':draft.domainElementId==='integration'?'Integration Category':'Business Process'}</button><label className="flex items-center gap-2 mt-2 text-xs muted"><input type="checkbox" checked={showSharedProcesses} onChange={e=>setShowSharedProcesses(e.target.checked)}/>Show shared catalog (advanced)</label>{!showSharedProcesses&&editorCategories.length===0&&<p className="text-xs muted mt-1">No existing processes in this area. Add a new Business Process or enable the shared catalog.</p>}</div>
         {isMasterData&&<div><label className="field-label">Data Object {editing==='__new__'&&['finance','sales-distribution','materials-management'].includes(draft.domain)?'(required)':'(optional)'}<select className="input" value={draft.dataObjectId||''} onChange={e=>choose('dataObjectId',e.target.value)} disabled={!masterDataReady||!draft.processCategoryId}><option value="">Select Data Object</option>{masterDataObjects.filter(object=>object.domain_id===draft.domain&&object.category_id===draft.processCategoryId).map(object=><option key={object.id} value={object.id}>{object.name}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" disabled={!draft.processCategoryId||!masterDataReady} onClick={()=>setAddCategory('dataObject')}>+ Other / New Data Object</button></div>}
         <div><label className="field-label">Transformation / Change Element<select className="input" value={draft.transformationElementId||''} onChange={e=>choose('transformationElementId',e.target.value)} disabled={!classificationReady}><option value="">Select POPIT (optional)</option>{optionsForKind(classificationOptions,'change_element').map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('changeElement')}>+ Other / New change element</button></div>
         <div><label className="field-label">{isIntegration?'Integration Target':draft.domainElementId==='business-process'?'Business Process Object / Subprocess (optional)':'Subprocess (optional)'}<select className="input" value={draft.subprocessId||''} onChange={e=>choose('subprocessId',e.target.value)}><option value="">None</option>{processes.filter(p=>p.parent_id===draft.processCategoryId).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('subprocess')}>+ Other / New {isIntegration?'Integration Target':'subprocess'}</button></div>

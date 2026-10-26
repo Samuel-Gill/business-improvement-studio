@@ -1,0 +1,1512 @@
+[
+  {
+    "sourceRow": 5,
+    "id": "TI-01-01",
+    "businessProcess": "Technical Architecture & Landscape",
+    "processControl": "Landscape architecture",
+    "question": "Is landscape architecture documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for landscape architecture",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 6,
+    "id": "TI-01-02",
+    "businessProcess": "Technical Architecture & Landscape",
+    "processControl": "System topology",
+    "question": "Is system topology documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system topology",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 7,
+    "id": "TI-01-03",
+    "businessProcess": "Technical Architecture & Landscape",
+    "processControl": "DEV QA PRD separation",
+    "question": "Is dev qa prd separation documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for dev qa prd separation",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 8,
+    "id": "TI-01-04",
+    "businessProcess": "Technical Architecture & Landscape",
+    "processControl": "System sizing",
+    "question": "Is system sizing documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system sizing",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 9,
+    "id": "TI-01-05",
+    "businessProcess": "Technical Architecture & Landscape",
+    "processControl": "Landscape documentation",
+    "question": "Is landscape documentation documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for landscape documentation",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 10,
+    "id": "TI-01-06",
+    "businessProcess": "Technical Architecture & Landscape",
+    "processControl": "Technical standards",
+    "question": "Is technical standards documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical standards",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 11,
+    "id": "TI-01-07",
+    "businessProcess": "Technical Architecture & Landscape",
+    "processControl": "Capacity planning",
+    "question": "Is capacity planning documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for capacity planning",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 12,
+    "id": "TI-02-01",
+    "businessProcess": "Basis Administration",
+    "processControl": "installation",
+    "question": "Is  installation documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  installation",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 13,
+    "id": "TI-02-02",
+    "businessProcess": "Basis Administration",
+    "processControl": "System configuration",
+    "question": "Is system configuration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system configuration",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 14,
+    "id": "TI-02-03",
+    "businessProcess": "Basis Administration",
+    "processControl": "Profile parameters",
+    "question": "Is profile parameters documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for profile parameters",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 15,
+    "id": "TI-02-04",
+    "businessProcess": "Basis Administration",
+    "processControl": "Instance administration",
+    "question": "Is instance administration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for instance administration",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 16,
+    "id": "TI-02-05",
+    "businessProcess": "Basis Administration",
+    "processControl": "kernel management",
+    "question": "Is  kernel management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  kernel management",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 17,
+    "id": "TI-02-06",
+    "businessProcess": "Basis Administration",
+    "processControl": "Start and stop procedures",
+    "question": "Is start and stop procedures documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for start and stop procedures",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 18,
+    "id": "TI-02-07",
+    "businessProcess": "Basis Administration",
+    "processControl": "System health checks",
+    "question": "Is system health checks documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system health checks",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 19,
+    "id": "TI-03-01",
+    "businessProcess": "Server & OS Management",
+    "processControl": "Server provisioning",
+    "question": "Is server provisioning documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for server provisioning",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 20,
+    "id": "TI-03-02",
+    "businessProcess": "Server & OS Management",
+    "processControl": "OS configuration",
+    "question": "Is os configuration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for os configuration",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 21,
+    "id": "TI-03-03",
+    "businessProcess": "Server & OS Management",
+    "processControl": "OS patching",
+    "question": "Is os patching documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for os patching",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 22,
+    "id": "TI-03-04",
+    "businessProcess": "Server & OS Management",
+    "processControl": "CPU and memory monitoring",
+    "question": "Is cpu and memory monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cpu and memory monitoring",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 23,
+    "id": "TI-03-05",
+    "businessProcess": "Server & OS Management",
+    "processControl": "Storage utilization",
+    "question": "Is storage utilization documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for storage utilization",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 24,
+    "id": "TI-03-06",
+    "businessProcess": "Server & OS Management",
+    "processControl": "Server hardening",
+    "question": "Is server hardening documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for server hardening",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 25,
+    "id": "TI-03-07",
+    "businessProcess": "Server & OS Management",
+    "processControl": "Virtualization management",
+    "question": "Is virtualization management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for virtualization management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 26,
+    "id": "TI-04-01",
+    "businessProcess": "HANA & Database",
+    "processControl": "Database installation",
+    "question": "Is database installation documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database installation",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 27,
+    "id": "TI-04-02",
+    "businessProcess": "HANA & Database",
+    "processControl": "Database configuration",
+    "question": "Is database configuration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database configuration",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 28,
+    "id": "TI-04-03",
+    "businessProcess": "HANA & Database",
+    "processControl": "Database backup",
+    "question": "Is database backup documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database backup",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 29,
+    "id": "TI-04-04",
+    "businessProcess": "HANA & Database",
+    "processControl": "Database recovery",
+    "question": "Is database recovery documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database recovery",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 30,
+    "id": "TI-04-05",
+    "businessProcess": "HANA & Database",
+    "processControl": "Database performance tuning",
+    "question": "Is database performance tuning documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database performance tuning",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 31,
+    "id": "TI-04-06",
+    "businessProcess": "HANA & Database",
+    "processControl": "Memory management",
+    "question": "Is memory management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for memory management",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 32,
+    "id": "TI-04-07",
+    "businessProcess": "HANA & Database",
+    "processControl": "Database patching",
+    "question": "Is database patching documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database patching",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 33,
+    "id": "TI-04-08",
+    "businessProcess": "HANA & Database",
+    "processControl": "Database growth monitoring",
+    "question": "Is database growth monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database growth monitoring",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 34,
+    "id": "TI-05-01",
+    "businessProcess": "Performance",
+    "processControl": "Workload monitoring",
+    "question": "Is workload monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for workload monitoring",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 35,
+    "id": "TI-05-02",
+    "businessProcess": "Performance",
+    "processControl": "Dialog response time",
+    "question": "Is dialog response time documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for dialog response time",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 36,
+    "id": "TI-05-03",
+    "businessProcess": "Performance",
+    "processControl": "Background processing",
+    "question": "Is background processing documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for background processing",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 37,
+    "id": "TI-05-04",
+    "businessProcess": "Performance",
+    "processControl": "Memory utilization",
+    "question": "Is memory utilization documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for memory utilization",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 38,
+    "id": "TI-05-05",
+    "businessProcess": "Performance",
+    "processControl": "SQL optimization",
+    "question": "Is sql optimization documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for sql optimization",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 39,
+    "id": "TI-05-06",
+    "businessProcess": "Performance",
+    "processControl": "Workload analysis",
+    "question": "Is workload analysis documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for workload analysis",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 40,
+    "id": "TI-05-07",
+    "businessProcess": "Performance",
+    "processControl": "Performance baselines",
+    "question": "Is performance baselines documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for performance baselines",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 41,
+    "id": "TI-06-01",
+    "businessProcess": "Transport & Change",
+    "processControl": "Transport landscape",
+    "question": "Is transport landscape documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for transport landscape",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 42,
+    "id": "TI-06-02",
+    "businessProcess": "Transport & Change",
+    "processControl": "Change approvals",
+    "question": "Is change approvals documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for change approvals",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 43,
+    "id": "TI-06-03",
+    "businessProcess": "Transport & Change",
+    "processControl": "Transport sequencing",
+    "question": "Is transport sequencing documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for transport sequencing",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 44,
+    "id": "TI-06-04",
+    "businessProcess": "Transport & Change",
+    "processControl": "Release management",
+    "question": "Is release management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for release management",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 45,
+    "id": "TI-06-05",
+    "businessProcess": "Transport & Change",
+    "processControl": "Deployment controls",
+    "question": "Is deployment controls documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for deployment controls",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 46,
+    "id": "TI-06-06",
+    "businessProcess": "Transport & Change",
+    "processControl": "Rollback planning",
+    "question": "Is rollback planning documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for rollback planning",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 47,
+    "id": "TI-06-07",
+    "businessProcess": "Transport & Change",
+    "processControl": "Transport audit trails",
+    "question": "Is transport audit trails documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for transport audit trails",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 48,
+    "id": "TI-07-01",
+    "businessProcess": "Security Infrastructure",
+    "processControl": "Technical authentication",
+    "question": "Is technical authentication documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical authentication",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 49,
+    "id": "TI-07-02",
+    "businessProcess": "Security Infrastructure",
+    "processControl": "Secure Network Communications",
+    "question": "Is secure network communications documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for secure network communications",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 50,
+    "id": "TI-07-03",
+    "businessProcess": "Security Infrastructure",
+    "processControl": "Single sign-on",
+    "question": "Is single sign-on documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for single sign-on",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 51,
+    "id": "TI-07-04",
+    "businessProcess": "Security Infrastructure",
+    "processControl": "Certificate management",
+    "question": "Is certificate management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for certificate management",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 52,
+    "id": "TI-07-05",
+    "businessProcess": "Security Infrastructure",
+    "processControl": "Encryption",
+    "question": "Is encryption documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for encryption",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 53,
+    "id": "TI-07-06",
+    "businessProcess": "Security Infrastructure",
+    "processControl": "Security Notes",
+    "question": "Is  security notes documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  security notes",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 54,
+    "id": "TI-07-07",
+    "businessProcess": "Security Infrastructure",
+    "processControl": "Technical account management",
+    "question": "Is technical account management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical account management",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 55,
+    "id": "TI-08-01",
+    "businessProcess": "Network & Connectivity",
+    "processControl": "Network architecture",
+    "question": "Is network architecture documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for network architecture",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 56,
+    "id": "TI-08-02",
+    "businessProcess": "Network & Connectivity",
+    "processControl": "DNS management",
+    "question": "Is dns management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for dns management",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 57,
+    "id": "TI-08-03",
+    "businessProcess": "Network & Connectivity",
+    "processControl": "Firewall rules",
+    "question": "Is firewall rules documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for firewall rules",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 58,
+    "id": "TI-08-04",
+    "businessProcess": "Network & Connectivity",
+    "processControl": "router",
+    "question": "Is router documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for router",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 59,
+    "id": "TI-08-05",
+    "businessProcess": "Network & Connectivity",
+    "processControl": "Cloud Connector",
+    "question": "Is cloud connector documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cloud connector",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 60,
+    "id": "TI-08-06",
+    "businessProcess": "Network & Connectivity",
+    "processControl": "VPN connectivity",
+    "question": "Is vpn connectivity documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for vpn connectivity",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 61,
+    "id": "TI-08-07",
+    "businessProcess": "Network & Connectivity",
+    "processControl": "Latency and bandwidth monitoring",
+    "question": "Is latency and bandwidth monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for latency and bandwidth monitoring",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 62,
+    "id": "TI-09-01",
+    "businessProcess": "High Availability",
+    "processControl": "Cluster configuration",
+    "question": "Is cluster configuration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cluster configuration",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 63,
+    "id": "TI-09-02",
+    "businessProcess": "High Availability",
+    "processControl": "Failover execution",
+    "question": "Is failover execution documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for failover execution",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 64,
+    "id": "TI-09-03",
+    "businessProcess": "High Availability",
+    "processControl": "System replication",
+    "question": "Is system replication documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system replication",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 65,
+    "id": "TI-09-04",
+    "businessProcess": "High Availability",
+    "processControl": "Redundant infrastructure",
+    "question": "Is redundant infrastructure documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for redundant infrastructure",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 66,
+    "id": "TI-09-05",
+    "businessProcess": "High Availability",
+    "processControl": "Availability monitoring",
+    "question": "Is availability monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for availability monitoring",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 67,
+    "id": "TI-09-06",
+    "businessProcess": "High Availability",
+    "processControl": "Recovery procedures",
+    "question": "Is recovery procedures documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for recovery procedures",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 68,
+    "id": "TI-09-07",
+    "businessProcess": "High Availability",
+    "processControl": "Failover testing",
+    "question": "Is failover testing documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for failover testing",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 69,
+    "id": "TI-10-01",
+    "businessProcess": "Disaster Recovery",
+    "processControl": "DR architecture",
+    "question": "Is dr architecture documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for dr architecture",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 70,
+    "id": "TI-10-02",
+    "businessProcess": "Disaster Recovery",
+    "processControl": "RTO and RPO definition",
+    "question": "Is rto and rpo definition documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for rto and rpo definition",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 71,
+    "id": "TI-10-03",
+    "businessProcess": "Disaster Recovery",
+    "processControl": "Recovery runbooks",
+    "question": "Is recovery runbooks documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for recovery runbooks",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 72,
+    "id": "TI-10-04",
+    "businessProcess": "Disaster Recovery",
+    "processControl": "Backup restoration",
+    "question": "Is backup restoration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for backup restoration",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 73,
+    "id": "TI-10-05",
+    "businessProcess": "Disaster Recovery",
+    "processControl": "DR simulation exercises",
+    "question": "Is dr simulation exercises documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for dr simulation exercises",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 74,
+    "id": "TI-10-06",
+    "businessProcess": "Disaster Recovery",
+    "processControl": "Business continuity coordination",
+    "question": "Is business continuity coordination documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for business continuity coordination",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 75,
+    "id": "TI-11-01",
+    "businessProcess": "Backup & Restore",
+    "processControl": "Backup scheduling",
+    "question": "Is backup scheduling documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for backup scheduling",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 76,
+    "id": "TI-11-02",
+    "businessProcess": "Backup & Restore",
+    "processControl": "Database backup execution",
+    "question": "Is database backup execution documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database backup execution",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 77,
+    "id": "TI-11-03",
+    "businessProcess": "Backup & Restore",
+    "processControl": "File-system backups",
+    "question": "Is file-system backups documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for file-system backups",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 78,
+    "id": "TI-11-04",
+    "businessProcess": "Backup & Restore",
+    "processControl": "Backup retention",
+    "question": "Is backup retention documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for backup retention",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 79,
+    "id": "TI-11-05",
+    "businessProcess": "Backup & Restore",
+    "processControl": "Offsite backup storage",
+    "question": "Is offsite backup storage documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for offsite backup storage",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 80,
+    "id": "TI-11-06",
+    "businessProcess": "Backup & Restore",
+    "processControl": "Restore testing",
+    "question": "Is restore testing documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for restore testing",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 81,
+    "id": "TI-11-07",
+    "businessProcess": "Backup & Restore",
+    "processControl": "Backup failure management",
+    "question": "Is backup failure management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for backup failure management",
+    "criticality": "Critical",
+    "weight": 3
+  },
+  {
+    "sourceRow": 82,
+    "id": "TI-12-01",
+    "businessProcess": "Monitoring & Alerts",
+    "processControl": "System monitoring",
+    "question": "Is system monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system monitoring",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 83,
+    "id": "TI-12-02",
+    "businessProcess": "Monitoring & Alerts",
+    "processControl": "Technical alerts",
+    "question": "Is technical alerts documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical alerts",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 84,
+    "id": "TI-12-03",
+    "businessProcess": "Monitoring & Alerts",
+    "processControl": "Job monitoring",
+    "question": "Is job monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for job monitoring",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 85,
+    "id": "TI-12-04",
+    "businessProcess": "Monitoring & Alerts",
+    "processControl": "Interface monitoring",
+    "question": "Is interface monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for interface monitoring",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 86,
+    "id": "TI-12-05",
+    "businessProcess": "Monitoring & Alerts",
+    "processControl": "Database alerts",
+    "question": "Is database alerts documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database alerts",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 87,
+    "id": "TI-12-06",
+    "businessProcess": "Monitoring & Alerts",
+    "processControl": "Alert thresholds",
+    "question": "Is alert thresholds documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for alert thresholds",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 88,
+    "id": "TI-12-07",
+    "businessProcess": "Monitoring & Alerts",
+    "processControl": "Escalation procedures",
+    "question": "Is escalation procedures documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for escalation procedures",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 89,
+    "id": "TI-13-01",
+    "businessProcess": "Batch Jobs & Scheduling",
+    "processControl": "Job scheduling",
+    "question": "Is job scheduling documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for job scheduling",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 90,
+    "id": "TI-13-02",
+    "businessProcess": "Batch Jobs & Scheduling",
+    "processControl": "Job dependencies",
+    "question": "Is job dependencies documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for job dependencies",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 91,
+    "id": "TI-13-03",
+    "businessProcess": "Batch Jobs & Scheduling",
+    "processControl": "Job prioritization",
+    "question": "Is job prioritization documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for job prioritization",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 92,
+    "id": "TI-13-04",
+    "businessProcess": "Batch Jobs & Scheduling",
+    "processControl": "Failed-job recovery",
+    "question": "Is failed-job recovery documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for failed-job recovery",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 93,
+    "id": "TI-13-05",
+    "businessProcess": "Batch Jobs & Scheduling",
+    "processControl": "Scheduling tools",
+    "question": "Is scheduling tools documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for scheduling tools",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 94,
+    "id": "TI-13-06",
+    "businessProcess": "Batch Jobs & Scheduling",
+    "processControl": "Workload distribution",
+    "question": "Is workload distribution documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for workload distribution",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 95,
+    "id": "TI-14-01",
+    "businessProcess": "Interface & Middleware",
+    "processControl": "RFC connectivity",
+    "question": "Is rfc connectivity documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for rfc connectivity",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 96,
+    "id": "TI-14-02",
+    "businessProcess": "Interface & Middleware",
+    "processControl": "IDoc infrastructure",
+    "question": "Is idoc infrastructure documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for idoc infrastructure",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 97,
+    "id": "TI-14-03",
+    "businessProcess": "Interface & Middleware",
+    "processControl": "PI/PO",
+    "question": "Is  pi/po documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  pi/po",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 98,
+    "id": "TI-14-04",
+    "businessProcess": "Interface & Middleware",
+    "processControl": "Integration Suite",
+    "question": "Is  integration suite documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  integration suite",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 99,
+    "id": "TI-14-05",
+    "businessProcess": "Interface & Middleware",
+    "processControl": "API connectivity",
+    "question": "Is api connectivity documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for api connectivity",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 100,
+    "id": "TI-14-06",
+    "businessProcess": "Interface & Middleware",
+    "processControl": "Message queues",
+    "question": "Is message queues documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for message queues",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 101,
+    "id": "TI-14-07",
+    "businessProcess": "Interface & Middleware",
+    "processControl": "Integration certificates",
+    "question": "Is integration certificates documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for integration certificates",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 102,
+    "id": "TI-15-01",
+    "businessProcess": "Cloud Infrastructure",
+    "processControl": "Cloud provisioning",
+    "question": "Is cloud provisioning documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cloud provisioning",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 103,
+    "id": "TI-15-02",
+    "businessProcess": "Cloud Infrastructure",
+    "processControl": "Cloud connectivity",
+    "question": "Is cloud connectivity documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cloud connectivity",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 104,
+    "id": "TI-15-03",
+    "businessProcess": "Cloud Infrastructure",
+    "processControl": "BTP services",
+    "question": "Is  btp services documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  btp services",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 105,
+    "id": "TI-15-04",
+    "businessProcess": "Cloud Infrastructure",
+    "processControl": "RISE responsibility matrix",
+    "question": "Is rise responsibility matrix documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for rise responsibility matrix",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 106,
+    "id": "TI-15-05",
+    "businessProcess": "Cloud Infrastructure",
+    "processControl": "Cloud monitoring",
+    "question": "Is cloud monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cloud monitoring",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 107,
+    "id": "TI-15-06",
+    "businessProcess": "Cloud Infrastructure",
+    "processControl": "Cloud cost management",
+    "question": "Is cloud cost management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cloud cost management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 108,
+    "id": "TI-15-07",
+    "businessProcess": "Cloud Infrastructure",
+    "processControl": "Cloud resource management",
+    "question": "Is cloud resource management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for cloud resource management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 109,
+    "id": "TI-16-01",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "Notes application",
+    "question": "Is  notes application documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  notes application",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 110,
+    "id": "TI-16-02",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "Support Packages",
+    "question": "Is support packages documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for support packages",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 111,
+    "id": "TI-16-03",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "Kernel updates",
+    "question": "Is kernel updates documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for kernel updates",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 112,
+    "id": "TI-16-04",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "Enhancement packs",
+    "question": "Is enhancement packs documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for enhancement packs",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 113,
+    "id": "TI-16-05",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "Software Update Manager",
+    "question": "Is software update manager documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for software update manager",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 114,
+    "id": "TI-16-06",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "System upgrades",
+    "question": "Is system upgrades documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system upgrades",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 115,
+    "id": "TI-16-07",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "Maintenance windows",
+    "question": "Is maintenance windows documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for maintenance windows",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 116,
+    "id": "TI-16-08",
+    "businessProcess": "Patch Upgrade & Lifecycle",
+    "processControl": "Lifecycle roadmap",
+    "question": "Is lifecycle roadmap documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for lifecycle roadmap",
+    "criticality": "High",
+    "weight": 2
+  },
+  {
+    "sourceRow": 117,
+    "id": "TI-17-01",
+    "businessProcess": "Storage & Data Volume",
+    "processControl": "Storage allocation",
+    "question": "Is storage allocation documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for storage allocation",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 118,
+    "id": "TI-17-02",
+    "businessProcess": "Storage & Data Volume",
+    "processControl": "Database growth",
+    "question": "Is database growth documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for database growth",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 119,
+    "id": "TI-17-03",
+    "businessProcess": "Storage & Data Volume",
+    "processControl": "Data archiving infrastructure",
+    "question": "Is data archiving infrastructure documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for data archiving infrastructure",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 120,
+    "id": "TI-17-04",
+    "businessProcess": "Storage & Data Volume",
+    "processControl": "File-system management",
+    "question": "Is file-system management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for file-system management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 121,
+    "id": "TI-17-05",
+    "businessProcess": "Storage & Data Volume",
+    "processControl": "Data retention",
+    "question": "Is data retention documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for data retention",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 122,
+    "id": "TI-17-06",
+    "businessProcess": "Storage & Data Volume",
+    "processControl": "Storage performance",
+    "question": "Is storage performance documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for storage performance",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 123,
+    "id": "TI-17-07",
+    "businessProcess": "Storage & Data Volume",
+    "processControl": "Technical housekeeping",
+    "question": "Is technical housekeeping documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical housekeeping",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 124,
+    "id": "TI-18-01",
+    "businessProcess": "Printing & Output",
+    "processControl": "Spool administration",
+    "question": "Is spool administration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for spool administration",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 125,
+    "id": "TI-18-02",
+    "businessProcess": "Printing & Output",
+    "processControl": "Output device configuration",
+    "question": "Is output device configuration documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for output device configuration",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 126,
+    "id": "TI-18-03",
+    "businessProcess": "Printing & Output",
+    "processControl": "Print server management",
+    "question": "Is print server management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for print server management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 127,
+    "id": "TI-18-04",
+    "businessProcess": "Printing & Output",
+    "processControl": "Print queue monitoring",
+    "question": "Is print queue monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for print queue monitoring",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 128,
+    "id": "TI-18-05",
+    "businessProcess": "Printing & Output",
+    "processControl": "Output failure handling",
+    "question": "Is output failure handling documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for output failure handling",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 129,
+    "id": "TI-18-06",
+    "businessProcess": "Printing & Output",
+    "processControl": "Document generation",
+    "question": "Is document generation documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for document generation",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 130,
+    "id": "TI-19-01",
+    "businessProcess": "Technical Operations",
+    "processControl": "Incident response",
+    "question": "Is incident response documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for incident response",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 131,
+    "id": "TI-19-02",
+    "businessProcess": "Technical Operations",
+    "processControl": "Problem management",
+    "question": "Is problem management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for problem management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 132,
+    "id": "TI-19-03",
+    "businessProcess": "Technical Operations",
+    "processControl": "Root-cause analysis",
+    "question": "Is root-cause analysis documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for root-cause analysis",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 133,
+    "id": "TI-19-04",
+    "businessProcess": "Technical Operations",
+    "processControl": "Service requests",
+    "question": "Is service requests documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for service requests",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 134,
+    "id": "TI-19-05",
+    "businessProcess": "Technical Operations",
+    "processControl": "Operational runbooks",
+    "question": "Is operational runbooks documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for operational runbooks",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 135,
+    "id": "TI-19-06",
+    "businessProcess": "Technical Operations",
+    "processControl": "Escalation management",
+    "question": "Is escalation management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for escalation management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 136,
+    "id": "TI-19-07",
+    "businessProcess": "Technical Operations",
+    "processControl": "SLA management",
+    "question": "Is sla management documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for sla management",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 137,
+    "id": "TI-20-01",
+    "businessProcess": "Documentation & Configuration",
+    "processControl": "System inventory",
+    "question": "Is system inventory documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for system inventory",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 138,
+    "id": "TI-20-02",
+    "businessProcess": "Documentation & Configuration",
+    "processControl": "Architecture diagrams",
+    "question": "Is architecture diagrams documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for architecture diagrams",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 139,
+    "id": "TI-20-03",
+    "businessProcess": "Documentation & Configuration",
+    "processControl": "Configuration baselines",
+    "question": "Is configuration baselines documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for configuration baselines",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 140,
+    "id": "TI-20-04",
+    "businessProcess": "Documentation & Configuration",
+    "processControl": "Operational procedures",
+    "question": "Is operational procedures documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for operational procedures",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 141,
+    "id": "TI-20-05",
+    "businessProcess": "Documentation & Configuration",
+    "processControl": "Technical document review",
+    "question": "Is technical document review documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical document review",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 142,
+    "id": "TI-20-06",
+    "businessProcess": "Documentation & Configuration",
+    "processControl": "Configuration control",
+    "question": "Is configuration control documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for configuration control",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 143,
+    "id": "TI-21-01",
+    "businessProcess": "Governance & Vendors",
+    "processControl": "Technical operating model",
+    "question": "Is technical operating model documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical operating model",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 144,
+    "id": "TI-21-02",
+    "businessProcess": "Governance & Vendors",
+    "processControl": "Ownership and RACI",
+    "question": "Is ownership and raci documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for ownership and raci",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 145,
+    "id": "TI-21-03",
+    "businessProcess": "Governance & Vendors",
+    "processControl": "support coordination",
+    "question": "Is  support coordination documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for  support coordination",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 146,
+    "id": "TI-21-04",
+    "businessProcess": "Governance & Vendors",
+    "processControl": "Managed service providers",
+    "question": "Is managed service providers documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for managed service providers",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 147,
+    "id": "TI-21-05",
+    "businessProcess": "Governance & Vendors",
+    "processControl": "Vendor SLAs",
+    "question": "Is vendor slas documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for vendor slas",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 148,
+    "id": "TI-21-06",
+    "businessProcess": "Governance & Vendors",
+    "processControl": "Technical risk governance",
+    "question": "Is technical risk governance documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for technical risk governance",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 149,
+    "id": "TI-22-01",
+    "businessProcess": "Automation & Improvement",
+    "processControl": "Automated monitoring",
+    "question": "Is automated monitoring documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for automated monitoring",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 150,
+    "id": "TI-22-02",
+    "businessProcess": "Automation & Improvement",
+    "processControl": "Automated provisioning",
+    "question": "Is automated provisioning documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for automated provisioning",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 151,
+    "id": "TI-22-03",
+    "businessProcess": "Automation & Improvement",
+    "processControl": "Script governance",
+    "question": "Is script governance documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for script governance",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 152,
+    "id": "TI-22-04",
+    "businessProcess": "Automation & Improvement",
+    "processControl": "Job automation",
+    "question": "Is job automation documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for job automation",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 153,
+    "id": "TI-22-05",
+    "businessProcess": "Automation & Improvement",
+    "processControl": "Infrastructure as code",
+    "question": "Is infrastructure as code documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for infrastructure as code",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 154,
+    "id": "TI-22-06",
+    "businessProcess": "Automation & Improvement",
+    "processControl": "Recurring issue elimination",
+    "question": "Is recurring issue elimination documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for recurring issue elimination",
+    "criticality": "Medium",
+    "weight": 1
+  },
+  {
+    "sourceRow": 155,
+    "id": "TI-22-07",
+    "businessProcess": "Automation & Improvement",
+    "processControl": "KPI improvement",
+    "question": "Is kpi improvement documented, appropriately controlled, consistently executed, monitored, and supported by current evidence for the  landscape?",
+    "evidence": "Approved procedure, configuration / monitoring records, and test or execution evidence for kpi improvement",
+    "criticality": "Medium",
+    "weight": 1
+  }
+]

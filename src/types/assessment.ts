@@ -9,11 +9,11 @@ export interface QuestionClassificationOption {
 export interface AssessmentScope {owner_id:string;domain_ids:string[];updated_at?:string;}
 export const DOMAIN_LABELS: Record<string,string> = {
   legal:'Legal & Compliance', finance:'Finance & Accounting', operations:'Operations & Process',
-  hr:'People & Organization', technology:'Technology & Digital',
+  hr:'People & Organization', technology:'Technical',
   'sales-distribution':'Sales & Distribution', 'materials-management':'Materials Management', integration:'Integration'
 };
 export const DOMAIN_SHORT: Record<string,string> = {
-  legal:'Legal', finance:'Finance', operations:'Operations', hr:'People', technology:'Technology',
+  legal:'Legal', finance:'Finance', operations:'Operations', hr:'People', technology:'Technical',
   'sales-distribution':'Sales', 'materials-management':'Materials', integration:'Integration'
 };
 export type AssessmentType = 'quick'|'detailed';
