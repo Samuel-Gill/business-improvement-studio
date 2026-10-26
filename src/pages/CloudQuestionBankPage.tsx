@@ -8,6 +8,8 @@ import {applyQuestionClassification,optionsForKind} from '../services/questionCl
 import {filterQuestionBank,getQuestionBankFilterOptions} from '../services/questionBankFilters';
 import {getEditorProcessOptions,defaultProcessType} from '../services/editorProcessOptions';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
+import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
+import {getAssessmentAreaDefinition} from '../data/assessmentAreaDefinitions';
 import type {AssessmentQuestion,ResponseType,AssessmentDomainOption,ProcessOption,ProcessTypeOption,QuestionClassificationOption,MasterDataObjectOption} from '../types/assessment';
 
 type Row={id:string;content:AssessmentQuestion;position:number;active:boolean};
@@ -265,6 +267,7 @@ export function CloudQuestionBankPage(){
       <div className="grid sm:grid-cols-2 gap-4"><label className="field-label">Question ID<input className="input" value={draft.id} disabled/></label><label className="field-label">Question topic / subcategory<input className="input" value={draft.subcategory} maxLength={120} onChange={e=>setDraft({...draft,subcategory:e.target.value})}/></label></div>
       <label className="field-label">Assessment question<textarea className="input min-h-24" maxLength={500} value={draft.question} onChange={e=>setDraft({...draft,question:e.target.value})}/></label>
       <label className="field-label">Supporting explanation<textarea className="input min-h-16" maxLength={1000} value={draft.description||''} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
+      {getAssessmentAreaDefinition(draft.domain)&&<AssessmentAreaExplanation key={draft.domain} domainId={draft.domain} domainLabel={domains.find(d=>d.id===draft.domain)?.label||draft.domain}/>}
       <div className="grid md:grid-cols-2 gap-4">
         <div><label className="field-label">Assessment domain<select className="input" value={draft.domain} onChange={e=>choose('domain',e.target.value)}>{domains.filter(d=>d.active).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domain')}>+ Other / New domain</button></div>
         <div><label className="field-label">Domain Element<select className="input" value={draft.domainElementId||''} onChange={e=>choose('domainElementId',e.target.value)} disabled={!classificationReady}><option value="">{editing==='__new__'?'Select domain element':'Not classified (legacy question)'}</option>{optionsForKind(classificationOptions,'domain_element').map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><button type="button" className="text-xs text-brand-700 dark:text-sky-300 mt-1" onClick={()=>setAddCategory('domainElement')}>+ Other / New element</button></div>

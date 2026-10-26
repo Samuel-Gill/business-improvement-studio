@@ -1,6 +1,8 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {CheckCircle2,ChevronDown,ChevronUp,Eye,EyeOff,Filter,KeyRound,Plus,Search,Settings2,ShieldCheck,UserRoundCheck,UserRoundX,Users} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
+import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
+import {getAssessmentAreaDefinition} from '../data/assessmentAreaDefinitions';
 import {changeCloudClientStatus,createCloudClient,listProfiles,listClientScopes,saveClientScope,type ClientProfile} from '../services/cloudService';
 import {useStudioStore} from '../store/useStudioStore';
 import type {AssessmentScope} from '../types/assessment';
@@ -121,7 +123,12 @@ export function ClientDirectoryPage(){
             <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Only enabled domains appear in this client's new assessments.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{available.map(domain=>{
               const count=bank.filter(q=>q.domain===domain.id&&q.detailedAssessment).length,checked=selected.includes(domain.id);
-              return <label key={domain.id} className={`p-4 rounded-xl border-2 cursor-pointer ${checked?'border-brand-500 bg-brand-50 dark:bg-[#1a415c]':'border-slate-200 dark:border-slate-600'}`}><div className="flex items-center gap-2 font-bold"><input type="checkbox" checked={checked} onChange={e=>setSelected(before=>e.target.checked?[...before,domain.id]:before.filter(id=>id!==domain.id))}/>{domain.label}{checked&&<CheckCircle2 className="text-teal-600 ml-auto" size={17}/>}</div><p className="text-sm muted mt-2">{domain.description}</p><p className="text-xs muted mt-2">{count} active questions</p></label>;
+              return <div key={domain.id} className={`p-4 rounded-xl border-2 ${checked?'border-brand-500 bg-brand-50 dark:bg-[#1a415c]':'border-slate-200 dark:border-slate-600'}`}>
+                <label className="flex items-center gap-2 font-bold cursor-pointer"><input type="checkbox" checked={checked} onChange={e=>setSelected(before=>e.target.checked?[...before,domain.id]:before.filter(id=>id!==domain.id))}/>{domain.label}{checked&&<CheckCircle2 className="text-teal-600 ml-auto" size={17}/>}</label>
+                <p className="text-sm muted mt-2">{getAssessmentAreaDefinition(domain.id)?.summary||domain.description}</p>
+                <p className="text-xs muted mt-2 mb-3">{count} active questions</p>
+                <AssessmentAreaExplanation domainId={domain.id} domainLabel={domain.label}/>
+              </div>;
             })}</div>
             <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}>{preview?'Hide preview':'Preview assessment'}</button><button className="btn-primary" disabled={saving||selected.length===0} onClick={()=>void save()}><ShieldCheck size={17}/>{saving?'Saving…':'Save configuration'}</button></div>
             {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s)</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} Business Assessment questions</p>)}</div>}

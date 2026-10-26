@@ -8,6 +8,7 @@ import type {Answer} from '../types/assessment';
 import {DOMAIN_LABELS} from '../types/assessment';
 import {processContext,provisionalClassification} from '../data/processCatalog';
 import {QuestionControl} from '../components/assessment/QuestionControl';
+import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
 import {InfoBanner} from '../components/ui/Elements';
 import {appConfig} from '../config/appConfig';
 
@@ -106,6 +107,7 @@ export function AssessmentPage(){
         })}
       </div>
     </nav>
+    <AssessmentAreaExplanation key={question.domain} domainId={question.domain} domainLabel={domainLabel(question.domain)} className="mb-5"/>
     <div className="panel overflow-hidden">
       <div className="bg-slate-50 dark:bg-[#1c3a51] border-b border-slate-200 dark:border-slate-700 px-5 py-5 sm:px-8">
         <div className="flex flex-wrap items-center gap-2 mb-3"><span className="tiny-badge">{domainLabel(question.domain)}</span><span className="tiny-badge">{context.type?.name||'Process type not classified'}</span>{question.domainElementName&&<span className="tiny-badge">{question.domainElementName}</span>}{question.dataObjectName&&<span className="tiny-badge">Data Object: {question.dataObjectName}</span>}{question.transformationElementName&&<span className="tiny-badge">Change: {question.transformationElementName}</span>}{(question.classificationNeedsReview||!question.processCategoryId)&&<span className="text-xs muted">General process context</span>}</div>
