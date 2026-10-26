@@ -6,6 +6,7 @@ import {useStudioStore} from '../store/useStudioStore';
 import {getQuestions,isAnswered} from '../services/assessmentService';
 import type {Answer} from '../types/assessment';
 import {DOMAIN_LABELS} from '../types/assessment';
+import {assessmentDomainDisplayLabel} from '../services/assessmentDomainDisplay';
 import {processContext,provisionalClassification} from '../data/processCatalog';
 import {QuestionControl} from '../components/assessment/QuestionControl';
 import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
@@ -37,7 +38,7 @@ export function AssessmentPage(){
   const allQuestionsAnswered=answered===questions.length;
   const domainIds=[...new Set(questions.map(q=>q.domain))];
   const sectionQuestions=questions.filter(q=>q.domain===question.domain),sectionDone=sectionQuestions.filter(q=>isAnswered(record.answers,q.id)).length;
-  const domainLabel=(id:string)=>record.domainNames?.[id]||domains.find(d=>d.id===id)?.label||DOMAIN_LABELS[id]||id;
+  const domainLabel=(id:string)=>assessmentDomainDisplayLabel(id,record.domainNames?.[id]||domains.find(d=>d.id===id)?.label||DOMAIN_LABELS[id]);
   const context=processContext(provisionalClassification(question),processTypes,processes);
   const jump=(n:number)=>{
     advanceEpoch.current+=1;

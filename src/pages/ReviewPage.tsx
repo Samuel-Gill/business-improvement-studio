@@ -3,6 +3,7 @@ import {useNavigate,useParams} from 'react-router-dom';
 import {CheckCircle2,ArrowLeft,Send,AlertTriangle} from 'lucide-react';
 import {isPresentationMode,shouldSendReportEmail} from '../config/appConfig';
 import {DOMAIN_LABELS} from '../types/assessment';
+import {assessmentDomainDisplayLabel} from '../services/assessmentDomainDisplay';
 import {useStudioStore} from '../store/useStudioStore';
 import {getMissingRequired,getQuestions,isAnswered} from '../services/assessmentService';
 import {emailAssessmentToAdmin} from '../services/emailService';
@@ -50,7 +51,7 @@ export function ReviewPage(){const {id}=useParams(),navigate=useNavigate();const
     {missing.length>0&&<div className="mb-5"><InfoBanner tone="warning">{missing.length} required question(s) still need an answer. Follow the highlighted links below. You can select “Don't Know / Needs Review” if the information is genuinely unavailable.</InfoBanner></div>}
     {[...new Set(questions.map(q=>q.domain))].map(domain=>{
       const dQuestions=questions.filter(q=>q.domain===domain);if(!dQuestions.length)return null;
-      return <div key={domain} className="panel mb-4 overflow-hidden"><div className="flex justify-between items-center px-5 py-4 bg-slate-50 dark:bg-[#1b3449] border-b border-slate-200 dark:border-slate-700"><h2 className="font-bold text-navy-900 dark:text-white">{record.domainNames?.[domain]||DOMAIN_LABELS[domain]||domain}</h2><span className="text-xs muted">{dQuestions.filter(q=>isAnswered(record.answers,q.id)).length}/{dQuestions.length}</span></div>
+      return <div key={domain} className="panel mb-4 overflow-hidden"><div className="flex justify-between items-center px-5 py-4 bg-slate-50 dark:bg-[#1b3449] border-b border-slate-200 dark:border-slate-700"><h2 className="font-bold text-navy-900 dark:text-white">{assessmentDomainDisplayLabel(domain,record.domainNames?.[domain]||DOMAIN_LABELS[domain])}</h2><span className="text-xs muted">{dQuestions.filter(q=>isAnswered(record.answers,q.id)).length}/{dQuestions.length}</span></div>
         <div className="divide-y divide-slate-100 dark:divide-slate-700">{dQuestions.map(q=>{
           const i=questions.findIndex(item=>item.id===q.id),isMissing=missing.some(x=>x.id===q.id),ans=record.answers[q.id];
           return <div key={q.id} className="px-5 py-4 flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-sm font-medium text-navy-900 dark:text-white leading-relaxed">{q.question}</p>

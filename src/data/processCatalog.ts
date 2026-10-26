@@ -1,6 +1,7 @@
 import {DOMAIN_KEYS,DOMAIN_LABELS,type AssessmentDomainOption,type ProcessOption,type ProcessTypeOption,type AssessmentQuestion} from '../types/assessment';
+import {assessmentDomainDisplayLabel} from '../services/assessmentDomainDisplay';
 
-export const DEFAULT_DOMAINS:AssessmentDomainOption[]=DOMAIN_KEYS.map((id,position)=>({id,label:DOMAIN_LABELS[id],position,active:true,description:({legal:'Licensing, contracts, policy and regulatory obligations.',finance:'Cash flow, financial reporting and internal controls.',operations:'Delivery, quality, customers and operational effectiveness.',hr:'Recruitment, people development and workplace practices.',technology:'Systems, information security and digital capabilities.'} as Record<string,string>)[id]}));
+export const DEFAULT_DOMAINS:AssessmentDomainOption[]=DOMAIN_KEYS.map((id,position)=>({id,label:assessmentDomainDisplayLabel(id,DOMAIN_LABELS[id]),position,active:true,description:({legal:'Licensing, contracts, policy and regulatory obligations.',finance:'Cash flow, financial reporting and internal controls.',operations:'Delivery, quality, customers and operational effectiveness.',hr:'Recruitment, people development and workplace practices.',technology:'Systems, information security and digital capabilities.'} as Record<string,string>)[id]}));
 export const DEFAULT_PROCESS_TYPES:ProcessTypeOption[]=[
   {id:'operational',name:'Operational (Core)',description:'Work that delivers value to customers and generates revenue.'},
   {id:'support',name:'Support',description:'Functions that enable the organization to operate effectively.'},

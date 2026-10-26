@@ -10,7 +10,7 @@ const domains=[
   {id:'legal',name:'Legal & Compliance',icon:ShieldCheck,sub:'Manage obligations and exposure.',color:'text-sky-600 dark:text-sky-300'},
   {id:'finance',name:'Finance & Accounting',icon:Wallet,sub:'Gain confidence in the numbers.',color:'text-teal-600 dark:text-teal-300'},
   {id:'operations',name:'Operations & Process',icon:Workflow,sub:'Find friction in everyday work.',color:'text-indigo-600 dark:text-indigo-300'},
-  {id:'hr',name:'People & Organization',icon:UsersRound,sub:'Build stronger teams and systems.',color:'text-amber-600 dark:text-amber-300'},
+  {id:'hr',name:'People & Organization "HR"',icon:UsersRound,sub:'Build stronger teams and systems.',color:'text-amber-600 dark:text-amber-300'},
   {id:'technology',name:'Technical',icon:MonitorSmartphone,sub:'Improve resilience and readiness.',color:'text-purple-600 dark:text-purple-300'}
 ];
 export function LandingPage(){const {user}=useAuth();const navigate=useNavigate();const seedDemo=useStudioStore(s=>s.seedDemo);

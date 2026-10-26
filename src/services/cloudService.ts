@@ -1,4 +1,5 @@
 import {supabase} from './supabaseClient';
+import {assessmentDomainDisplayLabel} from './assessmentDomainDisplay';
 import type {AssessmentQuestion,AssessmentRecord,CompanyInfo} from '../types/assessment';
 import {validateQuestionBank} from './assessmentService';
 import {describeEdgeFunctionFailure} from './edgeFunctionErrors';
@@ -217,7 +218,10 @@ export async function insertMasterDataObject(object:import('../types/assessment'
 export async function readAssessmentDomains(){
   const {data,error}=await client().from('assessment_domains').select('id,label,description,position,active').order('position');
   if(error)throw error;
-  return data as import('../types/assessment').AssessmentDomainOption[];
+  // Keep the persisted label intact; rename HR in client-facing presentation only.
+  return ((data||[]) as import('../types/assessment').AssessmentDomainOption[]).map(d=>({
+    ...d,label:assessmentDomainDisplayLabel(d.id,d.label)
+  }));
 }
 export async function readProcessTypes(){
   const {data,error}=await client().from('process_types').select('id,name,description').order('name');
