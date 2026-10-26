@@ -1,0 +1,1309 @@
+{
+  "sourceWorkbook": "TSG SD Assessment_Workbook.xlsx",
+  "sourceSheet": "Sheet1",
+  "workbookSha256": "1ca326ae08a3d4d865657f2390481fd90fbc4ad37805ea3a36ebae822f28ea64",
+  "importBatch": "tsg-sd-sheet1-refresh-20261025",
+  "note": "Question wording is preserved exactly as in the workbook, including blank phrases and double spaces.",
+  "questions": [
+    {
+      "id": "SDR2-001",
+      "sourceId": "SD-001",
+      "sourceRow": 4,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Customer Inquiry Management",
+      "question": "Is customer inquiry management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-002",
+      "sourceId": "SD-002",
+      "sourceRow": 5,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Quotation Management",
+      "question": "Is sales quotation management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-003",
+      "sourceId": "SD-003",
+      "sourceRow": 6,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Opportunity Integration",
+      "question": "Is sales opportunity integration documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-004",
+      "sourceId": "SD-004",
+      "sourceRow": 7,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Order Processing",
+      "question": "Is sales order processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-005",
+      "sourceId": "SD-005",
+      "sourceRow": 8,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Order Availability Check",
+      "question": "Is sales order availability check documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-006",
+      "sourceId": "SD-006",
+      "sourceRow": 9,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Order Credit Check",
+      "question": "Is sales order credit check documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-007",
+      "sourceId": "SD-007",
+      "sourceRow": 10,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Order Rejection",
+      "question": "Is sales order rejection documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-008",
+      "sourceId": "SD-008",
+      "sourceRow": 11,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Order Blocking and Release",
+      "question": "Is sales order blocking and release documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-009",
+      "sourceId": "SD-009",
+      "sourceRow": 12,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Order Change Management",
+      "question": "Is sales order change management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-010",
+      "sourceId": "SD-010",
+      "sourceRow": 13,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Sales and Pre-Sales",
+      "detail": "Sales Order Monitoring",
+      "question": "Is sales order monitoring documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-011",
+      "sourceId": "SD-011",
+      "sourceRow": 14,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Quantity Contract Management",
+      "question": "Is quantity contract management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-012",
+      "sourceId": "SD-012",
+      "sourceRow": 15,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Value Contract Management",
+      "question": "Is value contract management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-013",
+      "sourceId": "SD-013",
+      "sourceRow": 16,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Contract Release Orders",
+      "question": "Is contract release orders documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-014",
+      "sourceId": "SD-014",
+      "sourceRow": 17,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Contract Renewal and Expiration",
+      "question": "Is contract renewal and expiration documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-015",
+      "sourceId": "SD-015",
+      "sourceRow": 18,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Scheduling Agreement Management",
+      "question": "Is scheduling agreement management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-016",
+      "sourceId": "SD-016",
+      "sourceRow": 19,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Scheduling Agreement Releases",
+      "question": "Is scheduling agreement releases documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-017",
+      "sourceId": "SD-017",
+      "sourceRow": 20,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Customer Consignment Agreements",
+      "question": "Is customer consignment agreements documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-018",
+      "sourceId": "SD-018",
+      "sourceRow": 21,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Contracts and Scheduling",
+      "detail": "Contract Compliance Monitoring",
+      "question": "Is contract compliance monitoring documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-019",
+      "sourceId": "SD-019",
+      "sourceRow": 22,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Sales Price Determination",
+      "question": "Is sales price determination documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-020",
+      "sourceId": "SD-020",
+      "sourceRow": 23,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Discount Management",
+      "question": "Is discount management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-021",
+      "sourceId": "SD-021",
+      "sourceRow": 24,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Surcharge Management",
+      "question": "Is surcharge management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-022",
+      "sourceId": "SD-022",
+      "sourceRow": 25,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Promotional Pricing",
+      "question": "Is promotional pricing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-023",
+      "sourceId": "SD-023",
+      "sourceRow": 26,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Customer-Specific Pricing",
+      "question": "Is customer-specific pricing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-024",
+      "sourceId": "SD-024",
+      "sourceRow": 27,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Tax Determination",
+      "question": "Is tax determination documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-025",
+      "sourceId": "SD-025",
+      "sourceRow": 28,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Freight Pricing",
+      "question": "Is freight pricing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-026",
+      "sourceId": "SD-026",
+      "sourceRow": 29,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Pricing Approval and Exceptions",
+      "question": "Is pricing approval and exceptions documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-027",
+      "sourceId": "SD-027",
+      "sourceRow": 30,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Pricing and Commercial",
+      "detail": "Rebate and Settlement Management",
+      "question": "Is rebate and settlement management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-028",
+      "sourceId": "SD-028",
+      "sourceRow": 31,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Outbound Delivery Creation",
+      "question": "Is outbound delivery creation documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-029",
+      "sourceId": "SD-029",
+      "sourceRow": 32,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Delivery Scheduling",
+      "question": "Is delivery scheduling documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-030",
+      "sourceId": "SD-030",
+      "sourceRow": 33,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Delivery Availability Confirmation",
+      "question": "Is delivery availability confirmation documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-031",
+      "sourceId": "SD-031",
+      "sourceRow": 34,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Picking",
+      "question": "Is picking documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-032",
+      "sourceId": "SD-032",
+      "sourceRow": 35,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Packing",
+      "question": "Is packing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-033",
+      "sourceId": "SD-033",
+      "sourceRow": 36,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Shipping Point Determination",
+      "question": "Is shipping point determination documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-034",
+      "sourceId": "SD-034",
+      "sourceRow": 37,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Route Determination",
+      "question": "Is route determination documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-035",
+      "sourceId": "SD-035",
+      "sourceRow": 38,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Shipment and Transportation Integration",
+      "question": "Is shipment and transportation integration documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-036",
+      "sourceId": "SD-036",
+      "sourceRow": 39,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Post Goods Issue (PGI)",
+      "question": "Is post goods issue (pgi) documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-037",
+      "sourceId": "SD-037",
+      "sourceRow": 40,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Proof of Delivery",
+      "question": "Is proof of delivery documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-038",
+      "sourceId": "SD-038",
+      "sourceRow": 41,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Delivery Exception Management",
+      "question": "Is delivery exception management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-039",
+      "sourceId": "SD-039",
+      "sourceRow": 42,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Delivery and Shipping",
+      "detail": "Partial and Complete Delivery Management",
+      "question": "Is partial and complete delivery management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-040",
+      "sourceId": "SD-040",
+      "sourceRow": 43,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Invoice Creation",
+      "question": "Is invoice creation documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-041",
+      "sourceId": "SD-041",
+      "sourceRow": 44,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Billing Due List Processing",
+      "question": "Is billing due list processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-042",
+      "sourceId": "SD-042",
+      "sourceRow": 45,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Credit Memo Processing",
+      "question": "Is credit memo processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-043",
+      "sourceId": "SD-043",
+      "sourceRow": 46,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Debit Memo Processing",
+      "question": "Is debit memo processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-044",
+      "sourceId": "SD-044",
+      "sourceRow": 47,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Invoice Cancellation",
+      "question": "Is invoice cancellation documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-045",
+      "sourceId": "SD-045",
+      "sourceRow": 48,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Pro Forma Billing",
+      "question": "Is pro forma billing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-046",
+      "sourceId": "SD-046",
+      "sourceRow": 49,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Billing Plan Management",
+      "question": "Is billing plan management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-047",
+      "sourceId": "SD-047",
+      "sourceRow": 50,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Revenue Account Determination",
+      "question": "Is revenue account determination documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-048",
+      "sourceId": "SD-048",
+      "sourceRow": 51,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "FI-AR Integration",
+      "question": "Is fi-ar integration documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-049",
+      "sourceId": "SD-049",
+      "sourceRow": 52,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Intercompany Billing",
+      "question": "Is intercompany billing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-050",
+      "sourceId": "SD-050",
+      "sourceRow": 53,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Billing and FI Integration",
+      "detail": "Billing Block and Release",
+      "question": "Is billing block and release documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-051",
+      "sourceId": "SD-051",
+      "sourceRow": 54,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Customer Returns Management",
+      "question": "Is customer returns management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-052",
+      "sourceId": "SD-052",
+      "sourceRow": 55,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Return Authorization",
+      "question": "Is return authorization documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-053",
+      "sourceId": "SD-053",
+      "sourceRow": 56,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Returns Delivery Processing",
+      "question": "Is returns delivery processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-054",
+      "sourceId": "SD-054",
+      "sourceRow": 57,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Refund and Credit Processing",
+      "question": "Is refund and credit processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-055",
+      "sourceId": "SD-055",
+      "sourceRow": 58,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Customer Complaint Management",
+      "question": "Is customer complaint management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-056",
+      "sourceId": "SD-056",
+      "sourceRow": 59,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Warranty Claim Integration",
+      "question": "Is warranty claim integration documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-057",
+      "sourceId": "SD-057",
+      "sourceRow": 60,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Free-of-Charge Delivery",
+      "question": "Is free-of-charge delivery documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-058",
+      "sourceId": "SD-058",
+      "sourceRow": 61,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Returns and After-Sales",
+      "detail": "Subsequent Delivery Free of Charge",
+      "question": "Is subsequent delivery free of charge documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-059",
+      "sourceId": "SD-059",
+      "sourceRow": 62,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Third-Party Sales",
+      "question": "Is third-party sales documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-060",
+      "sourceId": "SD-060",
+      "sourceRow": 63,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Individual Purchase Order Processing",
+      "question": "Is individual purchase order processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-061",
+      "sourceId": "SD-061",
+      "sourceRow": 64,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Make-to-Order Sales",
+      "question": "Is make-to-order sales documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-062",
+      "sourceId": "SD-062",
+      "sourceRow": 65,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Customer Consignment Fill-Up",
+      "question": "Is customer consignment fill-up documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-063",
+      "sourceId": "SD-063",
+      "sourceRow": 66,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Customer Consignment Issue",
+      "question": "Is customer consignment issue documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-064",
+      "sourceId": "SD-064",
+      "sourceRow": 67,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Customer Consignment Return",
+      "question": "Is customer consignment return documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-065",
+      "sourceId": "SD-065",
+      "sourceRow": 68,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Customer Consignment Pick-Up",
+      "question": "Is customer consignment pick-up documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-066",
+      "sourceId": "SD-066",
+      "sourceRow": 69,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Intercompany Sales",
+      "question": "Is intercompany sales documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-067",
+      "sourceId": "SD-067",
+      "sourceRow": 70,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Cross-Company Delivery Processing",
+      "question": "Is cross-company delivery processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-068",
+      "sourceId": "SD-068",
+      "sourceRow": 71,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Export Sales Processing",
+      "question": "Is export sales processing documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-069",
+      "sourceId": "SD-069",
+      "sourceRow": 72,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Import/Export Compliance Integration",
+      "question": "Is import/export compliance integration documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-070",
+      "sourceId": "SD-070",
+      "sourceRow": 73,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Cash Sales",
+      "question": "Is cash sales documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-071",
+      "sourceId": "SD-071",
+      "sourceRow": 74,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Special Sales",
+      "detail": "Rush Orders",
+      "question": "Is rush orders documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-072",
+      "sourceId": "SD-072",
+      "sourceRow": 75,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Sales Performance Reporting",
+      "question": "Is sales performance reporting documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-073",
+      "sourceId": "SD-073",
+      "sourceRow": 76,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Open Sales Order Reporting",
+      "question": "Is open sales order reporting documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-074",
+      "sourceId": "SD-074",
+      "sourceRow": 77,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Sales Backlog Management",
+      "question": "Is sales backlog management documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-075",
+      "sourceId": "SD-075",
+      "sourceRow": 78,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Delivery Performance Reporting",
+      "question": "Is delivery performance reporting documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-076",
+      "sourceId": "SD-076",
+      "sourceRow": 79,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Sales Margin Analysis",
+      "question": "Is sales margin analysis documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-077",
+      "sourceId": "SD-077",
+      "sourceRow": 80,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Customer Sales Analysis",
+      "question": "Is customer sales analysis documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-078",
+      "sourceId": "SD-078",
+      "sourceRow": 81,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Pricing Compliance Monitoring",
+      "question": "Is pricing compliance monitoring documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-079",
+      "sourceId": "SD-079",
+      "sourceRow": 82,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Billing Accuracy Monitoring",
+      "question": "Is billing accuracy monitoring documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-080",
+      "sourceId": "SD-080",
+      "sourceRow": 83,
+      "sourceDomain": "Sales & Distribution",
+      "element": "business-process",
+      "group": "Reporting and Controls",
+      "detail": "Sales Process Audit and Controls",
+      "question": "Is sales process audit and controls documented, consistently executed, controlled, monitored through KPIs, and supported by  without unnecessary manual work?"
+    },
+    {
+      "id": "SDR2-MD-001",
+      "sourceId": "SD-MD-001",
+      "sourceRow": 87,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Business Partner",
+      "question": "Does business partner have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-002",
+      "sourceId": "SD-MD-002",
+      "sourceRow": 88,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer General Data",
+      "question": "Does customer general data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-003",
+      "sourceId": "SD-MD-003",
+      "sourceRow": 89,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Sales Area Data",
+      "question": "Does customer sales area data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-004",
+      "sourceId": "SD-MD-004",
+      "sourceRow": 90,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Company Code Data",
+      "question": "Does customer company code data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-005",
+      "sourceId": "SD-MD-005",
+      "sourceRow": 91,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Partner Functions",
+      "question": "Does customer partner functions have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-006",
+      "sourceId": "SD-MD-006",
+      "sourceRow": 92,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Credit Data",
+      "question": "Does customer credit data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-007",
+      "sourceId": "SD-MD-007",
+      "sourceRow": 93,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Tax Classification",
+      "question": "Does customer tax classification have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-008",
+      "sourceId": "SD-MD-008",
+      "sourceRow": 94,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Shipping Data",
+      "question": "Does customer shipping data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-009",
+      "sourceId": "SD-MD-009",
+      "sourceRow": 95,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Payment Terms",
+      "question": "Does customer payment terms have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-010",
+      "sourceId": "SD-MD-010",
+      "sourceRow": 96,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Incoterms",
+      "question": "Does customer incoterms have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-011",
+      "sourceId": "SD-MD-011",
+      "sourceRow": 97,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Contact Persons",
+      "question": "Does customer contact persons have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-012",
+      "sourceId": "SD-MD-012",
+      "sourceRow": 98,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Business Partner and Customer",
+      "detail": "Customer Hierarchies",
+      "question": "Does customer hierarchies have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-013",
+      "sourceId": "SD-MD-013",
+      "sourceRow": 99,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Master – Basic Data",
+      "question": "Does material master – basic data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-014",
+      "sourceId": "SD-MD-014",
+      "sourceRow": 100,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Sales Organization Data",
+      "question": "Does material sales organization data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-015",
+      "sourceId": "SD-MD-015",
+      "sourceRow": 101,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Sales General/Plant Data",
+      "question": "Does material sales general/plant data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-016",
+      "sourceId": "SD-MD-016",
+      "sourceRow": 102,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Tax Classification",
+      "question": "Does material tax classification have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-017",
+      "sourceId": "SD-MD-017",
+      "sourceRow": 103,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Availability Data",
+      "question": "Does material availability data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-018",
+      "sourceId": "SD-MD-018",
+      "sourceRow": 104,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Item Category Group",
+      "question": "Does material item category group have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-019",
+      "sourceId": "SD-MD-019",
+      "sourceRow": 105,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Transportation Group",
+      "question": "Does material transportation group have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-020",
+      "sourceId": "SD-MD-020",
+      "sourceRow": 106,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Loading Group",
+      "question": "Does material loading group have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-021",
+      "sourceId": "SD-MD-021",
+      "sourceRow": 107,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Customer-Material Information Record",
+      "question": "Does customer-material information record have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-022",
+      "sourceId": "SD-MD-022",
+      "sourceRow": 108,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Product Hierarchy",
+      "question": "Does product hierarchy have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-023",
+      "sourceId": "SD-MD-023",
+      "sourceRow": 109,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Material and Product",
+      "detail": "Material Units of Measure",
+      "question": "Does material units of measure have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-024",
+      "sourceId": "SD-MD-024",
+      "sourceRow": 110,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Base Price Condition Records",
+      "question": "Does base price condition records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-025",
+      "sourceId": "SD-MD-025",
+      "sourceRow": 111,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Customer-Specific Price Records",
+      "question": "Does customer-specific price records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-026",
+      "sourceId": "SD-MD-026",
+      "sourceRow": 112,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Customer/Material Price Records",
+      "question": "Does customer/material price records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-027",
+      "sourceId": "SD-MD-027",
+      "sourceRow": 113,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Discount Condition Records",
+      "question": "Does discount condition records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-028",
+      "sourceId": "SD-MD-028",
+      "sourceRow": 114,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Surcharge Condition Records",
+      "question": "Does surcharge condition records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-029",
+      "sourceId": "SD-MD-029",
+      "sourceRow": 115,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Freight Condition Records",
+      "question": "Does freight condition records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-030",
+      "sourceId": "SD-MD-030",
+      "sourceRow": 116,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Tax Condition Records",
+      "question": "Does tax condition records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-031",
+      "sourceId": "SD-MD-031",
+      "sourceRow": 117,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Promotional Pricing Records",
+      "question": "Does promotional pricing records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-032",
+      "sourceId": "SD-MD-032",
+      "sourceRow": 118,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Pricing Conditions",
+      "detail": "Condition Contract Data",
+      "question": "Does condition contract data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-033",
+      "sourceId": "SD-MD-033",
+      "sourceRow": 119,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Customer Listing Records",
+      "question": "Does customer listing records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-034",
+      "sourceId": "SD-MD-034",
+      "sourceRow": 120,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Customer Exclusion Records",
+      "question": "Does customer exclusion records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-035",
+      "sourceId": "SD-MD-035",
+      "sourceRow": 121,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Material Determination Records",
+      "question": "Does material determination records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-036",
+      "sourceId": "SD-MD-036",
+      "sourceRow": 122,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Free Goods Condition Records",
+      "question": "Does free goods condition records have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-037",
+      "sourceId": "SD-MD-037",
+      "sourceRow": 123,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Output Parameter Determination Data",
+      "question": "Does output parameter determination data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-038",
+      "sourceId": "SD-MD-038",
+      "sourceRow": 124,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Route Master Data",
+      "question": "Does route master data have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-039",
+      "sourceId": "SD-MD-039",
+      "sourceRow": 125,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Customer Unloading Points",
+      "question": "Does customer unloading points have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-MD-040",
+      "sourceId": "SD-MD-040",
+      "sourceRow": 126,
+      "sourceDomain": "Sales & Distribution",
+      "element": "master-data",
+      "group": "Sales and Delivery",
+      "detail": "Customer Receiving Hours",
+      "question": "Does customer receiving hours have a designated data owner, defined standards, validation controls, periodic quality reviews, and a governed change process?"
+    },
+    {
+      "id": "SDR2-INT-001",
+      "sourceId": "SD-INT-001",
+      "sourceRow": 130,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Finance & Accounting",
+      "question": "Are interfaces and data flows with  FI documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-002",
+      "sourceId": "SD-INT-002",
+      "sourceRow": 131,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Controlling",
+      "question": "Are interfaces and data flows with  CO documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-003",
+      "sourceId": "SD-INT-003",
+      "sourceRow": 132,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Materials Management",
+      "question": "Are interfaces and data flows with  MM documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-004",
+      "sourceId": "SD-INT-004",
+      "sourceRow": 133,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Production Planning",
+      "question": "Are interfaces and data flows with  PP documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-005",
+      "sourceId": "SD-INT-005",
+      "sourceRow": 134,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Warehouse Management",
+      "question": "Are interfaces and data flows with  EWM / WM documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-006",
+      "sourceId": "SD-INT-006",
+      "sourceRow": 135,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Transportation Management",
+      "question": "Are interfaces and data flows with  TM documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-007",
+      "sourceId": "SD-INT-007",
+      "sourceRow": 136,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Global Trade",
+      "question": "Are interfaces and data flows with  GTS documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-008",
+      "sourceId": "SD-INT-008",
+      "sourceRow": 137,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Credit Management",
+      "question": "Are interfaces and data flows with  Credit Management documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-009",
+      "sourceId": "SD-INT-009",
+      "sourceRow": 138,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "Service Management",
+      "question": "Are interfaces and data flows with  Service documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    },
+    {
+      "id": "SDR2-INT-010",
+      "sourceId": "SD-INT-010",
+      "sourceRow": 139,
+      "sourceDomain": "Integration",
+      "element": "integration",
+      "group": "Cross-Module Integration",
+      "detail": "CRM / Sales Cloud",
+      "question": "Are interfaces and data flows with  CRM / Sales Cloud documented, reconciled, monitored, error-handled, and assigned to an owner?"
+    }
+  ]
+}
