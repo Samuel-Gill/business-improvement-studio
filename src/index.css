@@ -55,6 +55,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:380px){.compact-title{font-size:23px}.recharts-polar-angle-axis-tick-value{font-size:10px!important}}
 @media print{.no-print{display:none!important}body{background:white}}
 
+/* Subtle, native scrollbar for the workspace sidebar (especially on Windows).
+   Scoped to the navigation column, not forms, charts, or page scrolling.
+   The mouse wheel, keyboard, touch, and scrollbar thumb all remain usable. */
+aside.bg-navy-950 > .overflow-y-auto {
+  min-height: 0;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #456780 transparent;
+}
+aside.bg-navy-950 > .overflow-y-auto::-webkit-scrollbar {
+  width: 6px;
+}
+aside.bg-navy-950 > .overflow-y-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+aside.bg-navy-950 > .overflow-y-auto::-webkit-scrollbar-thumb {
+  background: #456780;
+  border-radius: 999px;
+}
+aside.bg-navy-950 > .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  background: #6b93af;
+}
+
 /* Guided questionnaire: motion is disabled when the user requests reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes tsg-question-in {from { opacity: .6; transform: translateY(6px); } to {opacity: 1; transform: translateY(0);}}
