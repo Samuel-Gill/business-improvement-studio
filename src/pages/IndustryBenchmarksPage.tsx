@@ -1,8 +1,9 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Bar,BarChart,CartesianGrid,Cell,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
-import {Activity,ArrowDownRight,ArrowUpRight,Building2,ChartNoAxesCombined,Eye,EyeOff,Filter,LockKeyhole,RefreshCw,ShieldCheck,TrendingUp} from 'lucide-react';
+import {Activity,ArrowDownRight,ArrowUpRight,Building2,ChartNoAxesCombined,Eye,EyeOff,Filter,FlaskConical,LockKeyhole,RefreshCw,ShieldCheck,Trash2,TrendingUp} from 'lucide-react';
 import {InfoBanner,PageHeading} from '../components/ui/Elements';
 import {readMaturityAssessments} from '../services/maturityService';
+import {INDUSTRY_SAMPLE_ASSESSMENTS,INDUSTRY_SAMPLE_ORGANIZATIONS,SAMPLE_DEFAULT_INDUSTRY,SAMPLE_DEFAULT_OWNER} from '../services/industryBenchmarkSample';
 import {studioError} from '../services/consultationService';
 import {scoreBand} from '../services/scoringService';
 import {availableIndustries,buildIndustryBenchmark,DEFAULT_INDUSTRY_FILTERS,industryBenchmarkOptions,MIN_INDUSTRY_PEERS,type BenchmarkRow,type IndustryBenchmarkFilters} from '../services/industryBenchmarkAnalytics';
@@ -40,11 +41,30 @@ function ComparisonChart({title,description,rows}:{title:string;description:stri
   </section>;
 }
 export function IndustryBenchmarksPage(){
-  const [source,setSource]=useState<MaturityAssessment[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
+  const [liveSource,setLiveSource]=useState<MaturityAssessment[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
+  const [demoSource,setDemoSource]=useState<MaturityAssessment[]|null>(null),[demoLoading,setDemoLoading]=useState(false);
   const [filters,setFilters]=useState<IndustryBenchmarkFilters>({...DEFAULT_INDUSTRY_FILTERS});
   const [presenting,setPresenting]=useState(false);
-  const load=async()=>{setLoading(true);setError('');try{setSource(await readMaturityAssessments());}catch(e){setError(studioError(e,'Unable to load industry benchmarks.'));setSource([]);}finally{setLoading(false);}};
+  const demoMode=demoSource!==null;
+  // Never combine synthetic snapshots with customer data or send them to Supabase.
+  const source=demoSource??liveSource;
+  const load=async()=>{setLoading(true);setError('');try{setLiveSource(await readMaturityAssessments());}catch(e){setError(studioError(e,'Unable to load industry benchmarks.'));setLiveSource([]);}finally{setLoading(false);}};
   useEffect(()=>{void load();},[]);
+  const loadSample=async()=>{
+    setDemoLoading(true);
+    try{
+      const {createIndustryBenchmarkSample}=await import('../services/industryBenchmarkSample');
+      setDemoSource(createIndustryBenchmarkSample());
+      setFilters({...DEFAULT_INDUSTRY_FILTERS,industry:SAMPLE_DEFAULT_INDUSTRY,organization:SAMPLE_DEFAULT_OWNER});
+    }catch(e){setError(studioError(e,'Unable to load bundled sample data.'));}
+    finally{setDemoLoading(false);}
+  };
+  const clearSample=()=>{
+    setDemoSource(null);
+    setFilters({...DEFAULT_INDUSTRY_FILTERS});
+    // An earlier live request may have failed (including CORS errors); retry it.
+    if(error)void load();
+  };
   const industries=useMemo(()=>availableIndustries(source),[source]);
   const taxonomy=useMemo(()=>industryBenchmarkOptions(source,filters.industry,filters.domain,filters.domainElement),[source,filters.industry,filters.domain,filters.domainElement]);
   const organizations=useMemo(()=>{
@@ -69,13 +89,26 @@ export function IndustryBenchmarksPage(){
   const flagged=results.processes.filter(item=>item.gap!==null).sort((a,b)=>(a.gap??0)-(b.gap??0));
   const focus=flagged[0];
   return <div className="space-y-6">
-    <PageHeading eyebrow="ADMIN / CONFIDENTIAL BENCHMARKING" title="Industry Performance Insights" description="Present industry maturity, performance gaps and progress without revealing other client organizations."
-      action={<div className="flex flex-wrap gap-2"><button className="btn-secondary" type="button" onClick={()=>setPresenting(p=>!p)}><>{presenting?<EyeOff size={16}/>:<Eye size={16}/>}</>{presenting?'Exit presentation view':'Presentation view'}</button>{!presenting&&<button type="button" className="btn-secondary" disabled={loading} onClick={()=>void load()}><RefreshCw size={16} className={loading?'animate-spin':''}/>Refresh</button>}</div>}/>
+    <PageHeading eyebrow={demoMode?'ADMIN / SYNTHETIC DEMO':'ADMIN / CONFIDENTIAL BENCHMARKING'} title="Industry Performance Insights" description="Present industry maturity, performance gaps and progress without revealing other client organizations."
+      action={<div className="flex flex-wrap gap-2">
+        {!presenting&&<>
+          <button className="btn-secondary" type="button" disabled={demoMode||demoLoading} onClick={()=>void loadSample()}><FlaskConical size={16}/>{demoLoading?'Loading sample…':'Load Sample Data'}</button>
+          <button className="btn-secondary" type="button" disabled={!demoMode} onClick={clearSample}><Trash2 size={16}/>Clear Sample Data</button>
+        </>}
+        <button className="btn-secondary" type="button" onClick={()=>setPresenting(p=>!p)}>{presenting?<EyeOff size={16}/>:<Eye size={16}/>} {presenting?'Exit presentation view':'Presentation view'}</button>
+        {!presenting&&<button type="button" className="btn-secondary" disabled={loading||demoMode} onClick={()=>void load()}><RefreshCw size={16} className={loading?'animate-spin':''}/>Refresh live</button>}
+      </div>}/>
+    {demoMode&&<div role="status" className="rounded-2xl border-2 border-amber-400/80 bg-amber-50 text-amber-950 dark:bg-amber-950/45 dark:text-amber-100 dark:border-amber-500 px-5 py-4 flex gap-3 items-start shadow-sm">
+      <FlaskConical size={23} aria-hidden="true" className="shrink-0 mt-0.5"/>
+      <div><p className="font-extrabold tracking-wide">SAMPLE DATA ACTIVE — ILLUSTRATIVE RESULTS ONLY</p>
+        <p className="text-sm mt-1 leading-relaxed">All {INDUSTRY_SAMPLE_ASSESSMENTS} simulated assessments from {INDUSTRY_SAMPLE_ORGANIZATIONS} fictional organizations are loaded from a bundled file in this browser view only. These are not real industry benchmarks. No sample data is sent to, stored in, or combined with your Supabase records.</p>
+      </div>
+    </div>}
     <div className="rounded-2xl bg-gradient-to-br from-[#122c48] via-[#174b65] to-[#127f82] text-white p-6 sm:p-8 shadow-lg">
       <div className="flex flex-wrap items-start justify-between gap-4"><div className="max-w-2xl"><p className="text-xs uppercase tracking-[.19em] text-teal-100 font-semibold">Industry intelligence / TSG assessment</p><h2 className="text-2xl sm:text-3xl font-extrabold mt-2">{filters.industry||'Industry benchmarking'}</h2><p className="text-slate-100 text-sm mt-3 leading-relaxed">{selectedOrganization?`${selectedOrganization.label} compared with independent industry peers`:'Explore an anonymous industry cohort or select an organization for a private comparison.'}</p></div><span className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-white/10 border border-white/25 text-xs font-semibold"><ShieldCheck size={16}/> Anonymous peer statistics</span></div>
-      <div className="mt-6 flex flex-wrap gap-3 text-xs text-white/85"><span className="rounded-full bg-white/10 px-3 py-2">Reviewed & released assessments</span><span className="rounded-full bg-white/10 px-3 py-2">Equal weight per organization</span><span className="rounded-full bg-white/10 px-3 py-2">Minimum {MIN_INDUSTRY_PEERS} scored peers</span></div>
+      <div className="mt-6 flex flex-wrap gap-3 text-xs text-white/85"><span className="rounded-full bg-white/10 px-3 py-2">{demoMode?'Simulated released assessments':'Reviewed & released assessments'}</span><span className="rounded-full bg-white/10 px-3 py-2">Equal weight per organization</span><span className="rounded-full bg-white/10 px-3 py-2">Minimum {MIN_INDUSTRY_PEERS} scored peers</span></div>
     </div>
-    {error&&<div role="alert"><InfoBanner tone="warning">{error}</InfoBanner></div>}
+    {error&&!demoMode&&<div role="alert"><InfoBanner tone="warning">{error}</InfoBanner></div>}
     {!presenting&&<section className="panel p-5 sm:p-6 space-y-4" aria-label="Industry benchmark filters"><div className="flex justify-between gap-4 items-center"><h2 className="font-bold inline-flex gap-2 items-center"><Filter size={18}/>Configure your comparison</h2><button className="text-sm font-semibold text-brand-700 dark:text-sky-300" onClick={()=>setFilters({...DEFAULT_INDUSTRY_FILTERS})}>Reset</button></div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {select('Industry','industry',industries.map(name=>({id:name,label:name})),'Choose an industry')}
@@ -90,10 +123,10 @@ export function IndustryBenchmarksPage(){
       <p className="muted text-xs leading-relaxed">Select an organization before sharing your screen, then turn on Presentation view to hide the organization picker and filters. Only its name is displayed; other organization names are never shown in charts or tables.</p>
     </section>}
     {presenting&&<div className="panel p-4 flex flex-wrap gap-3 items-center text-sm"><Eye size={17} className="text-brand-600"/><strong>Presentation view</strong><span className="muted">{filters.industry||'No industry selected'} · {selectedOrganization?.label||'Industry-wide'} · {filters.domain||'All domains'} · {filters.from||'All dates'} – {filters.to||'Today'}</span></div>}
-    {loading?<div role="status" className="panel p-8 muted">Loading secure, released assessment snapshots…</div>:
-      !filters.industry?<div className="panel p-10 text-center"><Building2 size={38} className="mx-auto text-brand-600"/><h2 className="font-bold text-xl mt-3">Select an industry to begin</h2><p className="muted text-sm mt-2">Benchmark results are never populated with simulated client data. Choose an industry with released submissions.</p></div>:
+    {loading&&!demoMode?<div role="status" className="panel p-8 muted">Loading secure, released assessment snapshots…</div>:
+      !filters.industry?<div className="panel p-10 text-center"><Building2 size={38} className="mx-auto text-brand-600"/><h2 className="font-bold text-xl mt-3">Select an industry to begin</h2><p className="muted text-sm mt-2">Choose an industry with released submissions, or use Load Sample Data to explore the dashboard with fictional records.</p></div>:
       filters.from&&filters.to&&filters.from>filters.to?<InfoBanner tone="warning">The start date cannot be after the end date.</InfoBanner>:
-      error?<div className="panel p-8 muted">Insights are unavailable until the secure request succeeds.</div>:<>
+      error&&!demoMode?<div className="panel p-8 muted">Insights are unavailable until the secure request succeeds.</div>:<>
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <Stat title="Industry maturity" score={results.industryScore} icon={ChartNoAxesCombined} footnote={results.hasEnoughPeers?`${percent(results.industryScore)} of scale maximum · ${scoreBand(results.industryScore).label}`:`At least ${MIN_INDUSTRY_PEERS} scored peer organizations required`}/>
           <Stat title="Selected organization" score={results.organizationScore} icon={Building2} footnote={selectedOrganization&&results.organizationScore!==null?`${percent(results.organizationScore)} of scale maximum · ${scoreBand(results.organizationScore).label}`:selectedOrganization?'No scored responses for this selection':'Choose an organization for comparison'}/>
@@ -116,7 +149,7 @@ export function IndustryBenchmarksPage(){
         </div>
         <ComparisonChart title="Process and functional strengths" description="Compare Business Processes and Master Data areas. Select a domain above to narrow the list; unscored and suppressed peer groups are never shown as zero." rows={results.processes}/>
         <section className="grid md:grid-cols-2 gap-4"><div className="panel p-5 sm:p-6"><h2 className="font-bold text-lg">Where to focus next</h2>{focus?<><div className="mt-3 flex gap-2 items-start"><Activity size={19} className="text-amber-600 mt-1 shrink-0"/><div><p className="font-semibold">{focus.label}</p><p className="muted text-sm mt-1">{focus.gap!<0?`${Math.abs(focus.gap!).toFixed(2)} points behind the industry benchmark`:`${focus.gap!.toFixed(2)} points above the industry benchmark`}. Use the process score and supporting assessment answers to plan targeted improvements.</p></div></div></>:<p className="muted text-sm mt-3">Select an organization and an industry with reportable scores to identify measurable gaps. No conclusions are generated from suppressed benchmarks.</p>}</div>
-          <div className="panel p-5 sm:p-6"><h2 className="font-bold text-lg flex gap-2 items-center"><ShieldCheck size={20} className="text-brand-600"/>How this benchmark is calculated</h2><p className="muted text-sm mt-3 leading-relaxed">Only real, released, submitted assessments are included. The latest relevant questionnaire per organization is used. Existing question weights, reverse scoring, and domain weights are preserved. Unknown, Not Applicable, and unanswered items are not assigned zero scores.</p><p className="muted text-sm mt-3 leading-relaxed">The selected organization is excluded from every peer average. Averages and trends for fewer than {MIN_INDUSTRY_PEERS} scored peer organizations are suppressed. Results are descriptive, not statistical estimates of an entire industry's performance.</p></div></section>
+          <div className="panel p-5 sm:p-6"><h2 className="font-bold text-lg flex gap-2 items-center"><ShieldCheck size={20} className="text-brand-600"/>How this benchmark is calculated</h2><p className="muted text-sm mt-3 leading-relaxed">{demoMode?'Demo mode uses fictional submitted and released assessments from a local sample file. These scores are illustrative and must not be presented as real market research.':'Only real, released, submitted assessments are included.'} The latest relevant questionnaire per organization is used. Existing question weights, reverse scoring, and domain weights are preserved. Unknown, Not Applicable, and unanswered items are not assigned zero scores.</p><p className="muted text-sm mt-3 leading-relaxed">The selected organization is excluded from every peer average. Averages and trends for fewer than {MIN_INDUSTRY_PEERS} scored peer organizations are suppressed. Results are descriptive, not statistical estimates of an entire industry's performance.</p></div></section>
       </>}
   </div>;
 }

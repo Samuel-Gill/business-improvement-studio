@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "description": "Illustrative, fictional industry maturity scores for the Industry Performance Insights admin demo. No real customer information.",
+  "dates": ["2025-10-15", "2026-01-15", "2026-04-15", "2026-07-15", "2026-10-15"],
+  "questions": [
+    {"id":"DEMO-HR-01","domain":"hr","domainName":"People & Organization \"HR\"","element":"business-process","elementName":"Business Process","process":"workforce-planning","processName":"Workforce Planning","question":"How mature is workforce planning and capacity forecasting?","weight":2,"bias":-0.30},
+    {"id":"DEMO-HR-02","domain":"hr","domainName":"People & Organization \"HR\"","element":"business-process","elementName":"Business Process","process":"talent-management","processName":"Talent Management","question":"How consistently are talent development processes measured and improved?","weight":1,"bias":0.08},
+    {"id":"DEMO-HR-03","domain":"hr","domainName":"People & Organization \"HR\"","element":"master-data","elementName":"Master Data","process":"employee-master-data","processName":"Employee Master Data","question":"How well are employee master records governed and validated?","weight":2,"bias":-0.15},
+    {"id":"DEMO-FI-01","domain":"finance","domainName":"Finance & Accounting","element":"business-process","elementName":"Business Process","process":"financial-close","processName":"Financial Close","question":"How mature are month-end and year-end financial close controls?","weight":3,"bias":0.18},
+    {"id":"DEMO-FI-02","domain":"finance","domainName":"Finance & Accounting","element":"business-process","elementName":"Business Process","process":"accounts-payable","processName":"Accounts Payable","question":"How effectively are supplier invoices reviewed and reconciled?","weight":2,"bias":0.00},
+    {"id":"DEMO-FI-03","domain":"finance","domainName":"Finance & Accounting","element":"master-data","elementName":"Master Data","process":"financial-master-data","processName":"Financial Master Data","question":"How mature are financial master data ownership and quality controls?","weight":2,"bias":-0.24},
+    {"id":"DEMO-SD-01","domain":"sales-distribution","domainName":"Sales & Distribution","element":"business-process","elementName":"Business Process","process":"order-management","processName":"Order Management","question":"How mature is the end-to-end order management process?","weight":3,"bias":0.18},
+    {"id":"DEMO-SD-02","domain":"sales-distribution","domainName":"Sales & Distribution","element":"business-process","elementName":"Business Process","process":"billing-delivery","processName":"Billing and Delivery","question":"How consistently are billing and delivery exceptions resolved?","weight":2,"bias":-0.12},
+    {"id":"DEMO-SD-03","domain":"sales-distribution","domainName":"Sales & Distribution","element":"master-data","elementName":"Master Data","process":"customer-master-data","processName":"Customer Master Data","question":"How consistently is customer master data reviewed and maintained?","weight":2,"bias":-0.30},
+    {"id":"DEMO-TECH-01","domain":"technology","domainName":"Technical","element":"business-process","elementName":"Business Process","process":"security-operations","processName":"Security Operations","question":"How mature are security monitoring and incident response processes?","weight":3,"bias":-0.35},
+    {"id":"DEMO-TECH-02","domain":"technology","domainName":"Technical","element":"business-process","elementName":"Business Process","process":"infrastructure-reliability","processName":"Infrastructure Reliability","question":"How effectively are infrastructure reliability and recovery tested?","weight":3,"bias":-0.07},
+    {"id":"DEMO-TECH-03","domain":"technology","domainName":"Technical","element":"master-data","elementName":"Master Data","process":"asset-configuration","processName":"Asset and Configuration Data","question":"How mature is the quality of technology asset and configuration records?","weight":2,"bias":-0.20}
+  ],
+  "industries": [
+    {"name":"Manufacturing","base":3.02,"organizations":[
+      {"name":"DEMO — Atlas Fabrication","shift":-0.66},
+      {"name":"DEMO — Copper Ridge Works","shift":-0.28},
+      {"name":"DEMO — Summit Components","shift":0.31},
+      {"name":"DEMO — Evergreen Assembly","shift":0.11},
+      {"name":"DEMO — Harborline Metals","shift":-0.05},
+      {"name":"DEMO — Bluewood Equipment","shift":0.48},
+      {"name":"DEMO — Redstone Parts","shift":-0.22},
+      {"name":"DEMO — Horizon Plant Systems","shift":0.27}
+    ]},
+    {"name":"Healthcare","base":3.24,"organizations":[
+      {"name":"DEMO — Brightway Health","shift":-0.48},
+      {"name":"DEMO — CarePoint Network","shift":0.27},
+      {"name":"DEMO — Northwell Services","shift":-0.04},
+      {"name":"DEMO — Westlake Clinics","shift":0.17},
+      {"name":"DEMO — Greenhaven Care","shift":-0.24},
+      {"name":"DEMO — Unity Medical Group","shift":0.36},
+      {"name":"DEMO — Aspen Wellness","shift":0.04},
+      {"name":"DEMO — Sunrise Care Partners","shift":-0.12}
+    ]},
+    {"name":"Retail & ecommerce","base":2.86,"organizations":[
+      {"name":"DEMO — Lakeside Retail","shift":-0.37},
+      {"name":"DEMO — Hudson Market","shift":0.26},
+      {"name":"DEMO — Parcel Commerce","shift":0.06},
+      {"name":"DEMO — BrightCart Shops","shift":-0.18},
+      {"name":"DEMO — Northstar Outlets","shift":0.32},
+      {"name":"DEMO — Meadow E-Shop","shift":0.14},
+      {"name":"DEMO — Harbor Street Goods","shift":-0.03},
+      {"name":"DEMO — Cobalt Brands","shift":0.39}
+    ]}
+  ]
+}
