@@ -92,7 +92,7 @@ export function AppLayout(){
         <button onClick={()=>setMenu(false)} className="ml-auto lg:hidden" aria-label="Close menu"><X/></button>
       </div>
       <div className="overflow-y-auto p-4 flex-1"><div className="px-3 pt-3 pb-3 text-[11px] uppercase tracking-widest font-semibold text-slate-400">Workspace</div>
-        <nav className="space-y-1" aria-label="Main navigation">{links.map(({name,to,icon:Icon})=><NavLink key={name} to={navTo(to)} end={backendEnabled&&to!=='/admin/consultations'} onClick={()=>setMenu(false)}
+        <nav className="space-y-1" aria-label="Main navigation">{links.filter(link=>user?.role!=='admin'||link.to!=='/').map(({name,to,icon:Icon})=><NavLink key={name} to={navTo(to)} end={backendEnabled&&to!=='/admin/consultations'} onClick={()=>setMenu(false)}
           className={({isActive})=>`flex items-center gap-3.5 px-4 py-3 text-sm font-semibold rounded-xl transition-colors ${isActive?'bg-[#225174] text-white':'text-slate-300 hover:bg-white/10 hover:text-white'}`}>
           <Icon size={19}/>{name}</NavLink>)}</nav>
         <div className="p-4 mt-7 rounded-2xl bg-[#1a3650] border border-[#2e4a64]">
