@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {ArrowRight,CheckCircle2,ClipboardList} from 'lucide-react';
 import {backendEnabled} from '../services/supabaseClient';
-import {readAssignedDomains,readAssessmentDomains,readCloudBank} from '../services/cloudService';
+import {readClientAssessmentScope,readAssessmentDomains,readCloudBank} from '../services/cloudService';
 import {useStudioStore} from '../store/useStudioStore';
 import {createBusinessAssessment} from '../services/assessmentService';
 import {PageHeading} from '../components/ui/Elements';
@@ -21,9 +21,9 @@ export function AssessmentSelectionPage(){
     setBusy(true);setError('');
     try{
       const currentDomains=await readAssessmentDomains();
-      const latest=await readAssignedDomains(activeUserId||'',currentDomains.filter(d=>d.active).map(d=>d.id));
+      const scope=await readClientAssessmentScope(activeUserId||'',currentDomains.filter(d=>d.active).map(d=>d.id));
       const currentBank=await readCloudBank();
-      const record=createBusinessAssessment({...profile,consent:true},{},currentBank,latest,Object.fromEntries(currentDomains.map(d=>[d.id,d.label])));
+      const record=createBusinessAssessment({...profile,consent:true},{},currentBank,scope.domain_ids,Object.fromEntries(currentDomains.map(d=>[d.id,d.label])),scope.question_limits||{});
       await updateRecord(record);
       navigate(`/assess/questions/${record.id}`);
     }catch(e){setError(e instanceof Error?e.message:'Unable to create assessment.');setBusy(false);}

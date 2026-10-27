@@ -7,11 +7,12 @@ import {changeCloudClientStatus,createCloudClient,listProfiles,listClientScopes,
 import {useStudioStore} from '../store/useStudioStore';
 import type {AssessmentScope} from '../types/assessment';
 import {isValidClientUsername,normalizeClientUsername} from '../services/usernameLogin';
+import {configuredQuestionCount} from '../services/assessmentQuestionLimits';
 
 export function ClientDirectoryPage(){
   const [profiles,setProfiles]=useState<ClientProfile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]);
   const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true);
-  const [editing,setEditing]=useState<string|null>(null),[selected,setSelected]=useState<string[]>([]),[preview,setPreview]=useState(false),[saving,setSaving]=useState(false);
+  const [editing,setEditing]=useState<string|null>(null),[selected,setSelected]=useState<string[]>([]),[questionLimits,setQuestionLimits]=useState<Record<string,number>>({}),[preview,setPreview]=useState(false),[saving,setSaving]=useState(false);
   const [creating,setCreating]=useState(false),[showPassword,setShowPassword]=useState(false);
   const [firstName,setFirstName]=useState(''),[lastName,setLastName]=useState(''),[clientUsername,setClientUsername]=useState(''),[password,setPassword]=useState('');
   const [search,setSearch]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[industryFilter,setIndustryFilter]=useState('all'),[domainFilter,setDomainFilter]=useState('all');
@@ -36,14 +37,20 @@ export function ClientDirectoryPage(){
       &&(industryFilter==='all'||industryFilter===p.industry)
       &&(domainFilter==='all'||scope.includes(domainFilter));
   });
-  const open=(id:string)=>{const current=scopes.find(s=>s.owner_id===id);setEditing(editing===id?null:id);setSelected(current?.domain_ids||available.map(d=>d.id));setPreview(false);setMessage('');setError('');};
+  const open=(id:string)=>{const current=scopes.find(s=>s.owner_id===id);setEditing(editing===id?null:id);setSelected(current?.domain_ids||available.map(d=>d.id));setQuestionLimits(current?.question_limits||{});setPreview(false);setMessage('');setError('');};
   const save=async()=>{
     if(!editing)return;
     if(!selected.length){setError('Please enable at least one assessment area.');return;}
     const withoutQuestions=selected.filter(id=>!bank.some(q=>q.domain===id&&q.detailedAssessment));
     if(withoutQuestions.length){setError(`Cannot assign an area with no active questions: ${withoutQuestions.map(id=>domains.find(d=>d.id===id)?.label||id).join(', ')}`);return;}
+    const limits=Object.fromEntries(Object.entries(questionLimits).filter(([id])=>selected.includes(id)));
+    const invalid=Object.entries(limits).find(([id,amount])=>{
+      const availableCount=bank.filter(q=>q.domain===id&&q.detailedAssessment).length;
+      return !Number.isSafeInteger(amount)||amount<1||amount>availableCount;
+    });
+    if(invalid){setError(`Choose a whole number between 1 and the active question count for ${domains.find(d=>d.id===invalid[0])?.label||invalid[0]}.`);return;}
     setSaving(true);setError('');setMessage('');
-    try{await saveClientScope(editing,selected);setScopes(await listClientScopes());setMessage('Assessment configuration saved. It applies to new assessments, not submitted records.');setEditing(null);}
+    try{await saveClientScope(editing,selected,limits);setScopes(await listClientScopes());setMessage('Assessment configuration saved. It applies to new assessments, not submitted records.');setEditing(null);}
     catch(e){setError(e instanceof Error?e.message:'Scope update failed');}finally{setSaving(false);}
   };
   const create=async(event:FormEvent<HTMLFormElement>)=>{
@@ -120,7 +127,7 @@ export function ClientDirectoryPage(){
             </div>
           </div>
           {editing===profile.id&&<div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
-            <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Only enabled domains appear in this client's new assessments.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
+            <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Choose the assessment areas and optionally limit the number of questions in each. Leave the question count blank to include all published questions.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{available.map(domain=>{
               const count=bank.filter(q=>q.domain===domain.id&&q.detailedAssessment).length,checked=selected.includes(domain.id);
               return <div key={domain.id} className={`p-4 rounded-xl border-2 ${checked?'border-brand-500 bg-brand-50 dark:bg-[#1a415c]':'border-slate-200 dark:border-slate-600'}`}>
@@ -128,10 +135,28 @@ export function ClientDirectoryPage(){
                 <p className="text-sm muted mt-2">{getAssessmentAreaDefinition(domain.id)?.summary||domain.description}</p>
                 <p className="text-xs muted mt-2 mb-3">{count} active questions</p>
                 <AssessmentAreaExplanation domainId={domain.id} domainLabel={domain.label}/>
+                {checked&&<div className="mt-4 rounded-lg border border-slate-200/80 dark:border-slate-600 bg-white/80 dark:bg-slate-900/30 px-3 py-3">
+                  <label htmlFor={`question-count-${profile.id}-${domain.id}`} className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">Questions for this assessment area</label>
+                  <div className="flex items-center gap-2">
+                    <input id={`question-count-${profile.id}-${domain.id}`} type="number" min={1} max={count} step={1}
+                      disabled={!count} value={questionLimits[domain.id]??''}
+                      placeholder={`All ${count}`} aria-describedby={`question-count-help-${profile.id}-${domain.id}`}
+                      onChange={event=>setQuestionLimits(before=>{
+                        const next={...before};
+                        if(event.target.value==='')delete next[domain.id];
+                        else next[domain.id]=Number(event.target.value);
+                        return next;
+                      })}
+                      className="input w-32 min-w-0"/>
+                    <span className="text-xs muted">/ {count} available</span>
+                    {questionLimits[domain.id]!==undefined&&<button className="text-xs font-semibold text-brand-700 dark:text-sky-300 underline underline-offset-2" type="button" onClick={()=>setQuestionLimits(before=>{const next={...before};delete next[domain.id];return next;})}>All</button>}
+                  </div>
+                  <p id={`question-count-help-${profile.id}-${domain.id}`} className="text-xs muted mt-2">{questionLimits[domain.id]===undefined?'All published questions will be included.':`${configuredQuestionCount(count,questionLimits[domain.id])} questions will be selected across the published inventory.`}</p>
+                </div>}
               </div>;
             })}</div>
             <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}>{preview?'Hide preview':'Preview assessment'}</button><button className="btn-primary" disabled={saving||selected.length===0} onClick={()=>void save()}><ShieldCheck size={17}/>{saving?'Saving…':'Save configuration'}</button></div>
-            {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s)</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} Business Assessment questions</p>)}</div>}
+            {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s) · {selected.reduce((total,id)=>total+configuredQuestionCount(bank.filter(q=>q.domain===id&&q.detailedAssessment).length,questionLimits[id]),0)} questions planned</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {configuredQuestionCount(bank.filter(q=>q.domain===id&&q.detailedAssessment).length,questionLimits[id])} of {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} Business Assessment questions</p>)}</div>}
           </div>}
         </article>;
       })}

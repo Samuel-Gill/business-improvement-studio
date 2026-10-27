@@ -45,6 +45,11 @@ export const assessmentAreaDefinitions: Readonly<Record<string, AssessmentAreaDe
     overview: 'Organizational Change Management (OCM) supports business process implementations, upgrades, cloud migrations, business transformations and post-go-live optimization.',
     focus: 'It assesses how people, processes, organizational structures, technology and leadership align to achieve the intended business outcomes.'
   },
+  integration: {
+    summary: 'Connecting business processes, systems and information flows across functions.',
+    overview: 'The Integration assessment examines how information moves between business applications and functional areas, including sales, procurement, inventory, finance and operational services.',
+    focus: 'It evaluates interface reliability, data accuracy and reconciliation, monitoring, ownership, exception handling and security controls to identify gaps that can disrupt end-to-end business processes.'
+  },
   technology: {
     summary: 'Infrastructure stability, performance, security, resilience and scalability.',
     overview: 'The TSG Technical Infrastructure assessment evaluates the stability, performance, security, scalability, resilience and operational effectiveness of an organization’s technical landscape, whether on-premises, hybrid or cloud-based.',

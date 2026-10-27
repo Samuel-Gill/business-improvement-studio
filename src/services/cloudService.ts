@@ -238,13 +238,19 @@ export async function readAssignedDomains(userId:string,defaults:string[]):Promi
   if(error)throw error;
   return data?.domain_ids||defaults;
 }
-export async function saveClientScope(userId:string,domainIds:string[]){
+/** Retrieve the current live client configuration immediately before creating a new snapshot. */
+export async function readClientAssessmentScope(userId:string,defaults:string[]):Promise<import('../types/assessment').AssessmentScope>{
+  const {data,error}=await client().from('client_assessment_scopes').select('owner_id,domain_ids,question_limits').eq('owner_id',userId).maybeSingle();
+  if(error)throw error;
+  return data ? data as import('../types/assessment').AssessmentScope : {owner_id:userId,domain_ids:defaults,question_limits:{}};
+}
+export async function saveClientScope(userId:string,domainIds:string[],questionLimits:Record<string,number>={}){
   if(!domainIds.length)throw new Error('Choose at least one assessment area.');
-  const {error}=await client().from('client_assessment_scopes').upsert({owner_id:userId,domain_ids:domainIds},{onConflict:'owner_id'});
+  const {error}=await client().from('client_assessment_scopes').upsert({owner_id:userId,domain_ids:domainIds,question_limits:questionLimits},{onConflict:'owner_id'});
   if(error)throw error;
 }
 export async function listClientScopes(){
-  const {data,error}=await client().from('client_assessment_scopes').select('owner_id,domain_ids,updated_at');
+  const {data,error}=await client().from('client_assessment_scopes').select('owner_id,domain_ids,question_limits,updated_at');
   if(error)throw error;
   return data as import('../types/assessment').AssessmentScope[];
 }
