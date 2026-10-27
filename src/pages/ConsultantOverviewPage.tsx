@@ -72,7 +72,7 @@ export function ConsultantOverviewPage(){
   return <div className="space-y-6">
     <PageHeading eyebrow={backendEnabled?(admin?'ADMIN / ASSESSMENT OVERVIEW':'MY ACCOUNT / ASSESSMENTS'):'CONSULTANT VIEW / ASSESSMENT OVERVIEW'} title={backendEnabled?(admin?'All client assessments':'My assessments'):'Business assessment overview'}
       description={backendEnabled?(admin?'Review assessments submitted by every registered client.':'Review only the assessments saved under your account.'): 'Explore business readiness, review individual assessments, and see where consultants can focus next.'}
-      action={<button className="btn-primary" onClick={()=>navigate('/assess')}><ClipboardCheck size={18}/>New assessment</button>}/>
+      action={!admin?<button className="btn-primary" onClick={()=>navigate('/assess')}><ClipboardCheck size={18}/>New assessment</button>:undefined}/>
     {error&&<InfoBanner tone="warning">{error}</InfoBanner>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{[
       {label:'Assessments',value:records.length,icon:Building2,sub:backendEnabled?'In your account':'In this browser'},

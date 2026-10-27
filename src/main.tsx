@@ -4,6 +4,7 @@ import {BrowserRouter,Routes,Route,Navigate,Outlet} from 'react-router-dom';
 import {AppLayout} from './components/layout/AppLayout';
 import {AuthProvider} from './auth/AuthProvider';
 import {RequireAuth} from './components/auth/RequireAuth';
+import {ClientAssessmentEntry} from './components/auth/ClientAssessmentEntry';
 import {LoginPage} from './pages/LoginPage';
 import {LandingPage} from './pages/LandingPage';
 import {AssessmentSelectionPage} from './pages/AssessmentSelectionPage';
@@ -61,10 +62,10 @@ function Bootstrap(){
     <Route path="login" element={<LoginPage/>}/>
     <Route element={<RequireAuth/>}>
       <Route path="/" element={<WorkspaceBootstrap/>}>
-    <Route path="organization-profile" element={<CompanyInfoPage/>}/>
+    <Route path="organization-profile" element={<ClientAssessmentEntry><CompanyInfoPage/></ClientAssessmentEntry>}/>
     <Route element={<OrganizationProfileRequired/>}>
-    <Route index element={<LandingPage/>}/><Route path="assess" element={<AssessmentSelectionPage/>}/>
-    <Route path="assess/company" element={<CompanyInfoPage/>}/>
+    <Route index element={<ClientAssessmentEntry><LandingPage/></ClientAssessmentEntry>}/><Route path="assess" element={<ClientAssessmentEntry><AssessmentSelectionPage/></ClientAssessmentEntry>}/>
+    <Route path="assess/company" element={<ClientAssessmentEntry><CompanyInfoPage/></ClientAssessmentEntry>}/>
     <Route path="assess/questions/:id" element={<AssessmentPage/>}/>
     <Route path="assess/review/:id" element={<ReviewPage/>}/>
     <Route path="results/:id" element={<ResultsPage/>}/><Route path="client/:id" element={<ClientSummaryPage/>}/>

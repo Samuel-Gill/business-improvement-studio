@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Plus,Upload,Download,FileDown,Trash2,ChartNoAxesColumnIncreasing,ClipboardCheck,Building2,ShieldAlert,Eye,Search,Database,TestTube2,FileText} from 'lucide-react';
+import {Upload,Download,FileDown,Trash2,ChartNoAxesColumnIncreasing,ClipboardCheck,Building2,ShieldAlert,Eye,Search,Database,TestTube2,FileText} from 'lucide-react';
 import {useStudioStore} from '../store/useStudioStore';
 import {appConfig} from '../config/appConfig';
 import {analyzeAssessment} from '../services/scoringService';
@@ -28,8 +28,7 @@ export function AdminDashboardPage(){const navigate=useNavigate();const records=
     if(fileRef.current)fileRef.current.value='';
   };
   const deleteOne=async(r:AssessmentRecord)=>{if(window.confirm(`Delete the LOCAL record for ${r.company.organizationName}? This cannot be undone unless you exported it.`))await remove(r.id);};
-  return <div className="space-y-6"><PageHeading eyebrow="ADMIN / LOCAL WORKSPACE" title="Assessment workspace" description="Review responses and reports saved in this browser. This is not a secure shared admin portal or a synchronized submission inbox. Email attachments must be retrieved from the configured mailbox."
-    action={<button className="btn-primary" onClick={()=>navigate('/assess')}><Plus size={18}/>New assessment</button>}/>
+  return <div className="space-y-6"><PageHeading eyebrow="ADMIN / LOCAL WORKSPACE" title="Assessment workspace" description="Review responses and reports saved in this browser. This is not a secure shared admin portal or a synchronized submission inbox. Email attachments must be retrieved from the configured mailbox."/>
     <InfoBanner tone="warning"><strong>Local-only administration:</strong> Records here belong to this browser's IndexedDB, and anyone using this device/browser profile may access them. Deploy behind proper authentication before using this route for confidential centralized administration.</InfoBanner>
     {message&&<InfoBanner>{message}</InfoBanner>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">{[
@@ -59,7 +58,7 @@ export function AdminDashboardPage(){const navigate=useNavigate();const records=
             <button className="p-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950 text-rose-600" title="Delete local record" aria-label="Delete local record" onClick={()=>void deleteOne(r)}><Trash2 size={18}/></button>
           </div></td>
         </tr>;})}</tbody></table>
-        {!visible.length&&<div className="text-center px-4 py-14 muted">No matching records. Load example assessments or start a new one.</div>}
+        {!visible.length&&<div className="text-center px-4 py-14 muted">No matching records. Load example assessments or import an existing record.</div>}
       </div>
     </div>
     <div className="panel p-6 grid md:grid-cols-2 gap-5"><div className="flex gap-4"><Database className="shrink-0 text-brand-600 dark:text-sky-300"/><div><h3 className="font-bold">Storage and sync limitations</h3><p className="muted text-sm mt-2">Reports emailed to the administrator do not appear here on other devices. Import an assessment JSON export to review it locally. A real multi-user admin workspace requires authentication and secure shared storage.</p></div></div>

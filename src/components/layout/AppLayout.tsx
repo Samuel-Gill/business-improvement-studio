@@ -77,7 +77,7 @@ export function AppLayout(){
       {name:'Initial Consultations',to:'/admin/consultations',icon:FileCheck2},
       {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined},
       {name:'Industry Performance Insights',to:'/admin/industry-benchmarks',icon:BarChart3}
-    ]:[])];
+    ]:[])].filter(link=>user?.role!=='admin'||link.to!=='/assess');
   const navTo=(to:string)=>['/findings','/process-map','/blueprint'].includes(to)&&last?`${to}/${last.id}`:to;
   return <div className="min-h-screen flex">
     {!inAssessmentFlow&&menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}
