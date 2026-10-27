@@ -15,16 +15,14 @@ The supplied workbook `MasterData-Finance&Accounting.xlsx`, worksheet **Sheet1**
 
 This feature does **not** replace the Business Process category. The Add Question form labels the existing category selector **Master Data Area** when Domain Element = Master Data, **Reporting Area** when Reporting, and **Business Process** otherwise. The Data Object dropdown appears only for Master Data; administrators can add new objects under the selected area. Older finance questions without objects remain readable/editable. The underlying `processCategoryId` remains unchanged for compatibility.
 
-**Important:** POPIT Information was intentionally selected based on the questions' subject matter; it was not stated in the Excel file. Administrators may change POPIT independently in the Question Bank. All 40 questions are required Detailed/Business Assessment questions with weight 1 and N/A permitted. No Quick questions are created. Questions don't assume clients use SAP.
+**Important:** POPIT Information was intentionally selected based on the questions' subject matter; it was not stated in the Excel file. Administrators may change POPIT independently in the Question Bank. All 40 questions are required Detailed/Business Assessment questions with weight 1 and N/A permitted. No Quick questions are created. Questions do not assume any particular enterprise software vendor.
 
 ## Sources supporting the authored assessment criteria
 
-- SAP Help Portal — [Master Data Governance (Classic Mode)](https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/6d52de87aa0d4fb6a90924720a5b0549/56a57357f2b1aa6be10000000a4450e5.html): central stewardship, request-based changes, data quality rules, workflow and approval.
-- SAP Learning — [Explaining Master Data Quality: Process and Rules](https://learning.sap.com/courses/sap-master-data-governance-on-sap-s-4hana/explaining-master-data-quality-process-and-rules): define, enter, monitor and improve data quality.
-- SAP Learning — [Creating Business Partners](https://learning.sap.com/courses/purchasing-in-sap-s-4hana/creating-business-partners): identity and purchasing attributes for supplier/customer BP records.
 - IBM — [Data Quality Dimensions](https://www.ibm.com/think/topics/data-quality-dimensions): accuracy, completeness, consistency, validity, uniqueness and timeliness.
+- The workbook's object names and classifications were preserved as supplied. Question wording was authored using general stewardship, control, approval, and data-quality principles. Original third-party reference details remain available in the project's Git history for auditability.
 
-These references informed the *question design*, not the workbook's original classifications. SAP terminology in object names is preserved from the source, but questions remain vendor-neutral.
+This material describes vendor-neutral assessment criteria; it does not require a particular enterprise application.
 
 ## Important safety properties
 

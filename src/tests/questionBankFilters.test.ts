@@ -80,13 +80,13 @@ describe('Question Bank search and cascading classification filters',()=>{
       id:'SD-INT-001',active:true,position:5,content:{...base,id:'SD-INT-001',domain:'integration',
         domainElementId:'integration',domainElementName:'Integration',
         processCategoryId:'cross-module',processCategoryName:'Cross-Module Integration',
-        subprocessId:'sap-fi',subprocessName:'Finance & Accounting',
+        subprocessId:'finance-fi',subprocessName:'Finance & Accounting',
         transformationElementId:undefined,transformationElementName:undefined}
     };
     const all=[...rows,integration];
     const choices=getQuestionBankFilterOptions(all,{domain:'integration',domainElement:'integration',category:'cross-module'},classifications,processes,objects);
-    expect(choices.activities).toEqual([{value:'sap-fi',label:'Finance & Accounting'}]);
-    const matches=filterQuestionBank(all,{...initial,domain:'integration',activity:'sap-fi'},[
+    expect(choices.activities).toEqual([{value:'finance-fi',label:'Finance & Accounting'}]);
+    const matches=filterQuestionBank(all,{...initial,domain:'integration',activity:'finance-fi'},[
       ...domains,{id:'integration',label:'Integration',active:true,description:'',position:2}
     ],processes);
     expect(matches.map(row=>row.id)).toEqual(['SD-INT-001']);
