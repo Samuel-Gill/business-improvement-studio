@@ -252,9 +252,9 @@ export function CloudQuestionBankPage(){
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {archivedDomains.map(domain=><div key={domain.id} className="soft-panel p-4 space-y-3">
             <div className="flex flex-wrap gap-2 items-center"><h3 className="font-semibold">{domain.label}</h3><span className="tiny-badge">Archived</span></div>
-            <p className="muted text-xs">{domain.description||'Custom assessment area'}</p>
+            <p className="muted text-xs">{domain.id==='operations'?'Legacy Operations & Process inventory retired. Historical questions and assessments are preserved.':domain.description||'Custom assessment area'}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><RotateCcw size={16}/>Restore area</button>
+              {domain.id!=='operations'&&<button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><RotateCcw size={16}/>Restore area</button>}
               {!['legal','finance','operations','hr','technology'].includes(domain.id)&&<button type="button" disabled={saving} className="btn-secondary text-rose-700 dark:text-rose-300" onClick={()=>void deleteArchivedDomain(domain)} aria-label={`Permanently delete ${domain.label}`}><Trash2 size={16}/>Delete permanently</button>}
             </div>
           </div>)}
