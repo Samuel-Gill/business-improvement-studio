@@ -49,6 +49,9 @@ export function CloudQuestionBankPage(){
   const active=rows.filter(r=>r.active);
   const currentDomains=domains.filter(domain=>domain.active);
   const archivedDomains=domains.filter(domain=>!domain.active);
+  // Permanent deletion is not allowed for the remaining four original core domains.
+  const canPermanentlyDeleteAssessmentArea=(id:string)=>
+    id==='operations'||!['legal','finance','hr','technology'].includes(id);
   const validatePublished=(items:Row[])=>{
     const published=items.filter(row=>row.active).map(row=>row.content);
     const errors=validateQuestionBank(published);
@@ -113,7 +116,7 @@ export function CloudQuestionBankPage(){
     catch(e){setMessage(e instanceof Error?e.message:'Question update failed');}finally{setSaving(false);}
   };
   const changeDomainStatus=async(domain:AssessmentDomainOption)=>{
-    if(['legal','finance','operations','hr','technology'].includes(domain.id))return;
+    if(saving)return;
     const archive=domain.active;
     if(archive&&!window.confirm(`Archive “${domain.label}”? This retires its questions, removes it from future client assignments and adjusts unfinished multi-area drafts. Submitted assessments and reports remain unchanged. This cannot be undone for removed draft answers.`))return;
     if(!archive&&!window.confirm(`Restore “${domain.label}” as an assessment area? Its retired questions and previous client assignments will NOT automatically be restored.`))return;
@@ -127,9 +130,9 @@ export function CloudQuestionBankPage(){
     finally{setSaving(false);}
   };
   const deleteArchivedDomain=async(domain:AssessmentDomainOption)=>{
-    if(domain.active||['legal','finance','operations','hr','technology'].includes(domain.id)||saving)return;
+    if(domain.active||!canPermanentlyDeleteAssessmentArea(domain.id)||saving)return;
     const confirmation=window.prompt(
-      `PERMANENTLY delete “${domain.label}”?\n\nThis permanently removes the category, its retired question-bank entries, and its Data Objects. It will disappear from new-question and client-assignment dropdowns. Historical assessment snapshots, answers and reports will be kept. Shared process categories will not be removed.\n\nType ${domain.label} to confirm:`
+      `PERMANENTLY delete “${domain.label}”?\n\nThis permanently deletes the archived area, all of its retired question-bank entries, and its Data Objects. The change cannot be undone. Historical assessment snapshots, answers and reports remain, but you will no longer be able to restore these bank entries. Shared process categories are not removed.\n\nType ${domain.label} to confirm:`
     );
     if(confirmation!==domain.label)return;
     setSaving(true);setMessage('');
@@ -231,15 +234,14 @@ export function CloudQuestionBankPage(){
     <PageHeading eyebrow="ADMIN / QUESTION MANAGEMENT" title="Question bank & process classification" description="Create, edit, classify and retire questions. Only future assessments inherit changes; submitted and in-progress assessments retain their snapshots."/>
     <InfoBanner>Assessment Domain, Domain Element, Business Process or Master Data Area, Data Object, POPIT and optional subprocess are distinct classifications. Process type remains available under advanced mapping for compatibility. Existing questions have provisional categories marked for review.</InfoBanner>
     <section className="panel p-5 space-y-4" aria-label="Manage assessment areas">
-      <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Active areas appear below. Archiving retires future questions and assignments while preserving historical submissions and reports. Standard assessment areas are protected from archiving.</p></div>
+      <div><h2 className="font-bold text-lg">Manage assessment areas</h2><p className="muted text-sm mt-1">Active areas appear below. You can archive any area to stop new questions and assignments while preserving historical submissions and reports. Restoring an area does not automatically republish its retired questions.</p></div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {currentDomains.map(domain=>{
-          const builtIn=['legal','finance','operations','hr','technology'].includes(domain.id);
           const questionCount=rows.filter(row=>row.content.domain===domain.id&&row.active).length;
           return <div key={domain.id} className="soft-panel p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{domain.label}</h3></div>
             <p className="muted text-xs">{domain.description||'Custom assessment area'} · {questionCount} active questions</p>
-            {!builtIn&&<button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><Trash2 size={16}/>Archive area</button>}
+            <button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)} aria-label={`Archive ${domain.label}`}><Archive size={16}/>Archive area</button>
           </div>;
         })}
       </div>
@@ -248,14 +250,14 @@ export function CloudQuestionBankPage(){
           <span className="flex items-center gap-2"><Archive size={18}/>Archived areas <span className="tiny-badge">{archivedDomains.length}</span></span>
           <ChevronDown size={18} className="transition-transform group-open:rotate-180"/>
         </summary>
-        <p className="muted text-xs mt-2 mb-3 px-2">Archived areas are excluded from new assessments. Restore an area to reuse it, or permanently delete a custom archived area and its retired questions and Data Objects. Historical assessments and reports are always preserved. Shared process categories remain.</p>
+        <p className="muted text-xs mt-2 mb-3 px-2">Archived areas are excluded from new assessments. Restore an area to reuse it (previously retired questions must be re-published separately), or permanently delete an archived custom area or the legacy Operations area. Deletion removes its retired question-bank rows and Data Objects but never historical assessment snapshots or reports. Other built-in areas cannot be permanently deleted.</p>
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {archivedDomains.map(domain=><div key={domain.id} className="soft-panel p-4 space-y-3">
             <div className="flex flex-wrap gap-2 items-center"><h3 className="font-semibold">{domain.label}</h3><span className="tiny-badge">Archived</span></div>
             <p className="muted text-xs">{domain.id==='operations'?'Legacy Operations & Process inventory retired. Historical questions and assessments are preserved.':domain.description||'Custom assessment area'}</p>
             <div className="flex flex-wrap gap-2">
-              {domain.id!=='operations'&&<button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)}><RotateCcw size={16}/>Restore area</button>}
-              {!['legal','finance','operations','hr','technology'].includes(domain.id)&&<button type="button" disabled={saving} className="btn-secondary text-rose-700 dark:text-rose-300" onClick={()=>void deleteArchivedDomain(domain)} aria-label={`Permanently delete ${domain.label}`}><Trash2 size={16}/>Delete permanently</button>}
+              <button type="button" disabled={saving} className="btn-secondary" onClick={()=>void changeDomainStatus(domain)} aria-label={`Restore ${domain.label}`}><RotateCcw size={16}/>Restore area</button>
+              {canPermanentlyDeleteAssessmentArea(domain.id)&&<button type="button" disabled={saving} className="btn-secondary text-rose-700 dark:text-rose-300" onClick={()=>void deleteArchivedDomain(domain)} aria-label={`Permanently delete ${domain.label}`}><Trash2 size={16}/>Delete permanently</button>}
             </div>
           </div>)}
         </div>
