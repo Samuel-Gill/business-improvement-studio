@@ -35,7 +35,13 @@ export function AuthProvider({children}:{children:ReactNode}){
           await client.auth.signOut({scope:'local'}).catch(()=>{});
           return;
         }
+        // Organization membership is optional; all pre-migration client accounts stay standalone.
+        // The server enforces membership again on every organization RPC.
+        const {data:membership}=profile.role==='client'
+          ?await client.from('organization_memberships').select('organization_id,member_role').eq('user_id',remoteUser.id).maybeSingle()
+          :{data:null};
         if(active&&current===sequence)setUser({id:remoteUser.id,role:profile.role==='admin'?'admin':'client',
+          organization:membership?{id:membership.organization_id,role:membership.member_role}:undefined,
           displayName:profile.display_name||profile.username||remoteUser.email||'Client',email:profile.username?'':remoteUser.email||''});
       }catch{if(active&&current===sequence)setUser(null);}
       finally{if(active&&current===sequence)setReady(true);}

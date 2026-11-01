@@ -24,6 +24,8 @@ import {QuestionBankPage} from './pages/QuestionBankPage';
 import {AdminSettingsPage} from './pages/AdminSettingsPage';
 import {CloudQuestionBankPage} from './pages/CloudQuestionBankPage';
 import {ClientDirectoryPage} from './pages/ClientDirectoryPage';
+import {CompanyAdministrationPage} from './pages/CompanyAdministrationPage';
+import {CompanyWorkspacePage,CompanySectionPage} from './pages/CompanyWorkspacePage';
 import {backendEnabled} from './services/supabaseClient';
 import {useAuth} from './auth/AuthProvider';
 import {useStudioStore} from './store/useStudioStore';
@@ -51,7 +53,7 @@ function OrganizationProfileRequired(){
   const {user}=useAuth();
   const profile=useStudioStore(s=>s.organizationProfile);
   const error=useStudioStore(s=>s.profileError);
-  if(backendEnabled&&user?.role==='client'){
+  if(backendEnabled&&user?.role==='client'&&!user.organization){
     if(error)return <div className="panel p-8" role="alert">Cannot verify your organization profile: {error}. Please refresh the page or contact support.</div>;
     if(!profile)return <Navigate to="/organization-profile" replace/>;
   }
@@ -64,6 +66,8 @@ function Bootstrap(){
       <Route path="/" element={<WorkspaceBootstrap/>}>
     <Route path="organization-profile" element={<ClientAssessmentEntry><CompanyInfoPage/></ClientAssessmentEntry>}/>
     <Route element={<OrganizationProfileRequired/>}>
+    <Route path="company" element={<CompanyWorkspacePage/>}/>
+    <Route path="company/section/:id" element={<CompanySectionPage/>}/>
     <Route index element={<ClientAssessmentEntry><LandingPage/></ClientAssessmentEntry>}/><Route path="assess" element={<ClientAssessmentEntry><AssessmentSelectionPage/></ClientAssessmentEntry>}/>
     <Route path="assess/company" element={<ClientAssessmentEntry><CompanyInfoPage/></ClientAssessmentEntry>}/>
     <Route path="assess/questions/:id" element={<AssessmentPage/>}/>
@@ -71,6 +75,7 @@ function Bootstrap(){
     <Route path="results/:id" element={<ResultsPage/>}/><Route path="client/:id" element={<ClientSummaryPage/>}/>
     <Route path="admin" element={backendEnabled?<AdminOnly><ConsultantOverviewPage/></AdminOnly>:isPresentationMode?<ConsultantOverviewPage/>:<AdminDashboardPage/>}/>
     <Route path="my-assessments" element={<ConsultantOverviewPage/>}/>
+    <Route path="admin/organizations" element={backendEnabled?<AdminOnly><CompanyAdministrationPage/></AdminOnly>:<Navigate to="/" replace/>}/>
     <Route path="admin/clients" element={backendEnabled?<AdminOnly><ClientDirectoryPage/></AdminOnly>:<Navigate to="/" replace/>}/>
     <Route path="admin/consultations" element={<AdminFeature><InitialConsultationsPage/></AdminFeature>}/>
     <Route path="admin/consultations/:id" element={<AdminFeature><InitialConsultationDetailPage/></AdminFeature>}/>

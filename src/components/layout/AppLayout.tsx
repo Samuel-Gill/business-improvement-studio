@@ -43,7 +43,7 @@ export function AppLayout(){
       // leaving so returning through Continue always loads the latest answers.
       await savePendingDrafts();
       setMenu(false);
-      navigate('/');
+      navigate(backendEnabled&&user?.organization?'/company':'/');
     }catch{
       // The store displays the save error. Stay on the assessment to allow retry.
     }finally{setGoingHome(false);}
@@ -66,14 +66,18 @@ export function AppLayout(){
     [{name:'Overview',to:'/',icon:Home},
      {name:'Admin dashboard',to:'/admin',icon:LayoutDashboard},
      {name:'Clients',to:'/admin/clients',icon:UserRound},
+     {name:'Company teams',to:'/admin/organizations',icon:Building2},
      {name:'Initial Consultations',to:'/admin/consultations',icon:FileCheck2},
      {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined},
      {name:'Industry Performance Insights',to:'/admin/industry-benchmarks',icon:BarChart3},
      {name:'Question bank',to:'/admin/questions',icon:FileQuestion}]:
-    [{name:'Overview',to:'/',icon:Home},
-     {name:'New assessment',to:'/assess',icon:ClipboardCheck},
-     {name:'Organization Profile',to:'/organization-profile',icon:Building2},
-    ...(released?[{name:'My findings',to:'/my-findings',icon:FileCheck2}]:[])]) :[...currentLinks,...(user?.role==='admin'?[
+    (user?.organization?[{name:'Company workspace',to:'/company',icon:Building2},
+      ...(user.organization.role==='company_admin'?[{name:'Organization Profile',to:'/organization-profile',icon:Building2},
+        {name:'Company reports',to:'/my-assessments',icon:FileCheck2}]:[])]:
+      [{name:'Overview',to:'/',icon:Home},
+       {name:'New assessment',to:'/assess',icon:ClipboardCheck},
+       {name:'Organization Profile',to:'/organization-profile',icon:Building2},
+       ...(released?[{name:'My findings',to:'/my-findings',icon:FileCheck2}]:[])])) :[...currentLinks,...(user?.role==='admin'?[
       {name:'Initial Consultations',to:'/admin/consultations',icon:FileCheck2},
       {name:'Organization Maturity Insights',to:'/admin/maturity-insights',icon:ChartNoAxesCombined},
       {name:'Industry Performance Insights',to:'/admin/industry-benchmarks',icon:BarChart3}
@@ -98,7 +102,7 @@ export function AppLayout(){
         <div className="p-4 mt-7 rounded-2xl bg-[#1a3650] border border-[#2e4a64]">
           <ShieldCheck className="text-[#85e0db] mb-3" size={25}/>
           <div className="font-semibold text-sm">Built for clarity</div><p className="text-xs text-slate-300 mt-2 leading-5">Focused assessment areas. Practical improvement priorities.</p>
-          <button onClick={()=>{setMenu(false);navigate(backendEnabled&&user?.role==='admin'?'/admin':'/assess');}} className="text-[#8ce4e5] text-sm font-bold inline-flex items-center gap-1 mt-3">{backendEnabled&&user?.role==='admin'?'Open dashboard':'Start assessment'}<ChevronsRight size={17}/></button>
+          <button onClick={()=>{setMenu(false);navigate(backendEnabled&&user?.role==='admin'?'/admin':user?.organization?'/company':'/assess');}} className="text-[#8ce4e5] text-sm font-bold inline-flex items-center gap-1 mt-3">{backendEnabled&&user?.role==='admin'?'Open dashboard':user?.organization?'Open company workspace':'Start assessment'}<ChevronsRight size={17}/></button>
         </div>
       </div>
       <div className="p-5 border-t border-white/10">

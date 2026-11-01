@@ -10,20 +10,29 @@ import {useStudioStore} from '../store/useStudioStore';
 import {appConfig,currentRetentionNotice,shouldSendReportEmail,isPresentationMode} from '../config/appConfig';
 import type {AssessmentType} from '../types/assessment';
 import {backendEnabled} from '../services/supabaseClient';
+import {useAuth} from '../auth/AuthProvider';
+import {listCompanies} from '../services/companyTeams';
 type FormInput=OrganizationProfileInput;
 const industries=['Professional services','Retail & ecommerce','Manufacturing','Wholesale & distribution','Construction','Hospitality','Healthcare','Education','Technology','Financial services','Nonprofit','Other'];
-export function CompanyInfoPage(){const navigate=useNavigate();const type:AssessmentType='detailed';
+export function CompanyInfoPage(){const navigate=useNavigate();const {user}=useAuth();const type:AssessmentType='detailed';
   const upsert=useStudioStore(s=>s.updateRecord),overrides=useStudioStore(s=>s.overrides);
   const profile=useStudioStore(s=>s.organizationProfile),saveProfile=useStudioStore(s=>s.saveOrganizationProfile),profileError=useStudioStore(s=>s.profileError);
   const existing=useStudioStore(s=>s.records).find(r=>!r.isDemo)?.company;
   const [notice,setNotice]=useState('');
   const {register,handleSubmit,reset,formState:{errors,isSubmitting}}=useForm<FormInput>({resolver:zodResolver(organizationProfileSchema),defaultValues:{assessmentType:type,consent:false}});
   useEffect(()=>{if(backendEnabled&&(profile||existing))reset(organizationProfileDefaults({...existing,...profile},type));},[profile,existing,reset,type]);
+  useEffect(()=>{
+    if(!backendEnabled||!user?.organization||user.organization.role!=='company_admin'||profile)return;
+    let active=true;void listCompanies().then(orgs=>{const org=orgs.find(x=>x.id===user.organization!.id);
+      if(active&&org)reset(organizationProfileDefaults({organizationName:org.name,industry:org.industry},type));
+    }).catch(()=>{/* The form remains usable if the company lookup fails. */});
+    return()=>{active=false;};
+  },[user?.organization?.id,user?.organization?.role,profile,reset,type]);
   const onSubmit=async (raw:FormInput)=>{
     setNotice('');
     try{const company=organizationProfileToCompany(raw);
       if(!company.numberOfLocations)throw new Error('Please enter the number of locations.');
-      if(backendEnabled){await saveProfile({...company,organizationSize:undefined});navigate('/assess');return;}
+      if(backendEnabled){await saveProfile({...company,organizationSize:undefined});navigate(user?.organization?'/company':'/assess');return;}
       const record=createBusinessAssessment(company,overrides);await upsert(record);navigate(`/assess/questions/${record.id}`);
     }catch(e){setNotice(e instanceof Error?e.message:'Unable to save organization details. Please retry.');}
   };

@@ -47,6 +47,13 @@ Deno.serve(async req=>{
       return json({error:duplicateAuth?`Username ${username} already exists. Choose another.`:reason},duplicateAuth?409:400);
     }
     // Preserve existing trigger/RLS, and store the admin-chosen identity separately.
+    const organizationId=typeof body.organizationId==='string'?body.organizationId:'';
+    const organizationRole=typeof body.organizationRole==='string'?body.organizationRole:'';
+    if(organizationId){
+      if(!uuid.test(organizationId)||!['company_admin','contributor'].includes(organizationRole)){
+        await admin.auth.admin.deleteUser(created.user.id);return json({error:'Select a valid organization and account role'},400);
+      }
+    }
     const {data:clientProfile,error:profileError}=await admin.from('profiles')
       .update({username,first_name:firstName,last_name:lastName,display_name:name})
       .eq('id',created.user.id).eq('role','client').select('id').maybeSingle();
@@ -54,6 +61,11 @@ Deno.serve(async req=>{
       await admin.auth.admin.deleteUser(created.user.id);
       if(profileError?.code==='23505')return json({error:`Username ${username} already exists. Choose another.`},409);
       return json({error:'Account profile setup failed. Apply the username migration, then retry. New account creation was rolled back.'},500);
+    }
+    if(organizationId){
+      const {error:membershipError}=await admin.from('organization_memberships')
+        .insert({organization_id:organizationId,user_id:created.user.id,member_role:organizationRole});
+      if(membershipError){await admin.auth.admin.deleteUser(created.user.id);return json({error:'Account could not be assigned to the organization. Ensure it exists and has no other company administrator. Account creation was rolled back.'},409);}
     }
     return json({id:created.user.id,username,displayName:name});
   }

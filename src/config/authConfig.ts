@@ -32,6 +32,7 @@ export type AuthUser = {
   role: AppRole;
   displayName: string;
   email: string;
+  organization?: {id:string;role:'company_admin'|'contributor'};
 };
 
 function publicAccount(account: (typeof authConfig.accounts)[number]): AuthUser {

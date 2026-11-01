@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {Navigate} from 'react-router-dom';
+import {Navigate,useLocation} from 'react-router-dom';
 import {useAuth} from '../../auth/AuthProvider';
 
 /** Only clients start assessments or maintain their organization profile.
@@ -7,5 +7,11 @@ import {useAuth} from '../../auth/AuthProvider';
  */
 export function ClientAssessmentEntry({children}:{children:ReactNode}){
   const {user}=useAuth();
-  return user?.role==='admin'?<Navigate to="/admin" replace/>:<>{children}</>;
+  const {pathname}=useLocation();
+  if(user?.role==='admin')return <Navigate to="/admin" replace/>;
+  if(user?.organization){
+    if(pathname==='/organization-profile'&&user.organization.role==='company_admin')return <>{children}</>;
+    return <Navigate to="/company" replace/>;
+  }
+  return <>{children}</>;
 }

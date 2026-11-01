@@ -84,7 +84,13 @@ export async function readCloudBank():Promise<AssessmentQuestion[]>{
     bank.push(...page.map(row=>row.content as AssessmentQuestion));
     if(page.length<QUESTION_BANK_PAGE_SIZE)break;
   }
-  if(!bank.length)throw new Error('The published question bank is empty. Ask an administrator to load the initial migration.');
+  if(!bank.length){
+    const {data:{user}}=await client().auth.getUser();
+    if(user){const {data:membership}=await client().from('organization_memberships').select('user_id').eq('user_id',user.id).maybeSingle();
+      if(membership)return []; // Newly provisioned company members may have no assigned sections yet.
+    }
+    throw new Error('The published question bank is empty. Ask an administrator to load the initial migration.');
+  }
   // Clients may receive a filtered question bank; conditional source questions in excluded domains are intentionally unavailable.
   const errors=validateQuestionBank(bank,true);
   if(errors.length)throw new Error(`The published question bank needs attention: ${errors.join('; ')}`);
@@ -124,7 +130,7 @@ export async function listProfiles():Promise<ClientProfile[]>{
     organizationName:companies.get(row.id)?.organizationName||''
   }));
 }
-export async function createCloudClient(data:{firstName:string;lastName:string;username:string;password:string}):Promise<void>{
+export async function createCloudClient(data:{firstName:string;lastName:string;username:string;password:string;organizationId?:string;organizationRole?:'company_admin'|'contributor'}):Promise<void>{
   const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'create',...data}});
   if(error||result?.error)throw new Error(await describeEdgeFunctionFailure(error,result,'Could not create client'));
 }
@@ -167,6 +173,11 @@ export async function readOrganizationProfile():Promise<CompanyInfo|null>{
   // when two or more clients have profiles and breaks the entire app hydration.
   const {data:{user},error:authError}=await client().auth.getUser();
   if(authError||!user)throw new Error('Your session has expired. Please sign in again.');
+  const {data:membership}=await client().from('organization_memberships').select('member_role').eq('user_id',user.id).maybeSingle();
+  if(membership?.member_role==='contributor'){
+    const {readTeamCompanyProfile}=await import('./companyTeams');
+    return readTeamCompanyProfile();
+  }
   const {data,error}=await client().from('organization_profiles')
     .select('data').eq('owner_id',user.id).maybeSingle();
   if(error)throw error;
@@ -175,8 +186,13 @@ export async function readOrganizationProfile():Promise<CompanyInfo|null>{
 export async function writeOrganizationProfile(info:CompanyInfo):Promise<void>{
   const {data:{user},error:authError}=await client().auth.getUser();
   if(authError||!user)throw new Error('Your session has expired. Please sign in again.');
+  const {data:membership}=await client().from('organization_memberships').select('member_role').eq('user_id',user.id).maybeSingle();
+  if(membership?.member_role==='contributor')throw new Error('Only the Company Administrator can edit the shared organization profile.');
   const {error}=await client().from('organization_profiles').upsert({owner_id:user.id,data:info,updated_at:new Date().toISOString()},{onConflict:'owner_id'});
   if(error)throw error;
+  if(membership?.member_role==='company_admin'&&info.consent){
+    const {recordCompanyAuthorization}=await import('./companyTeams');await recordCompanyAuthorization();
+  }
 }
 /** Only an administrator can release or withdraw findings; checked again in the database RPC. */
 export async function setCloudReviewStatus(assessmentId:string,ready:boolean):Promise<void>{

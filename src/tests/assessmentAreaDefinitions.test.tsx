@@ -3,10 +3,10 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
 import {assessmentAreaDefinitions,getAssessmentAreaDefinition} from '../data/assessmentAreaDefinitions';
 
-const expectedDomains=['legal','hr','customer-service','sales-distribution','materials-management','finance','ocm','technology'];
+const expectedDomains=['legal','hr','customer-service','sales-distribution','materials-management','finance','ocm','integration','technology'];
 
 describe('assessment area explanations',()=>{
-  it('defines only the eight supplied assessment areas, with useful summary and full guidance',()=>{
+  it('defines all nine published assessment areas, with useful summary and full guidance',()=>{
     expect(Object.keys(assessmentAreaDefinitions).sort()).toEqual([...expectedDomains].sort());
     for(const id of expectedDomains){
       const definition=getAssessmentAreaDefinition(id);
@@ -35,5 +35,7 @@ describe('assessment area explanations',()=>{
     expect(getAssessmentAreaDefinition('sales-distribution')?.overview).toContain('Order-to-Cash (O2C)');
     expect(getAssessmentAreaDefinition('materials-management')?.overview).toContain('Procure-to-Pay (P2P)');
     expect(getAssessmentAreaDefinition('technology')?.overview).toContain('hybrid');
+    expect(getAssessmentAreaDefinition('integration')?.overview).toContain('business applications');
+    expect(getAssessmentAreaDefinition('integration')?.focus).toContain('interface reliability');
   });
 });

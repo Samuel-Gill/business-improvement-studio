@@ -102,7 +102,7 @@ describe('SAP Organizational Change Management domain (workbook Process + Data s
     await db.exec(await migrationText(FILE));
     const updated=(await questionRows(db)).find(q=>q.id==='OCM-P001');
     expect(updated?.active).toBe(false);
-    expect(await db.query("SELECT count(*)::int n FROM public.question_bank WHERE content->>'domain'='ocm'")).resolves.toMatchObject({rows:[{n:201}]});
+    expect((await db.query("SELECT count(*)::int n FROM public.question_bank WHERE content->>'domain'='ocm'")).rows).toEqual([{n:201}]);
   });
 
   it('fails atomically on an unrelated question ID collision',async()=>{

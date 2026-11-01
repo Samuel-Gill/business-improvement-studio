@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
+import {Link} from 'react-router-dom';
 import {CheckCircle2,ChevronDown,ChevronUp,Eye,EyeOff,Filter,KeyRound,Plus,Search,Settings2,ShieldCheck,UserRoundCheck,UserRoundX,Users} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
@@ -8,11 +9,13 @@ import {useStudioStore} from '../store/useStudioStore';
 import type {AssessmentScope} from '../types/assessment';
 import {isValidClientUsername,normalizeClientUsername} from '../services/usernameLogin';
 import {configuredQuestionCount} from '../services/assessmentQuestionLimits';
+import {listCompanies,listCompanyMembers,type CompanyOrganization,type CompanyMember} from '../services/companyTeams';
 
 export function ClientDirectoryPage(){
   const [profiles,setProfiles]=useState<ClientProfile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]);
   const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true);
   const [editing,setEditing]=useState<string|null>(null),[selected,setSelected]=useState<string[]>([]),[questionLimits,setQuestionLimits]=useState<Record<string,number>>({}),[preview,setPreview]=useState(false),[saving,setSaving]=useState(false);
+  const [organizations,setOrganizations]=useState<CompanyOrganization[]>([]),[organizationId,setOrganizationId]=useState(''),[organizationRole,setOrganizationRole]=useState<'company_admin'|'contributor'>('contributor'),[organizationMembers,setOrganizationMembers]=useState<CompanyMember[]>([]);
   const [creating,setCreating]=useState(false),[showPassword,setShowPassword]=useState(false);
   const [firstName,setFirstName]=useState(''),[lastName,setLastName]=useState(''),[clientUsername,setClientUsername]=useState(''),[password,setPassword]=useState('');
   const [search,setSearch]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[industryFilter,setIndustryFilter]=useState('all'),[domainFilter,setDomainFilter]=useState('all');
@@ -20,11 +23,11 @@ export function ClientDirectoryPage(){
   const domains=useStudioStore(s=>s.domains),bank=useStudioStore(s=>s.bank);
   const available=domains.filter(d=>d.active);
   const refresh=async()=>{
-    const [users,assigned]=await Promise.all([listProfiles(),listClientScopes()]);
-    setProfiles(users);setScopes(assigned);
+    const [users,assigned,orgs,members]=await Promise.all([listProfiles(),listClientScopes(),listCompanies(),listCompanyMembers()]);
+    setProfiles(users);setScopes(assigned);setOrganizations(orgs);setOrganizationMembers(members);
   };
-  useEffect(()=>{let alive=true;void Promise.all([listProfiles(),listClientScopes()]).then(([users,assigned])=>{
-    if(alive){setProfiles(users);setScopes(assigned);}
+  useEffect(()=>{let alive=true;void Promise.all([listProfiles(),listClientScopes(),listCompanies(),listCompanyMembers()]).then(([users,assigned,orgs,members])=>{
+    if(alive){setProfiles(users);setScopes(assigned);setOrganizations(orgs);setOrganizationMembers(members);}
   }).catch(e=>{if(alive)setError(e instanceof Error?e.message:'Unable to load client accounts');})
     .finally(()=>{if(alive)setLoading(false);});return ()=>{alive=false;};},[]);
   const clients=profiles.filter(p=>p.role==='client');
@@ -59,10 +62,11 @@ export function ClientDirectoryPage(){
     if(!isValidClientUsername(clientUsername)){setError('Username must be 3–32 characters, start with a letter, and contain only letters, numbers, _ or -.');return;}
     setSaving(true);
     try{
-      await createCloudClient({firstName:firstName.trim(),lastName:lastName.trim(),username:normalizeClientUsername(clientUsername),password});
-      setFirstName('');setLastName('');setClientUsername('');setPassword('');setCreating(false);setShowPassword(false);
+      await createCloudClient({firstName:firstName.trim(),lastName:lastName.trim(),username:normalizeClientUsername(clientUsername),password,
+        ...(organizationId?{organizationId,organizationRole}:{})});
+      setFirstName('');setLastName('');setClientUsername('');setPassword('');setOrganizationId('');setOrganizationRole('contributor');setCreating(false);setShowPassword(false);
       await refresh();
-      setMessage('Client account created. Share the username and temporary password privately. The client will enter their contact email in Organization Profile to receive notifications.');
+      setMessage(organizationId?'Company account created and linked. Share the username and password securely. Company Administrators complete the profile and authorization; contributors see their assigned sections.':'Client account created. Share the username and temporary password privately. The client will enter their contact email in Organization Profile to receive notifications.');
     }catch(e){setError(e instanceof Error?e.message:'Client creation failed');}
     finally{setSaving(false);}
   };
@@ -80,7 +84,7 @@ export function ClientDirectoryPage(){
   return <div className="space-y-6">
     <PageHeading eyebrow="ADMIN / CLIENT MANAGEMENT" title="Clients & assessment configuration" description="Create client accounts, manage access, find organizations and assign business assessment areas."
       action={<button type="button" className="btn-primary" onClick={()=>{setCreating(v=>!v);setError('');setMessage('');}}><Plus size={18}/>{creating?'Close form':'Add client'}</button>}/>
-    <InfoBanner>New clients are assigned active assessment areas by default. Organization details are entered at first login. Deactivation preserves historical submissions but blocks client access to assessments and downloads.</InfoBanner>
+    <InfoBanner>Choose an organization and role for new company accounts. Standalone clients retain the existing assessment configuration. Organization details are entered by the Company Administrator at first login. Deactivation preserves historical submissions but blocks client access to assessments and downloads.</InfoBanner>
     {error&&<div role="alert"><InfoBanner tone="warning">{error}</InfoBanner></div>}
     {message&&<div role="status"><InfoBanner>{message}</InfoBanner></div>}
     {creating&&<section className="panel p-5 sm:p-7 space-y-5" aria-label="Create client account">
@@ -89,6 +93,8 @@ export function ClientDirectoryPage(){
       <form className="grid md:grid-cols-2 gap-4" onSubmit={e=>void create(e)}>
         <div><label htmlFor="new-client-first-name" className="text-sm font-semibold block mb-2">First name</label><input id="new-client-first-name" className="input" autoComplete="given-name" required minLength={1} maxLength={70} placeholder="First name" value={firstName} onChange={e=>setFirstName(e.target.value)}/></div>
         <div><label htmlFor="new-client-last-name" className="text-sm font-semibold block mb-2">Last name</label><input id="new-client-last-name" className="input" autoComplete="family-name" required minLength={1} maxLength={70} placeholder="Last name" value={lastName} onChange={e=>setLastName(e.target.value)}/></div>
+        <div><label htmlFor="new-client-organization" className="text-sm font-semibold block mb-2">Organization membership (optional)</label><select id="new-client-organization" className="input" value={organizationId} onChange={e=>setOrganizationId(e.target.value)}><option value="">Standalone legacy client account</option>{organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select><p className="muted text-xs mt-2">Add companies in Admin → Company teams first.</p></div>
+        <div><label htmlFor="new-client-org-role" className="text-sm font-semibold block mb-2">Company account role</label><select id="new-client-org-role" className="input" value={organizationRole} disabled={!organizationId} onChange={e=>setOrganizationRole(e.target.value as typeof organizationRole)}><option value="company_admin">Company Administrator</option><option value="contributor">Team Contributor</option></select></div>
         <div className="md:col-span-2"><label htmlFor="new-client-username" className="text-sm font-semibold block mb-2">Unique login username</label><input id="new-client-username" className="input" autoComplete="off" required minLength={3} maxLength={32} autoCapitalize="characters" spellCheck={false} placeholder="E.g. TSG01" value={clientUsername} onChange={e=>setClientUsername(e.target.value.toUpperCase())}/><p className="muted text-xs mt-2">Choose a unique username: 3–32 characters, beginning with a letter. Letters, numbers, hyphens and underscores only. Duplicate usernames are rejected by Supabase.</p></div>
         <div className="md:col-span-2"><label htmlFor="new-client-password" className="text-sm font-semibold block mb-2">Temporary password (12+ characters)</label>
           <div className="flex gap-2"><input id="new-client-password" className="input flex-1" type={showPassword?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Use a unique strong password"/>
@@ -111,6 +117,7 @@ export function ClientDirectoryPage(){
     </section>
     <section className="space-y-3" aria-label="Client accounts">
       {filtered.map(profile=>{
+        const membership=organizationMembers.find(m=>m.user_id===profile.id);
         const current=scopes.find(s=>s.owner_id===profile.id);
         const scope=current?.domain_ids||available.map(d=>d.id);
         return <article className="panel p-5 space-y-4" key={profile.id}>
@@ -119,14 +126,14 @@ export function ClientDirectoryPage(){
               {profile.organizationName&&<p className="text-sm muted">Contact: {profile.display_name}</p>}
               {profile.username&&<p className="text-sm font-semibold">Username: {profile.username}</p>}
               <p className="text-sm muted break-all">{profile.email?`Contact email: ${profile.email}`:'Contact email: awaiting organization profile'}</p>
-              <p className="text-xs muted">{profile.industry||'Industry not provided'} · {scope.length} assigned area(s) · Created {new Date(profile.created_at).toLocaleDateString()}</p>
+              <p className="text-xs muted">{membership?`${organizations.find(o=>o.id===membership.organization_id)?.name||'Company'} · ${membership.member_role==='company_admin'?'Company Administrator':'Team Contributor'}`:`${profile.industry||'Industry not provided'} · ${scope.length} assigned area(s)`} · Created {new Date(profile.created_at).toLocaleDateString()}</p>
             </div>
             <div className="flex flex-wrap gap-2 items-center">
               <button className="btn-secondary" type="button" disabled={!!statusWorking} onClick={()=>void toggleStatus(profile)}>{statusWorking===profile.id?'Updating…':profile.is_active?<><UserRoundX size={17}/>Deactivate</>:<><UserRoundCheck size={17}/>Reactivate</>}</button>
-              <button className="btn-secondary" type="button" onClick={()=>open(profile.id)}><Settings2 size={17}/>Assessment configuration{editing===profile.id?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
+              {membership?<Link className="btn-secondary" to="/admin/organizations"><Settings2 size={17}/>Configure company assessment</Link>:<button className="btn-secondary" type="button" onClick={()=>open(profile.id)}><Settings2 size={17}/>Assessment configuration{editing===profile.id?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>}
             </div>
           </div>
-          {editing===profile.id&&<div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
+          {!membership&&editing===profile.id&&<div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Choose the assessment areas and optionally limit the number of questions in each. Leave the question count blank to include all published questions.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{available.map(domain=>{
               const count=bank.filter(q=>q.domain===domain.id&&q.detailedAssessment).length,checked=selected.includes(domain.id);
