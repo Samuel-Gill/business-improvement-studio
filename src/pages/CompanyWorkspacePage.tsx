@@ -7,6 +7,7 @@ import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {QuestionControl} from '../components/assessment/QuestionControl';
 import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
 import {isAnswered,isQuestionVisible} from '../services/assessmentService';
+import {nextUnansweredCompanySectionIndex,shouldAdvanceCompanySection} from '../services/companySectionNavigation';
 import {scoreQuestion,scoreBand} from '../services/scoringService';
 import {dispatchCloudNotifications} from '../services/cloudService';
 import {finalizeCompanyCycle,hasCompanyAuthorization,listCompanyDirectory,listCompanies,listCompanyCycles,listCompanyMembers,listCompanySections,saveCompanySection,type CompanyCycle,type CompanyMember,type CompanyOrganization,type CompanySection,type CompanyTeamPerson} from '../services/companyTeams';
@@ -98,6 +99,9 @@ export function CompanySectionPage(){
  const canEdit=Boolean(section&&section.owner_id===user?.id&&section.status==='draft'&&cycle?.status==='open');
  const [answers,setAnswers]=useState<Record<string,Answer>>({}),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[working,setWorking]=useState(false),[message,setMessage]=useState(''),[index,setIndex]=useState(0);
  const initialized=useRef<string|null>(null),pending=useRef<Promise<void>>(Promise.resolve()),latestAnswers=useRef(answers),autoSaveTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const advanceTimer=useRef<ReturnType<typeof setTimeout>|null>(null),advanceEpoch=useRef(0);
+ const cancelAdvance=()=>{advanceEpoch.current+=1;if(advanceTimer.current!==null){clearTimeout(advanceTimer.current);advanceTimer.current=null;}};
+ useEffect(()=>()=>{cancelAdvance();},[section?.id]);
  latestAnswers.current=answers;
  useEffect(()=>{if(section&&initialized.current!==section.id){initialized.current=section.id;setAnswers(section.answers||{});setDirty(false);setIndex(0);}},[section?.id]);
  const questions=useMemo(()=>section?.question_snapshot.filter(q=>isQuestionVisible(q,answers))||[],[section?.id,section?.question_snapshot,answers]);
@@ -128,7 +132,24 @@ export function CompanySectionPage(){
   autoSaveTimer.current=timer;
   return()=>{clearTimeout(timer);};
  },[answers,dirty,canEdit,section?.id]);
- const update=(patch:Partial<Answer>)=>{if(!question||!canEdit)return;const prior=answers[question.id]||{value:null,updatedAt:''};setAnswers(before=>({...before,[question.id]:{...prior,...patch,updatedAt:new Date().toISOString()}}));setDirty(true);};
+ const jump=(next:number)=>{cancelAdvance();setIndex(Math.max(0,Math.min(questions.length-1,next)));};
+ const update=(patch:Partial<Answer>)=>{
+  if(!question||!section||!canEdit)return;
+  const questionId=question.id,prior=latestAnswers.current[questionId]||{value:null,updatedAt:''};
+  const nextAnswers={...latestAnswers.current,[questionId]:{...prior,...patch,updatedAt:new Date().toISOString()}};
+  latestAnswers.current=nextAnswers;
+  setAnswers(nextAnswers);
+  setDirty(true);
+  cancelAdvance();
+  if(!shouldAdvanceCompanySection(question.responseType,patch))return;
+  const epoch=advanceEpoch.current,sectionId=section.id,snapshot=section.question_snapshot;
+  advanceTimer.current=setTimeout(()=>{
+   advanceTimer.current=null;
+   if(epoch!==advanceEpoch.current||initialized.current!==sectionId)return;
+   const nextIndex=nextUnansweredCompanySectionIndex(snapshot,latestAnswers.current,questionId);
+   if(nextIndex!==null){cancelAdvance();setIndex(nextIndex);}
+  },240);
+ };
  if(!orgId)return <div className="panel p-8">Company membership required.</div>;
  if(loading)return <div className="panel p-8" role="status">Loading your department questions…</div>;
  if(!section)return <div className="panel p-8">This section is not assigned to you, or the cycle is unavailable. <Link to="/company" className="underline">Company workspace</Link></div>;
@@ -146,9 +167,10 @@ export function CompanySectionPage(){
    <h2 className="font-extrabold text-xl leading-snug">{question.question}</h2>
    {question.description&&<p className="muted text-sm">{question.description}</p>}
    <div className={!canEdit?'pointer-events-none opacity-85':''}><QuestionControl key={question.id} question={question} answer={answers[question.id]} onChange={update} detailed/></div>
+   {canEdit&&['maturity','agreement','likelihood','yes_no_partial','single'].includes(question.responseType)&&<p className="muted text-xs">Selecting a response moves to the next unanswered question automatically. Use Previous or Next to review answers.</p>}
    <div className="flex flex-wrap justify-between gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
-    <button type="button" className="btn-secondary" disabled={index===0} onClick={()=>setIndex(i=>Math.max(0,i-1))}><ArrowLeft size={16}/>Previous</button>
-    <button type="button" className="btn-secondary" disabled={index>=questions.length-1} onClick={()=>setIndex(i=>Math.min(questions.length-1,i+1))}>Next<ArrowRight size={16}/></button>
+    <button type="button" className="btn-secondary" disabled={index===0} onClick={()=>jump(index-1)}><ArrowLeft size={16}/>Previous</button>
+    <button type="button" className="btn-secondary" disabled={index>=questions.length-1} onClick={()=>jump(index+1)}>Next<ArrowRight size={16}/></button>
    </div>
   </section>}
   {canEdit&&<section className="panel p-5 sm:p-6 space-y-4">
