@@ -8,13 +8,14 @@ import {changeCloudClientStatus,createCloudClient,listProfiles,listClientScopes,
 import {useStudioStore} from '../store/useStudioStore';
 import type {AssessmentScope} from '../types/assessment';
 import {isValidClientUsername,normalizeClientUsername} from '../services/usernameLogin';
-import {configuredQuestionCount} from '../services/assessmentQuestionLimits';
+import {configuredQuestionCount,selectScopedQuestions} from '../services/assessmentQuestionLimits';
+import {QuestionSelectionPicker} from '../components/assessment/QuestionSelectionPicker';
 import {listCompanies,listCompanyMembers,type CompanyOrganization,type CompanyMember} from '../services/companyTeams';
 
 export function ClientDirectoryPage(){
   const [profiles,setProfiles]=useState<ClientProfile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]);
   const [error,setError]=useState(''),[message,setMessage]=useState(''),[loading,setLoading]=useState(true);
-  const [editing,setEditing]=useState<string|null>(null),[selected,setSelected]=useState<string[]>([]),[questionLimits,setQuestionLimits]=useState<Record<string,number>>({}),[preview,setPreview]=useState(false),[saving,setSaving]=useState(false);
+  const [editing,setEditing]=useState<string|null>(null),[selected,setSelected]=useState<string[]>([]),[questionLimits,setQuestionLimits]=useState<Record<string,number>>({}),[questionIds,setQuestionIds]=useState<Record<string,string[]>>({}),[preview,setPreview]=useState(false),[saving,setSaving]=useState(false);
   const [organizations,setOrganizations]=useState<CompanyOrganization[]>([]),[organizationId,setOrganizationId]=useState(''),[organizationRole,setOrganizationRole]=useState<'company_admin'|'contributor'>('contributor'),[organizationMembers,setOrganizationMembers]=useState<CompanyMember[]>([]);
   const [creating,setCreating]=useState(false),[showPassword,setShowPassword]=useState(false);
   const [firstName,setFirstName]=useState(''),[lastName,setLastName]=useState(''),[clientUsername,setClientUsername]=useState(''),[password,setPassword]=useState('');
@@ -40,7 +41,7 @@ export function ClientDirectoryPage(){
       &&(industryFilter==='all'||industryFilter===p.industry)
       &&(domainFilter==='all'||scope.includes(domainFilter));
   });
-  const open=(id:string)=>{const current=scopes.find(s=>s.owner_id===id);setEditing(editing===id?null:id);setSelected(current?.domain_ids||available.map(d=>d.id));setQuestionLimits(current?.question_limits||{});setPreview(false);setMessage('');setError('');};
+  const open=(id:string)=>{const current=scopes.find(s=>s.owner_id===id);setEditing(editing===id?null:id);setSelected(current?.domain_ids||available.map(d=>d.id));setQuestionLimits(current?.question_limits||{});setQuestionIds(current?.question_ids||{});setPreview(false);setMessage('');setError('');};
   const save=async()=>{
     if(!editing)return;
     if(!selected.length){setError('Please enable at least one assessment area.');return;}
@@ -52,8 +53,14 @@ export function ClientDirectoryPage(){
       return !Number.isSafeInteger(amount)||amount<1||amount>availableCount;
     });
     if(invalid){setError(`Choose a whole number between 1 and the active question count for ${domains.find(d=>d.id===invalid[0])?.label||invalid[0]}.`);return;}
+    const explicit=Object.fromEntries(Object.entries(questionIds).filter(([id])=>selected.includes(id)));
+    try{
+      // Same validation used when creating the frozen client snapshot; reject
+      // missing IDs, stale questions, mismatched counts and conditional orphans.
+      selectScopedQuestions(bank,selected,limits,explicit);
+    }catch(e){setError(e instanceof Error?e.message:'Invalid question selection');return;}
     setSaving(true);setError('');setMessage('');
-    try{await saveClientScope(editing,selected,limits);setScopes(await listClientScopes());setMessage('Assessment configuration saved. It applies to new assessments, not submitted records.');setEditing(null);}
+    try{await saveClientScope(editing,selected,limits,explicit);setScopes(await listClientScopes());setMessage('Assessment configuration saved. It applies to new assessments, not submitted records.');setEditing(null);}
     catch(e){setError(e instanceof Error?e.message:'Scope update failed');}finally{setSaving(false);}
   };
   const create=async(event:FormEvent<HTMLFormElement>)=>{
@@ -134,7 +141,7 @@ export function ClientDirectoryPage(){
             </div>
           </div>
           {!membership&&editing===profile.id&&<div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
-            <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Choose the assessment areas and optionally limit the number of questions in each. Leave the question count blank to include all published questions.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
+            <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Choose the assessment areas, set a question count, and optionally select the exact questions. Automatic selection remains the default.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{available.map(domain=>{
               const count=bank.filter(q=>q.domain===domain.id&&q.detailedAssessment).length,checked=selected.includes(domain.id);
               return <div key={domain.id} className={`p-4 rounded-xl border-2 ${checked?'border-brand-500 bg-brand-50 dark:bg-[#1a415c]':'border-slate-200 dark:border-slate-600'}`}>
@@ -158,12 +165,17 @@ export function ClientDirectoryPage(){
                     <span className="text-xs muted">/ {count} available</span>
                     {questionLimits[domain.id]!==undefined&&<button className="text-xs font-semibold text-brand-700 dark:text-sky-300 underline underline-offset-2" type="button" onClick={()=>setQuestionLimits(before=>{const next={...before};delete next[domain.id];return next;})}>All</button>}
                   </div>
-                  <p id={`question-count-help-${profile.id}-${domain.id}`} className="text-xs muted mt-2">{questionLimits[domain.id]===undefined?'All published questions will be included.':`${configuredQuestionCount(count,questionLimits[domain.id])} questions will be selected across the published inventory.`}</p>
+                  <p id={`question-count-help-${profile.id}-${domain.id}`} className="text-xs muted mt-2">{questionIds[domain.id]?'Manual selection: choose exactly the configured number of published questions.':questionLimits[domain.id]===undefined?'All published questions will be included automatically.':`${configuredQuestionCount(count,questionLimits[domain.id])} questions will be selected automatically across the published inventory.`}</p>
+                  <div className="flex gap-3 flex-wrap mt-3">
+                    {questionIds[domain.id]?<button type="button" className="text-xs font-bold text-brand-700 dark:text-sky-300 underline underline-offset-2" onClick={()=>setQuestionIds(before=>{const next={...before};delete next[domain.id];return next;})}>Use automatic selection</button>
+                      :<button type="button" disabled={!count||!Number.isSafeInteger(questionLimits[domain.id]??count)||(questionLimits[domain.id]??count)<1||(questionLimits[domain.id]??count)>count} className="text-xs font-bold text-brand-700 dark:text-sky-300 underline underline-offset-2 disabled:opacity-50" onClick={()=>setQuestionIds(before=>({...before,[domain.id]:selectScopedQuestions(bank,[domain.id],{[domain.id]:questionLimits[domain.id]??count}).map(q=>q.id)}))}>Choose exact questions</button>}
+                  </div>
+                  {questionIds[domain.id]&&<QuestionSelectionPicker idPrefix={`client-${profile.id}-${domain.id}`} questions={bank.filter(q=>q.domain===domain.id&&q.detailedAssessment)} selectedIds={questionIds[domain.id]} target={questionLimits[domain.id]??count} onChange={ids=>setQuestionIds(before=>({...before,[domain.id]:ids}))}/>}
                 </div>}
               </div>;
             })}</div>
             <div className="flex flex-wrap gap-2"><button className="btn-secondary" onClick={()=>setPreview(v=>!v)}>{preview?'Hide preview':'Preview assessment'}</button><button className="btn-primary" disabled={saving||selected.length===0} onClick={()=>void save()}><ShieldCheck size={17}/>{saving?'Saving…':'Save configuration'}</button></div>
-            {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s) · {selected.reduce((total,id)=>total+configuredQuestionCount(bank.filter(q=>q.domain===id&&q.detailedAssessment).length,questionLimits[id]),0)} questions planned</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {configuredQuestionCount(bank.filter(q=>q.domain===id&&q.detailedAssessment).length,questionLimits[id])} of {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} Business Assessment questions</p>)}</div>}
+            {preview&&<div className="soft-panel p-4 text-sm"><h4 className="font-bold">Client assessment preview</h4><p className="muted mb-3">{selected.length} selected area(s) · {selected.reduce((total,id)=>total+configuredQuestionCount(bank.filter(q=>q.domain===id&&q.detailedAssessment).length,questionLimits[id]),0)} questions planned</p>{selected.map(id=><p key={id} className="mt-2">{domains.find(d=>d.id===id)?.label||id} — {configuredQuestionCount(bank.filter(q=>q.domain===id&&q.detailedAssessment).length,questionLimits[id])} of {bank.filter(q=>q.domain===id&&q.detailedAssessment).length} Business Assessment questions {questionIds[id]?'(manually selected)':'(automatic)'}</p>)}</div>}
           </div>}
         </article>;
       })}

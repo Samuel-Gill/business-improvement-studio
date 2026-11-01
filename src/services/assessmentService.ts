@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {assessmentQuestions, QUESTION_BANK_VERSION} from '../data/assessmentQuestions';
 import {provisionalClassification} from '../data/processCatalog';
-import {selectScopedQuestions,type AssessmentQuestionLimits} from './assessmentQuestionLimits';
+import {selectScopedQuestions,type AssessmentQuestionLimits,type AssessmentQuestionIds} from './assessmentQuestionLimits';
 import type {Answers,AssessmentQuestion,AssessmentRecord,AssessmentType,CompanyInfo,QuestionOverride} from '../types/assessment';
 export const companySchema = z.object({
   organizationName:z.string().trim().min(2,'Enter your organization name').max(120),
@@ -63,14 +63,14 @@ export function questionBankLabel(overrides:Record<string,QuestionOverride>={}):
   let h=2166136261;for(let i=0;i<serialized.length;i++){h^=serialized.charCodeAt(i);h=Math.imul(h,16777619);}
   return `${QUESTION_BANK_VERSION}+local.${(h>>>0).toString(36)}`;
 }
-export function createAssessment(company:CompanyInfo,type:AssessmentType,overrides:Record<string,QuestionOverride>={},bank?:AssessmentQuestion[],selectedDomains?:string[],domainNames?:Record<string,string>,questionLimits?:AssessmentQuestionLimits):AssessmentRecord{
+export function createAssessment(company:CompanyInfo,type:AssessmentType,overrides:Record<string,QuestionOverride>={},bank?:AssessmentQuestion[],selectedDomains?:string[],domainNames?:Record<string,string>,questionLimits?:AssessmentQuestionLimits,explicitQuestionIds?:AssessmentQuestionIds):AssessmentRecord{
   const now=new Date().toISOString();
   const snapshot=(bank?bank.map(q=>({...provisionalClassification(q),conditionalRules:q.conditionalRules?[...q.conditionalRules]:undefined})):createQuestionSnapshot(overrides))
     .filter(q=>(!selectedDomains||selectedDomains.includes(q.domain))&&(type==='quick'?q.quickAssessment:q.detailedAssessment));
   // Cloud client business assessments can have administrator-configured per-domain limits.
   // Local/legacy factories retain their existing selection behavior.
   const selectedSnapshot=type==='detailed'&&selectedDomains&&questionLimits
-    ?selectScopedQuestions(snapshot,selectedDomains,questionLimits)
+    ?selectScopedQuestions(snapshot,selectedDomains,questionLimits,explicitQuestionIds||{})
     :snapshot;
   if(selectedDomains&&(!selectedDomains.length||!selectedSnapshot.length))throw new Error('The assigned assessment areas have no applicable questions. Ask your consultant to update your assessment configuration.');
   // EIN is profile-only: never copy a business tax ID into assessment records,
@@ -91,7 +91,7 @@ export function upgradeAssessment(source:AssessmentRecord,bank?:AssessmentQuesti
   return {...upgraded,parentId:source.id,answers};
 }
 /** All new product entry points use the full question set. Legacy factories remain for historical records/tests. */
-export function createBusinessAssessment(company:CompanyInfo,overrides:Record<string,QuestionOverride>={},bank?:AssessmentQuestion[],selectedDomains?:string[],domainNames?:Record<string,string>,questionLimits?:AssessmentQuestionLimits):AssessmentRecord{
-  return createAssessment(company,'detailed',overrides,bank,selectedDomains,domainNames,questionLimits);
+export function createBusinessAssessment(company:CompanyInfo,overrides:Record<string,QuestionOverride>={},bank?:AssessmentQuestion[],selectedDomains?:string[],domainNames?:Record<string,string>,questionLimits?:AssessmentQuestionLimits,explicitQuestionIds?:AssessmentQuestionIds):AssessmentRecord{
+  return createAssessment(company,'detailed',overrides,bank,selectedDomains,domainNames,questionLimits,explicitQuestionIds);
 }
 export function safeFileName(s:string):string{return s.replace(/[^a-z0-9_-]/gi,'-').replace(/-+/g,'-').slice(0,60)||'assessment';}

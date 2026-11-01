@@ -1,6 +1,8 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Building2,CheckCircle2,ClipboardList,Plus,ShieldCheck,Users} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
+import {QuestionSelectionPicker} from '../components/assessment/QuestionSelectionPicker';
+import {selectScopedQuestions} from '../services/assessmentQuestionLimits';
 import {useStudioStore} from '../store/useStudioStore';
 import {listProfiles,type ClientProfile} from '../services/cloudService';
 import {addCompanyMember,assignCompanySection,createCompany,createCompanyCycle,listCompanies,listCompanyCycles,listCompanyMembers,listCompanySections,type CompanyCycle,type CompanyMember,type CompanyOrganization,type CompanySection} from '../services/companyTeams';
@@ -12,7 +14,7 @@ export function CompanyAdministrationPage(){
   [cycles,setCycles]=useState<CompanyCycle[]>([]),[sections,setSections]=useState<CompanySection[]>([]),[profiles,setProfiles]=useState<ClientProfile[]>([]),
   [selected,setSelected]=useState(''),[name,setName]=useState(''),[industry,setIndustry]=useState(''),[cycleName,setCycleName]=useState(''),
   [linkUser,setLinkUser]=useState(''),[linkRole,setLinkRole]=useState<'company_admin'|'contributor'>('contributor'),
-  [cycleId,setCycleId]=useState(''),[assignee,setAssignee]=useState(''),[domainId,setDomainId]=useState(''),[questionCount,setQuestionCount]=useState(''),
+  [cycleId,setCycleId]=useState(''),[assignee,setAssignee]=useState(''),[domainId,setDomainId]=useState(''),[questionCount,setQuestionCount]=useState(''),[explicitIds,setExplicitIds]=useState<string[]|null>(null),
   [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true);
  const domains=useStudioStore(s=>s.domains),bank=useStudioStore(s=>s.bank);
  const reload=async()=>{const [orgs,people,allCycles,allSections,users]=await Promise.all([listCompanies(),listCompanyMembers(),listCompanyCycles(),listCompanySections(),listProfiles()]);
@@ -27,7 +29,10 @@ export function CompanyAdministrationPage(){
  const alreadyLinked=new Set(members.map(m=>m.user_id));
  const eligible=profiles.filter(p=>p.role==='client'&&p.is_active&&(!alreadyLinked.has(p.id)||companyMembers.some(m=>m.user_id===p.id)));
  const availableDomains=domains.filter(d=>d.active&&!assigned.some(s=>s.domain_id===d.id));
- const planned=useMemo(()=>bank.filter(q=>q.domain===domainId&&q.detailedAssessment).length,[bank,domainId]);
+ const domainQuestions=useMemo(()=>bank.filter(q=>q.domain===domainId&&q.detailedAssessment),[bank,domainId]);
+ const planned=domainQuestions.length;
+ const chosenCount=questionCount?Number(questionCount):planned;
+ const selectionValid=!explicitIds||(explicitIds.length===chosenCount&&new Set(explicitIds).size===explicitIds.length&&explicitIds.every(id=>domainQuestions.some(q=>q.id===id))&&explicitIds.every(id=>{const q=domainQuestions.find(q=>q.id===id);return !q?.conditionalRules?.some(rule=>!explicitIds.includes(rule.questionId));}));
  const userLabel=(id:string)=>{const p=profiles.find(x=>x.id===id);return p?`${p.display_name} (${p.username||p.email||'Client'})`:id;};
  const perform=async(action:()=>Promise<unknown>,success:string)=>{setBusy(true);setError('');setNotice('');try{await action();await reload();setNotice(success);}catch(e){setError(e instanceof Error?e.message:'Action could not be completed');}finally{setBusy(false);}};
  const onCreateOrg=(e:FormEvent)=>{e.preventDefault();void perform(async()=>{const id=await createCompany(name.trim(),industry.trim());setSelected(id);setName('');setIndustry('');},'Organization created. Assign its Company Administrator before creating an assessment cycle.');};
@@ -78,11 +83,20 @@ export function CompanyAdministrationPage(){
     <div className="space-y-2">{assigned.map(s=><div key={s.id} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex items-center justify-between gap-3"><div><p className="font-semibold">{domains.find(d=>d.id===s.domain_id)?.label||s.domain_id}</p><p className="text-xs muted">{userLabel(s.owner_id)} · {s.question_snapshot.length} questions</p></div><span className={`tiny-badge ${s.status==='submitted'?'text-teal-700':''}`}>{s.status==='submitted'?'Submitted':'In progress'}</span></div>)}</div>
     {selectedCycle.status==='open'&&<div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
      <h3 className="font-bold">Assign a department assessment</h3><div className="grid sm:grid-cols-3 gap-3">
-      <div><label className="field-label" htmlFor="section-domain">Assessment area</label><select id="section-domain" className="input" value={domainId} onChange={e=>{setDomainId(e.target.value);setQuestionCount('');}}><option value="">Choose a domain</option>{availableDomains.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></div>
+      <div><label className="field-label" htmlFor="section-domain">Assessment area</label><select id="section-domain" className="input" value={domainId} onChange={e=>{setDomainId(e.target.value);setQuestionCount('');setExplicitIds(null);}}><option value="">Choose a domain</option>{availableDomains.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></div>
       <div><label className="field-label" htmlFor="section-assignee">Responsible account</label><select id="section-assignee" className="input" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Choose account</option>{companyMembers.map(m=><option key={m.user_id} value={m.user_id}>{userLabel(m.user_id)}</option>)}</select></div>
       <div><label className="field-label" htmlFor="section-count">Question count (optional)</label><input type="number" min={1} max={planned||undefined} step={1} id="section-count" className="input" placeholder={domainId?`All ${planned}`:'Select area first'} value={questionCount} onChange={e=>setQuestionCount(e.target.value)}/></div>
-     </div><p className="muted text-xs">A submitted section is locked. To change its assignment or scope, start a new cycle rather than rewriting submitted answers.</p>
-     <button type="button" className="btn-primary" disabled={busy||!assignee||!domainId||!planned||Boolean(questionCount)&&(!Number.isSafeInteger(Number(questionCount))||Number(questionCount)<1||Number(questionCount)>planned)} onClick={()=>void perform(async()=>{await assignCompanySection(cycleId,assignee,domainId,questionCount?Number(questionCount):undefined);setAssignee('');setDomainId('');setQuestionCount('');},'Department section assigned. It is now available to that member at next sign-in.')}>Assign section</button>
+     </div>
+     {domainId&&planned>0&&<div className="rounded-xl bg-slate-50 dark:bg-[#203a50] border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+       <div className="flex justify-between items-center flex-wrap gap-2"><p className="text-sm font-semibold">Question selection</p>
+         {explicitIds?<button type="button" className="text-sm font-semibold underline text-brand-700 dark:text-sky-300" onClick={()=>setExplicitIds(null)}>Use automatic selection</button>
+           :<button type="button" disabled={!Number.isSafeInteger(chosenCount)||chosenCount<1||chosenCount>planned} className="text-sm font-semibold underline text-brand-700 dark:text-sky-300 disabled:opacity-50" onClick={()=>setExplicitIds(selectScopedQuestions(domainQuestions,[domainId],{[domainId]:chosenCount}).map(q=>q.id))}>Choose exact questions</button>}
+       </div><p className="text-xs muted">{explicitIds?'Manual selection: choose exactly the configured number of questions.':'Automatic: questions are distributed across the published inventory.'}</p>
+       {explicitIds&&<QuestionSelectionPicker idPrefix={`team-${cycleId}-${domainId}`} questions={domainQuestions} selectedIds={explicitIds} target={chosenCount} onChange={setExplicitIds}/>}
+       {explicitIds&&!selectionValid&&<p className="text-xs text-amber-700 dark:text-amber-300" role="status">Complete the selection and include any conditional prerequisites before assigning.</p>}
+     </div>}
+     <p className="muted text-xs">A submitted section is locked. To change its assignment or scope, start a new cycle rather than rewriting submitted answers.</p>
+     <button type="button" className="btn-primary" disabled={busy||!assignee||!domainId||!planned||!Number.isSafeInteger(chosenCount)||chosenCount<1||chosenCount>planned||!selectionValid} onClick={()=>void perform(async()=>{await assignCompanySection(cycleId,assignee,domainId,questionCount?Number(questionCount):undefined,explicitIds??undefined);setAssignee('');setDomainId('');setQuestionCount('');setExplicitIds(null);},'Department section assigned. It is now available to that member at next sign-in.')}>Assign section</button>
     </div>}
     {selectedCycle.status==='submitted'&&<InfoBanner><CheckCircle2 size={17} className="inline-block mr-1"/>One consolidated assessment has been submitted for TSG review. Its report is controlled through the existing release workflow.</InfoBanner>}
    </>}

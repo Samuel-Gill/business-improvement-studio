@@ -14,7 +14,9 @@ export async function listCompanySections(cycleId?:string):Promise<CompanySectio
 export async function createCompany(name:string,industry:string){const {data,error}=await db().rpc('create_client_organization',{p_name:name,p_industry:industry});return assert(data as string,error);}
 export async function addCompanyMember(organizationId:string,userId:string,role:CompanyMember['member_role']){const {error}=await db().rpc('add_organization_member',{p_organization:organizationId,p_user:userId,p_role:role});if(error)throw error;}
 export async function createCompanyCycle(organizationId:string,title:string){const {data,error}=await db().rpc('create_organization_cycle',{p_organization:organizationId,p_title:title});return assert(data as string,error);}
-export async function assignCompanySection(cycleId:string,userId:string,domainId:string,count?:number){const {data,error}=await db().rpc('assign_organization_section',{p_cycle:cycleId,p_user:userId,p_domain:domainId,p_question_count:count??null});return assert(data as string,error);}
+export async function assignCompanySection(cycleId:string,userId:string,domainId:string,count?:number,questionIds?:string[]){const {data,error}=questionIds!==undefined
+  ?await db().rpc('assign_organization_section_selected',{p_cycle:cycleId,p_user:userId,p_domain:domainId,p_question_ids:questionIds,p_question_count:count??null})
+  :await db().rpc('assign_organization_section',{p_cycle:cycleId,p_user:userId,p_domain:domainId,p_question_count:count??null});return assert(data as string,error);}
 export async function saveCompanySection(sectionId:string,answers:Record<string,Answer>,submit=false){const {error}=await db().rpc('save_organization_section',{p_section:sectionId,p_answers:answers,p_submit:submit});if(error)throw error;}
 export async function finalizeCompanyCycle(cycleId:string){const {data,error}=await db().rpc('submit_organization_cycle',{p_cycle:cycleId});return assert(data as string,error);}
 export async function readTeamCompanyProfile():Promise<CompanyInfo|null>{const {data,error}=await db().rpc('get_company_profile_summary');if(error)throw error;return (data||null) as CompanyInfo|null;}

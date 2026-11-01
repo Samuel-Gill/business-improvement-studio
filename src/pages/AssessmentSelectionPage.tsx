@@ -23,7 +23,7 @@ export function AssessmentSelectionPage(){
       const currentDomains=await readAssessmentDomains();
       const scope=await readClientAssessmentScope(activeUserId||'',currentDomains.filter(d=>d.active).map(d=>d.id));
       const currentBank=await readCloudBank();
-      const record=createBusinessAssessment({...profile,consent:true},{},currentBank,scope.domain_ids,Object.fromEntries(currentDomains.map(d=>[d.id,d.label])),scope.question_limits||{});
+      const record=createBusinessAssessment({...profile,consent:true},{},currentBank,scope.domain_ids,Object.fromEntries(currentDomains.map(d=>[d.id,d.label])),scope.question_limits||{},scope.question_ids||{});
       await updateRecord(record);
       navigate(`/assess/questions/${record.id}`);
     }catch(e){setError(e instanceof Error?e.message:'Unable to create assessment.');setBusy(false);}
