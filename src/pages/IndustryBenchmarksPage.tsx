@@ -1,14 +1,17 @@
-import {useEffect,useMemo,useState} from 'react';
+import {Suspense,lazy,useEffect,useMemo,useState} from 'react';
 import {Bar,BarChart,CartesianGrid,Cell,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {Activity,ArrowDownRight,ArrowUpRight,Building2,ChartNoAxesCombined,Eye,EyeOff,Filter,FlaskConical,LockKeyhole,RefreshCw,ShieldCheck,Trash2,TrendingUp} from 'lucide-react';
 import {InfoBanner,PageHeading} from '../components/ui/Elements';
 import {readMaturityAssessments} from '../services/maturityService';
+import {supabase} from '../services/supabaseClient';
+import {groupIndustryOwners} from '../services/industryOrganizationGrouping';
 import {INDUSTRY_SAMPLE_ASSESSMENTS,INDUSTRY_SAMPLE_ORGANIZATIONS,SAMPLE_DEFAULT_INDUSTRY,SAMPLE_DEFAULT_OWNER} from '../services/industryBenchmarkSample';
 import {studioError} from '../services/consultationService';
 import {scoreBand} from '../services/scoringService';
 import {availableIndustries,buildIndustryBenchmark,DEFAULT_INDUSTRY_FILTERS,industryBenchmarkOptions,MIN_INDUSTRY_PEERS,type BenchmarkRow,type IndustryBenchmarkFilters} from '../services/industryBenchmarkAnalytics';
 import type {MaturityAssessment} from '../types/maturity';
 
+const GlobalProcessIntelligence=lazy(()=>import('./GlobalProcessIntelligence').then(module=>({default:module.GlobalProcessIntelligence})));
 const showScore=(score:number|null)=>score===null?'Not available':`${score.toFixed(2)} / 5`;
 const colorFor=(score:number|null)=>score===null?'#94a3b8':scoreBand(score).color;
 const tooltipStyle={background:'var(--chart-tooltip-bg)',color:'var(--chart-tooltip-fg)',border:'1px solid var(--chart-tooltip-border)',borderRadius:12};
@@ -48,7 +51,16 @@ export function IndustryBenchmarksPage(){
   const demoMode=demoSource!==null;
   // Never combine synthetic snapshots with customer data or send them to Supabase.
   const source=demoSource??liveSource;
-  const load=async()=>{setLoading(true);setError('');try{setLiveSource(await readMaturityAssessments());}catch(e){setError(studioError(e,'Unable to load industry benchmarks.'));setLiveSource([]);}finally{setLoading(false);}};
+  const load=async()=>{setLoading(true);setError('');try{
+    const snapshots=await readMaturityAssessments();
+    if(!supabase)throw new Error('Secure Supabase access is required.');
+    const [memberRows,organizationRows]=await Promise.all([
+      supabase.from('organization_memberships').select('user_id,organization_id'),
+      supabase.from('client_organizations').select('id,name')
+    ]);
+    if(memberRows.error||organizationRows.error)throw new Error('Could not verify company memberships for privacy-safe peer grouping.');
+    setLiveSource(groupIndustryOwners(snapshots,memberRows.data||[],organizationRows.data||[]));
+  }catch(e){setError(studioError(e,'Unable to load industry benchmarks.'));setLiveSource([]);}finally{setLoading(false);}};
   useEffect(()=>{void load();},[]);
   const loadSample=async()=>{
     setDemoLoading(true);
@@ -123,6 +135,7 @@ export function IndustryBenchmarksPage(){
       <p className="muted text-xs leading-relaxed">Select an organization before sharing your screen, then turn on Presentation view to hide the organization picker and filters. Only its name is displayed; other organization names are never shown in charts or tables.</p>
     </section>}
     {presenting&&<div className="panel p-4 flex flex-wrap gap-3 items-center text-sm"><Eye size={17} className="text-brand-600"/><strong>Presentation view</strong><span className="muted">{filters.industry||'No industry selected'} · {selectedOrganization?.label||'Industry-wide'} · {filters.domain||'All domains'} · {filters.from||'All dates'} – {filters.to||'Today'}</span></div>}
+    <Suspense fallback={<div className="panel p-5 muted text-sm">Loading optional global intelligence module…</div>}><GlobalProcessIntelligence domain={filters.domain} processCategory={filters.processCategory} industry={filters.industry} presenting={presenting} demoMode={demoMode}/></Suspense>
     {loading&&!demoMode?<div role="status" className="panel p-8 muted">Loading secure, released assessment snapshots…</div>:
       !filters.industry?<div className="panel p-10 text-center"><Building2 size={38} className="mx-auto text-brand-600"/><h2 className="font-bold text-xl mt-3">Select an industry to begin</h2><p className="muted text-sm mt-2">Choose an industry with released submissions, or use Load Sample Data to explore the dashboard with fictional records.</p></div>:
       filters.from&&filters.to&&filters.from>filters.to?<InfoBanner tone="warning">The start date cannot be after the end date.</InfoBanner>:
