@@ -60,7 +60,7 @@ export function CompanyWorkspacePage(){
     <Link className="btn-secondary" to="/organization-profile">{profile?'Review company profile':'Complete company profile'}<ArrowRight size={16}/></Link></div>
   </section>}
   {!isAdmin&&<InfoBanner>Organization details are maintained centrally by your Company Administrator. Your account does not need to repeat the company consent or edit organization tax/contact information.</InfoBanner>}
-  <section className="space-y-4"><h2 className="section-title">Assessment cycles</h2>
+  <section className="space-y-4"><h2 className="section-title">Assessments</h2>
    {visibleCycles.map(({cycle,items})=>{
     const done=items.filter(s=>s.status==='submitted').length,ready=items.length>0&&done===items.length,canSubmit=isAdmin&&cycle.status==='open'&&ready&&authorized&&Boolean(profile);
     return <article className="panel p-5 sm:p-6 space-y-4" key={cycle.id}>
@@ -86,7 +86,7 @@ export function CompanyWorkspacePage(){
      </div>}
     </article>;
    })}
-   {!loading&&!cycles.length&&<div className="panel p-8 muted">No company assessment cycle has been assigned yet. TSG will create and configure your first cycle.</div>}
+   {!loading&&!cycles.length&&<div className="panel p-8 muted">No company assessment has been assigned yet. TSG will create and configure your first assessment.</div>}
   </section>
  </div>;
 }
@@ -152,7 +152,7 @@ export function CompanySectionPage(){
  };
  if(!orgId)return <div className="panel p-8">Company membership required.</div>;
  if(loading)return <div className="panel p-8" role="status">Loading your department questions…</div>;
- if(!section)return <div className="panel p-8">This section is not assigned to you, or the cycle is unavailable. <Link to="/company" className="underline">Company workspace</Link></div>;
+ if(!section)return <div className="panel p-8">This section is not assigned to you, or the assessment is unavailable. <Link to="/company" className="underline">Company workspace</Link></div>;
  const domainLabel=domains.find(d=>d.id===section.domain_id)?.label||section.domain_id;
  return <div className="max-w-5xl mx-auto space-y-5 pb-10">
   <button type="button" className="btn-secondary" onClick={()=>{if(dirty&&!window.confirm('You have unsaved answers. Leave without saving?'))return;navigate('/company');}}><ArrowLeft size={16}/>Company workspace</button>

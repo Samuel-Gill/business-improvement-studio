@@ -35,7 +35,7 @@ export function CompanyAdministrationPage(){
  const selectionValid=!explicitIds||(explicitIds.length===chosenCount&&new Set(explicitIds).size===explicitIds.length&&explicitIds.every(id=>domainQuestions.some(q=>q.id===id))&&explicitIds.every(id=>{const q=domainQuestions.find(q=>q.id===id);return !q?.conditionalRules?.some(rule=>!explicitIds.includes(rule.questionId));}));
  const userLabel=(id:string)=>{const p=profiles.find(x=>x.id===id);return p?`${p.display_name} (${p.username||p.email||'Client'})`:id;};
  const perform=async(action:()=>Promise<unknown>,success:string)=>{setBusy(true);setError('');setNotice('');try{await action();await reload();setNotice(success);}catch(e){setError(e instanceof Error?e.message:'Action could not be completed');}finally{setBusy(false);}};
- const onCreateOrg=(e:FormEvent)=>{e.preventDefault();void perform(async()=>{const id=await createCompany(name.trim(),industry.trim());setSelected(id);setName('');setIndustry('');},'Organization created. Assign its Company Administrator before creating an assessment cycle.');};
+ const onCreateOrg=(e:FormEvent)=>{e.preventDefault();void perform(async()=>{const id=await createCompany(name.trim(),industry.trim());setSelected(id);setName('');setIndustry('');},'Organization created. Assign its Company Administrator before creating an assessment.');};
  return <div className="space-y-6">
   <PageHeading eyebrow="ADMIN / ORGANIZATIONS" title="Company teams & consolidated assessments" description="Create a company once, link individual client logins, assign one assessment section per domain, then receive a single company-wide submission."/>
   <InfoBanner>Existing individual-client assessments remain unchanged. Linking an existing login does not merge its historical data. The company administrator reviews team submissions and completes one final company submission.</InfoBanner>
@@ -68,12 +68,12 @@ export function CompanyAdministrationPage(){
    </section>
   </div>
   {org&&<section className="panel p-5 sm:p-7 space-y-5">
-   <div className="flex items-center gap-2"><ClipboardList className="text-brand-600"/><h2 className="section-title">Company assessment cycles</h2></div>
-   <p className="muted text-sm">A cycle is one coordinated assessment and produces one report. Each active domain can have exactly one accountable contributor. Question sets are frozen when assigned.</p>
-   <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-end"><div><label className="field-label" htmlFor="cycle-name">New cycle name</label><input className="input" id="cycle-name" value={cycleName} maxLength={120} placeholder="2027 Business Assessment" onChange={e=>setCycleName(e.target.value)}/></div>
-    <button type="button" className="btn-primary" disabled={busy||cycleName.trim().length<2||!companyMembers.some(m=>m.member_role==='company_admin')} onClick={()=>void perform(async()=>{const id=await createCompanyCycle(selected,cycleName);setCycleId(id);setCycleName('');},'Company assessment cycle created.')}>Create cycle</button></div>
-   <label className="field-label" htmlFor="cycle-picker">Configure assessment cycle</label>
-   <select className="input" id="cycle-picker" value={cycleId} onChange={e=>setCycleId(e.target.value)}><option value="">Select cycle</option>{companyCycles.map(c=><option key={c.id} value={c.id}>{c.title} — {c.status==='submitted'?'Submitted to TSG':'Open'}</option>)}</select>
+   <div className="flex items-center gap-2"><ClipboardList className="text-brand-600"/><h2 className="section-title">Company assessments</h2></div>
+   <p className="muted text-sm">Each company assessment is one coordinated evaluation and produces one report. Each active domain can have exactly one accountable contributor. Question sets are frozen when assigned.</p>
+   <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-end"><div><label className="field-label" htmlFor="cycle-name">Assessment name</label><input className="input" id="cycle-name" value={cycleName} maxLength={120} placeholder="2027 Business Assessment" onChange={e=>setCycleName(e.target.value)}/></div>
+    <button type="button" className="btn-primary" disabled={busy||cycleName.trim().length<2||!companyMembers.some(m=>m.member_role==='company_admin')} onClick={()=>void perform(async()=>{const id=await createCompanyCycle(selected,cycleName);setCycleId(id);setCycleName('');},'Company assessment created.')}>Create assessment</button></div>
+   <label className="field-label" htmlFor="cycle-picker">Configure company assessment</label>
+   <select className="input" id="cycle-picker" value={cycleId} onChange={e=>setCycleId(e.target.value)}><option value="">Select assessment</option>{companyCycles.map(c=><option key={c.id} value={c.id}>{c.title} — {c.status==='submitted'?'Submitted to TSG':'Open'}</option>)}</select>
    {selectedCycle&&<>
     <div className="grid sm:grid-cols-3 gap-3">{[
      {label:'Assigned sections',value:assigned.length},
@@ -95,7 +95,7 @@ export function CompanyAdministrationPage(){
        {explicitIds&&<QuestionSelectionPicker idPrefix={`team-${cycleId}-${domainId}`} questions={domainQuestions} selectedIds={explicitIds} target={chosenCount} onChange={setExplicitIds}/>}
        {explicitIds&&!selectionValid&&<p className="text-xs text-amber-700 dark:text-amber-300" role="status">Complete the selection and include any conditional prerequisites before assigning.</p>}
      </div>}
-     <p className="muted text-xs">A submitted section is locked. To change its assignment or scope, start a new cycle rather than rewriting submitted answers.</p>
+     <p className="muted text-xs">A submitted section is locked. To change its assignment or scope, start a new assessment rather than rewriting submitted answers.</p>
      <button type="button" className="btn-primary" disabled={busy||!assignee||!domainId||!planned||!Number.isSafeInteger(chosenCount)||chosenCount<1||chosenCount>planned||!selectionValid} onClick={()=>void perform(async()=>{await assignCompanySection(cycleId,assignee,domainId,questionCount?Number(questionCount):undefined,explicitIds??undefined);setAssignee('');setDomainId('');setQuestionCount('');setExplicitIds(null);},'Department section assigned. It is now available to that member at next sign-in.')}>Assign section</button>
     </div>}
     {selectedCycle.status==='submitted'&&<InfoBanner><CheckCircle2 size={17} className="inline-block mr-1"/>One consolidated assessment has been submitted for TSG review. Its report is controlled through the existing release workflow.</InfoBanner>}
