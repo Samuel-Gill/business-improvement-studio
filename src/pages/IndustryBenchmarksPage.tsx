@@ -2,9 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Bar,BarChart,CartesianGrid,Cell,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {Activity,ArrowDownRight,ArrowUpRight,Building2,ChartNoAxesCombined,Eye,EyeOff,Filter,FlaskConical,LockKeyhole,RefreshCw,ShieldCheck,Trash2,TrendingUp} from 'lucide-react';
 import {InfoBanner,PageHeading} from '../components/ui/Elements';
-import {readMaturityAssessments} from '../services/maturityService';
-import {supabase} from '../services/supabaseClient';
-import {groupIndustryOwners} from '../services/industryOrganizationGrouping';
+import {readOrganizationGroupedMaturityAssessments} from '../services/industryOrganizationGrouping';
 import {INDUSTRY_SAMPLE_ASSESSMENTS,INDUSTRY_SAMPLE_ORGANIZATIONS,SAMPLE_DEFAULT_INDUSTRY,SAMPLE_DEFAULT_OWNER} from '../services/industryBenchmarkSample';
 import {studioError} from '../services/consultationService';
 import {scoreBand} from '../services/scoringService';
@@ -51,14 +49,7 @@ export function IndustryBenchmarksPage(){
   // Never combine synthetic snapshots with customer data or send them to Supabase.
   const source=demoSource??liveSource;
   const load=async()=>{setLoading(true);setError('');try{
-    const snapshots=await readMaturityAssessments();
-    if(!supabase)throw new Error('Secure Supabase access is required.');
-    const [memberRows,organizationRows]=await Promise.all([
-      supabase.from('organization_memberships').select('user_id,organization_id'),
-      supabase.from('client_organizations').select('id,name')
-    ]);
-    if(memberRows.error||organizationRows.error)throw new Error('Could not verify company memberships for privacy-safe peer grouping.');
-    setLiveSource(groupIndustryOwners(snapshots,memberRows.data||[],organizationRows.data||[]));
+    setLiveSource(await readOrganizationGroupedMaturityAssessments());
   }catch(e){setError(studioError(e,'Unable to load industry benchmarks.'));setLiveSource([]);}finally{setLoading(false);}};
   useEffect(()=>{void load();},[]);
   const loadSample=async()=>{
