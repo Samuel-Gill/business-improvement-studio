@@ -5,7 +5,7 @@ import {analyzeAssessment,scoreBand,scoreQuestion} from './scoringService';
 import {getRecommendations} from './recommendationService';
 import {getQuestions,safeFileName} from './assessmentService';
 import {backendEnabled} from './supabaseClient';
-import {assertCloudReportAccess} from './cloudService';
+import {assertCloudReportAccess,getStoredReport,hasConsultantReviewedReport} from './cloudService';
 export type ReportAudience='client'|'admin';
 const N=[16,38,61] as const,BLUE=[26,99,180] as const,MUTED=[75,94,115] as const;
 const W=210, H=297, M=18, BODY=174;
@@ -132,11 +132,15 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   if(appConfig.reports.includeRecommendations){
   head('Prioritized improvement blueprint');
   para('Recommended actions are hypotheses for consultant review. Assign an owner, validate the evidence and agree targets before implementing.',{size:9.5});
-  const priorityRecs=recommendations.slice(0,audience==='admin'?recommendations.length:record.type==='quick'?8:15);
+  // Always include consultant-edited actions in the official PDF, even when
+  // they fall outside the usual client summary limit (8 quick / 15 detailed).
+  const clientLimit=record.type==='quick'?8:15;
+  const priorityRecs=recommendations.filter((r,i)=>audience==='admin'||i<clientLimit||
+    Boolean(record.recommendationEdits?.[r.id]));
   for(const [i,r] of priorityRecs.entries()){
     ensure(28);minihead(`${i+1}. ${r.priority.toUpperCase()}  |  ${domainLabel(r.domain)}  |  ${r.timeframe}`);
     para(r.action,{size:9.2,spaceAfter:1});
-    para(`Owner: ${r.suggestedOwner}  |  Effort: ${r.effort}  |  Indicator: ${r.successIndicator}`,{size:8.5,color:MUTED,spaceAfter:4});
+    para(`Owner: ${r.suggestedOwner}  |  Status: ${r.status||'Proposed'}  |  Effort: ${r.effort}  |  Indicator: ${r.successIndicator}`,{size:8.5,color:MUTED,spaceAfter:4});
   }
   if(recommendations.length>priorityRecs.length)para(`${recommendations.length-priorityRecs.length} additional response-linked recommendations are available in the consultant review.`,{size:9});
   }
@@ -169,6 +173,13 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   return report;
 }
 export async function downloadReport(record:AssessmentRecord,audience:ReportAudience='client'){
-  if(backendEnabled&&!record.isDemo)await assertCloudReportAccess(record.id,audience);
+  if(backendEnabled&&!record.isDemo){
+    await assertCloudReportAccess(record.id,audience);
+    // Clients must download the exact consultant-approved PDF stored at release,
+    // not recreate a potentially stale report from the local browser state.
+    // Older releases were stored as administrator PDFs at submission time.
+    // Preserve their previous client-PDF behavior until explicitly re-released.
+    if(audience==='client'&&await hasConsultantReviewedReport(record.id))return getStoredReport(record.id);
+  }
   const pdf=await makePdf(record,audience);pdf.save(`${safeFileName(record.company.organizationName)}-${record.type}-${audience}-report.pdf`);
 }

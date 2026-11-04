@@ -65,7 +65,7 @@ export interface AssessmentRecord {
   questionBankVersion:string; questionSnapshot:AssessmentQuestion[]; selectedDomains?:string[]; domainNames?:Record<string,string>; lastQuestionId?:string;
   createdAt:string; updatedAt:string; submittedAt?:string; isDemo?:boolean;
   stage:'draft'|'submitted'; reviewStatus?:'pending'|'ready'; emailStatus: EmailStatus; deliveryId?:string; emailError?:string;
-  parentId?:string; recommendationEdits?:Record<string,Partial<Recommendation>>; importedFromFile?:boolean;
+  parentId?:string; recommendationEdits?:Record<string,Partial<Recommendation>>; recommendationRevision?:number; importedFromFile?:boolean;
 }
 export interface ScoreBand { label:'Critical'|'Developing'|'Needs Improvement'|'Established'|'Optimized'; color:string; }
 export interface DomainScore {domain:Domain; score:number|null; answered:number; available:number; coverage:number; subcategories: {name:string;score:number|null}[]; }

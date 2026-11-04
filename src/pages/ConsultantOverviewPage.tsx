@@ -11,6 +11,7 @@ import {useAuth} from '../auth/AuthProvider';
 import {dispatchCloudNotifications,getStoredReport,listCloudNotifications,setCloudReviewStatus} from '../services/cloudService';
 import type {CloudNotificationStatus} from '../services/cloudService';
 import {mayViewFindings} from '../services/reviewAccess';
+import {publishConsultantReport} from '../services/reportPublishing';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 
 /** Browser-local consultant overview; does not provide authentication or shared storage. */
@@ -38,6 +39,9 @@ export function ConsultantOverviewPage(){
   const setReview=async(id:string,ready:boolean)=>{
     setWorking(id);setError('');
     try{
+      // A release must contain the latest persisted consultant edits.
+      // Publication happens before the release flag becomes visible to clients.
+      if(ready)await publishConsultantReport(id);
       await setCloudReviewStatus(id,ready);
       // Send as soon as the server confirms release. A subsequent dashboard
       // refresh failure must not prevent a released client from being notified.

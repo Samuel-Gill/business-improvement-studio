@@ -1,6 +1,6 @@
 import {supabase} from './supabaseClient';
 import {assessmentDomainDisplayLabel} from './assessmentDomainDisplay';
-import type {AssessmentQuestion,AssessmentRecord,CompanyInfo} from '../types/assessment';
+import type {AssessmentQuestion,AssessmentRecord,CompanyInfo,Recommendation} from '../types/assessment';
 import {validateQuestionBank} from './assessmentService';
 import {describeEdgeFunctionFailure} from './edgeFunctionErrors';
 
@@ -16,11 +16,35 @@ export async function readCloudAssessments():Promise<AssessmentRecord[]>{
     rows.push(...(data||[]) as typeof rows);
     if(!data||data.length<500)break;
   }
+  // Consultant edits are stored separately from the immutable client submission.
+  // RLS exposes them to TSG admins and only to owners of released findings.
+  const revisions=new Map<string,{edits:Record<string,Partial<Recommendation>>;revision:number}>();
+  for(let start=0;start<rows.length;start+=100){
+    const ids=rows.slice(start,start+100).map(row=>(row.data as AssessmentRecord).id);
+    const {data:blueprints,error:blueprintError}=await client().from('assessment_blueprint_edits')
+      .select('assessment_id,edits,revision').in('assessment_id',ids);
+    if(blueprintError)throw blueprintError;
+    for(const item of blueprints||[])revisions.set(item.assessment_id,{
+      edits:item.edits as Record<string,Partial<Recommendation>>,revision:item.revision as number});
+  }
   return rows.map(row=>({...row.data as AssessmentRecord,
+    recommendationEdits:revisions.get((row.data as AssessmentRecord).id)?.edits||{},
+    recommendationRevision:revisions.get((row.data as AssessmentRecord).id)?.revision||0,
     reviewStatus:row.review_status,
     emailStatus:row.delivery_status==='sent'?'sent':row.delivery_status==='failed'?'failed':'not_sent',
     deliveryId:row.delivery_id||undefined}));
 }
+/** Stores TSG consultant changes without modifying submitted answers or scores. */
+export async function saveCloudBlueprintEdit(
+  assessmentId:string,recommendationId:string,edit:Pick<Recommendation,'action'|'suggestedOwner'|'timeframe'|'status'>,
+  expectedRevision:number):Promise<number>{
+  const {data,error}=await client().rpc('save_assessment_blueprint_edit',{
+    p_assessment_id:assessmentId,p_recommendation_id:recommendationId,p_edit:edit,p_expected_revision:expectedRevision
+  });
+  if(error)throw error;
+  return data as number;
+}
+
 export async function writeCloudAssessment(record:AssessmentRecord,expectedOwnerId:string):Promise<void>{
   if(record.isDemo)return; // Never upload fabricated examples as real submissions.
   if(record.stage!=='draft')throw new Error('Submitted assessments cannot be changed through draft saving.');
@@ -151,6 +175,14 @@ export async function assertCloudReportAccess(assessmentId:string,audience:'admi
   if(assessmentError||!record)throw new Error('This assessment is not accessible to your account.');
   if(profile.role!=='admin'&&(record.owner_id!==user.id||record.stage!=='submitted'||record.review_status!=='ready'))
     throw new Error('The consultant has not released these findings.');
+}
+
+/** Legacy releases retain their original browser-generated client-PDF behavior. */
+export async function hasConsultantReviewedReport(assessmentId:string):Promise<boolean>{
+  const {data,error}=await client().from('reports').select('consultant_reviewed_pdf')
+    .eq('assessment_id',assessmentId).maybeSingle();
+  if(error)throw error;
+  return data?.consultant_reviewed_pdf===true;
 }
 
 export async function getStoredReport(assessmentId:string):Promise<void>{
