@@ -6,6 +6,7 @@ import {AuthProvider} from './auth/AuthProvider';
 import {RequireAuth} from './components/auth/RequireAuth';
 import {ClientAssessmentEntry} from './components/auth/ClientAssessmentEntry';
 import {LoginPage} from './pages/LoginPage';
+import {ChangeTemporaryPasswordPage} from './pages/ChangeTemporaryPasswordPage';
 import {LandingPage} from './pages/LandingPage';
 import {AssessmentSelectionPage} from './pages/AssessmentSelectionPage';
 import {CompanyInfoPage} from './pages/CompanyInfoPage';
@@ -63,6 +64,7 @@ function Bootstrap(){
   return <AuthProvider><Routes>
     <Route path="login" element={<LoginPage/>}/>
     <Route element={<RequireAuth/>}>
+      <Route path="change-password" element={<ChangeTemporaryPasswordPage/>}/>
       <Route path="/" element={<WorkspaceBootstrap/>}>
     <Route path="organization-profile" element={<ClientAssessmentEntry><CompanyInfoPage/></ClientAssessmentEntry>}/>
     <Route element={<OrganizationProfileRequired/>}>

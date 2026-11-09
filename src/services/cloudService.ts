@@ -158,6 +158,24 @@ export async function createCloudClient(data:{firstName:string;lastName:string;u
   const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'create',...data}});
   if(error||result?.error)throw new Error(await describeEdgeFunctionFailure(error,result,'Could not create client'));
 }
+/** A one-time temporary secret; do not store, log or place in any assessment data. */
+export async function resetCloudClientPassword(clientId:string):Promise<string>{
+  const {data,error}=await client().functions.invoke('admin-manage-clients',{
+    body:{action:'reset-password',clientId}
+  });
+  if(error||data?.error||typeof data?.temporaryPassword!=='string')
+    throw new Error(await describeEdgeFunctionFailure(error,data,'Could not reset the password'));
+  return data.temporaryPassword;
+}
+/** The authenticated client replaces a temporary password with a private password. */
+export async function completeClientPasswordReset(temporaryPassword:string,newPassword:string):Promise<void>{
+  const {data,error}=await client().functions.invoke('admin-manage-clients',{
+    body:{action:'complete-password-reset',temporaryPassword,newPassword}
+  });
+  if(error||data?.error||data?.changed!==true)
+    throw new Error(await describeEdgeFunctionFailure(error,data,'Could not change your password'));
+}
+
 export async function changeCloudClientStatus(clientId:string,active:boolean):Promise<void>{
   const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'set-active',clientId,active}});
   if(error||result?.error)throw new Error(result?.error||error?.message||'Could not change client status');

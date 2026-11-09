@@ -10,6 +10,7 @@ import type {AssessmentScope} from '../types/assessment';
 import {isValidClientUsername,normalizeClientUsername} from '../services/usernameLogin';
 import {configuredQuestionCount,selectScopedQuestions} from '../services/assessmentQuestionLimits';
 import {QuestionSelectionPicker} from '../components/assessment/QuestionSelectionPicker';
+import {ResetClientPasswordPanel} from '../components/admin/ResetClientPasswordPanel';
 import {listCompanies,listCompanyMembers,type CompanyOrganization,type CompanyMember} from '../services/companyTeams';
 
 export function ClientDirectoryPage(){
@@ -21,6 +22,7 @@ export function ClientDirectoryPage(){
   const [firstName,setFirstName]=useState(''),[lastName,setLastName]=useState(''),[clientUsername,setClientUsername]=useState(''),[password,setPassword]=useState('');
   const [search,setSearch]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[industryFilter,setIndustryFilter]=useState('all'),[domainFilter,setDomainFilter]=useState('all');
   const [statusWorking,setStatusWorking]=useState<string|null>(null);
+  const [resettingPasswordFor,setResettingPasswordFor]=useState<string|null>(null);
   const domains=useStudioStore(s=>s.domains),bank=useStudioStore(s=>s.bank);
   const available=domains.filter(d=>d.active);
   const refresh=async()=>{
@@ -137,9 +139,13 @@ export function ClientDirectoryPage(){
             </div>
             <div className="flex flex-wrap gap-2 items-center">
               <button className="btn-secondary" type="button" disabled={!!statusWorking} onClick={()=>void toggleStatus(profile)}>{statusWorking===profile.id?'Updating…':profile.is_active?<><UserRoundX size={17}/>Deactivate</>:<><UserRoundCheck size={17}/>Reactivate</>}</button>
+              <button className="btn-secondary" type="button" onClick={()=>{setResettingPasswordFor(current=>current===profile.id?null:profile.id);setError('');setMessage('');}}>
+                <KeyRound size={17}/>Reset password
+              </button>
               {membership?<Link className="btn-secondary" to="/admin/organizations"><Settings2 size={17}/>Configure company assessment</Link>:<button className="btn-secondary" type="button" onClick={()=>open(profile.id)}><Settings2 size={17}/>Assessment configuration{editing===profile.id?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>}
             </div>
           </div>
+          {resettingPasswordFor===profile.id&&<ResetClientPasswordPanel key={profile.id} profile={profile} onClose={()=>setResettingPasswordFor(null)}/>}
           {!membership&&editing===profile.id&&<div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-3"><div><h3 className="font-bold">Select assessment areas</h3><p className="muted text-sm">Choose the assessment areas, set a question count, and optionally select the exact questions. Automatic selection remains the default.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={()=>setSelected(available.map(d=>d.id))}>Select all</button><button className="btn-secondary" onClick={()=>setSelected([])}>Clear selection</button></div></div>
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{available.map(domain=>{

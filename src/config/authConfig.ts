@@ -32,6 +32,7 @@ export type AuthUser = {
   role: AppRole;
   displayName: string;
   email: string;
+  mustChangePassword?: boolean;
   organization?: {id:string;role:'company_admin'|'contributor'};
 };
 

@@ -1,6 +1,7 @@
 // Administrator-only account provisioning and activation. Deploy with --no-verify-jwt;
 // this function validates the caller's JWT and admin status on every request.
 import {createClient} from 'npm:@supabase/supabase-js@2';
+import {generateTemporaryClientPassword,validClientReplacementPassword,temporaryPasswordDigest,equalDigest} from '../_shared/clientPasswordReset.ts';
 const origin=Deno.env.get('APP_ORIGIN')||'';
 const cors={'Access-Control-Allow-Origin':origin||'null','Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
@@ -18,9 +19,57 @@ Deno.serve(async req=>{
   if(userError||!user)return json({error:'Invalid session'},401);
   const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:actor,error:actorError}=await admin.from('profiles').select('role,is_active').eq('id',user.id).maybeSingle();
-  if(actorError||actor?.role!=='admin'||actor.is_active!==true)return json({error:'Administrator access required'},403);
+  if(actorError||!actor||actor.is_active!==true)return json({error:'Active account required'},403);
   let body:Record<string,unknown>;
   try{body=await req.json();if(!body||typeof body!=='object'||Array.isArray(body))throw new Error();}catch{return json({error:'Invalid request'},400);}
+  // A temporary password must be changed by the account owner. Only the
+  // authenticated target can complete the reset; there is no clientId input.
+  if(body.action==='complete-password-reset'){
+    if(actor.role!=='client')return json({error:'Client account required'},403);
+    const password=body.newPassword;
+    const temporary=body.temporaryPassword;
+    if(!validClientReplacementPassword(password))return json({error:'Use 12–128 characters with uppercase, lowercase, a number and a symbol'},400);
+    const {data:{user:account},error:accountError}=await admin.auth.admin.getUserById(user.id);
+    if(accountError||!account)return json({error:'Account not found'},404);
+    if(account.app_metadata?.tsg_password_reset_required!==true)return json({error:'No administrator password reset is pending'},409);
+    const expires=Date.parse(account.app_metadata?.tsg_password_reset_expires_at||'');
+    if(!Number.isFinite(expires)||expires<=Date.now())return json({error:'The temporary password has expired. Ask your TSG administrator for a new reset.'},403);
+    if(typeof temporary!=='string'||temporary.length!==24||!equalDigest(account.app_metadata?.tsg_password_reset_proof,await temporaryPasswordDigest(temporary)))
+      return json({error:'The temporary password is incorrect. Ask your TSG administrator for a new reset if needed.'},403);
+    if(temporary===password)return json({error:'Choose a different password than the temporary one'},400);
+    const {error:passwordError}=await admin.auth.admin.updateUserById(user.id,{
+      password,app_metadata:{...account.app_metadata,tsg_password_reset_required:false,tsg_password_reset_proof:null,tsg_password_reset_expires_at:null}
+    });
+    if(passwordError)return json({error:'Unable to change your password. Choose another strong password or contact TSG.'},502);
+    return json({changed:true});
+  }
+  if(actor.role!=='admin')return json({error:'Administrator access required'},403);
+  if(body.action==='reset-password'){
+    const id=typeof body.clientId==='string'?body.clientId:'';
+    if(!uuid.test(id))return json({error:'Select a valid client account'},400);
+    const {data:target,error:targetError}=await admin.from('profiles').select('id,role,is_active').eq('id',id).maybeSingle();
+    // Never change a TSG administrator password through the client reset flow.
+    if(targetError||!target||target.role!=='client')return json({error:'Client account not found'},404);
+    const {data:{user:account},error:accountError}=await admin.auth.admin.getUserById(id);
+    if(accountError||!account)return json({error:'Authentication account not found'},404);
+    // Create the audit entry BEFORE changing Supabase Auth. A missing migration
+    // must fail closed, not issue an unrecorded password reset.
+    const {data:audit,error:auditError}=await admin.from('client_password_reset_events')
+      .insert({client_id:id,administrator_id:user.id,status:'started'})
+      .select('id').single();
+    if(auditError||!audit)return json({error:'Reset audit is unavailable. Apply the password reset migration first.'},503);
+    const temporaryPassword=generateTemporaryClientPassword();
+    const {error:resetError}=await admin.auth.admin.updateUserById(id,{
+      password:temporaryPassword,
+      app_metadata:{...account.app_metadata,tsg_password_reset_required:true,tsg_password_reset_proof:await temporaryPasswordDigest(temporaryPassword),tsg_password_reset_expires_at:new Date(Date.now()+24*60*60*1000).toISOString()}
+    });
+    await admin.from('client_password_reset_events')
+      .update({status:resetError?'failed':'succeeded',completed_at:new Date().toISOString()})
+      .eq('id',audit.id);
+    if(resetError)return json({error:'Supabase Authentication could not reset this account. Try again.'},502);
+    // One-time display to TSG admin only; never stored in profiles or audit events.
+    return json({temporaryPassword});
+  }
   if(body.action==='create'){
     const firstName=typeof body.firstName==='string'?body.firstName.trim():'',
       lastName=typeof body.lastName==='string'?body.lastName.trim():'',

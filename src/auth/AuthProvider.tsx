@@ -7,7 +7,7 @@ import {usernameLoginEmail} from '../services/usernameLogin';
 const SESSION_KEY='tsg-access-account';
 type AuthContextValue={
   user:AuthUser|null; ready:boolean; signIn:(identifier:string,password:string)=>Promise<boolean>;
-  signOut:()=>Promise<void>;
+  signOut:()=>Promise<void>; refreshIdentity:()=>void;
 };
 const AuthContext=createContext<AuthContextValue|null>(null);
 function restoreLocal():AuthUser|null{
@@ -42,6 +42,7 @@ export function AuthProvider({children}:{children:ReactNode}){
           :{data:null};
         if(active&&current===sequence)setUser({id:remoteUser.id,role:profile.role==='admin'?'admin':'client',
           organization:membership?{id:membership.organization_id,role:membership.member_role}:undefined,
+          mustChangePassword:profile.role==='client' && remoteUser.app_metadata?.tsg_password_reset_required===true,
           displayName:profile.display_name||profile.username||remoteUser.email||'Client',email:profile.username?'':remoteUser.email||''});
       }catch{if(active&&current===sequence)setUser(null);}
       finally{if(active&&current===sequence)setReady(true);}
@@ -81,6 +82,7 @@ export function AuthProvider({children}:{children:ReactNode}){
     if(supabase){await supabase.auth.signOut({scope:'local'});useStudioStore.getState().clearSession();setUser(null);setReady(true);}
     else{try{sessionStorage.removeItem(SESSION_KEY);}catch{/* noop */}setUser(null);}
   },[]);
-  return <AuthContext.Provider value={{user,ready,signIn,signOut}}>{children}</AuthContext.Provider>;
+  const refreshIdentity=useCallback(()=>{setReady(false);setRevision(n=>n+1);},[]);
+  return <AuthContext.Provider value={{user,ready,signIn,signOut,refreshIdentity}}>{children}</AuthContext.Provider>;
 }
 export function useAuth(){const context=useContext(AuthContext);if(!context)throw new Error('useAuth must be inside AuthProvider');return context;}
