@@ -1,6 +1,7 @@
 // All stored-PDF requests are authenticated and authorization-checked each time.
 // No long-lived signed URL is returned to the caller.
 import {createClient} from 'npm:@supabase/supabase-js@2';
+import {projectCredentials} from '../_shared/projectKeys.ts';
 const origin=Deno.env.get('APP_ORIGIN')||'';
 const cors={'Access-Control-Allow-Origin':origin||'null','Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
@@ -9,7 +10,7 @@ Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   if(origin&&req.headers.get('origin')!==origin)return json({error:'Origin not allowed'},403);
-  const url=Deno.env.get('SUPABASE_URL')||'',publicKey=Deno.env.get('SUPABASE_ANON_KEY')||'',serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
+  const {url,publicKey,serviceKey}=projectCredentials();
   if(!url||!publicKey||!serviceKey)return json({error:'Report access service not configured'},503);
   const jwt=/^Bearer (.+)$/i.exec(req.headers.get('authorization')||'')?.[1];
   if(!jwt)return json({error:'Sign in required'},401);

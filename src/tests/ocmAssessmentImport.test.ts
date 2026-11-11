@@ -19,7 +19,7 @@ async function questionRows(db:PGlite){
 }
 async function beforeImport(){
   const db=await createStudioDatabase();
-  const migrations=(await readdir(new URL('../../supabase/migrations/',import.meta.url)))
+  const migrations=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url)))
     .filter(name=>name.endsWith('.sql')&&name>=NEW_MIGRATION&&name<FILE).sort();
   for(const name of migrations)await db.exec(await migrationText(name));
   return db;

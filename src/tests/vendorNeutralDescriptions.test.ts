@@ -15,7 +15,7 @@ beforeAll(async()=>{
   // subsequent assessment imports have been installed by this test checkout.
   await db.exec(await migrationText('20261022000000_consultations_and_maturity_insights.sql'));
   const {readdir}=await import('node:fs/promises');
-  const names=(await readdir(new URL('../../supabase/migrations/',import.meta.url)))
+  const names=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url)))
     .filter(name=>name.endsWith('.sql') && name>'20261022000000_consultations_and_maturity_insights.sql' && name<migration).sort();
   for(const name of names)await db.exec(await migrationText(name));
 });

@@ -15,7 +15,7 @@ const company:CompanyInfo={organizationName:'Historical HR client',industry:'Ser
 async function bank(db:PGlite){return (await db.query<QuestionRow>('SELECT * FROM public.question_bank ORDER BY id')).rows;}
 async function withPdfImport(){
   const db=await createStudioDatabase();
-  const files=(await readdir(new URL('../../supabase/migrations/',import.meta.url)))
+  const files=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url)))
     .filter(name=>name.endsWith('.sql') && name>=NEW_MIGRATION && name<=IMPORT).sort();
   for(const file of files)await db.exec(await migrationText(file));
   return db;
