@@ -30,7 +30,7 @@ async function snapshot(database:PGlite){
 }
 async function latestBaseline(){
   const database=await createStudioDatabase();
-  const files=(await readdir(new URL('../../supabase/migrations/',import.meta.url))).filter(name=>name.endsWith('.sql')&&name>=NEW_MIGRATION&&name<HR_MIGRATION).sort();
+  const files=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url))).filter(name=>name.endsWith('.sql')&&name>=NEW_MIGRATION&&name<HR_MIGRATION).sort();
   for(const file of files)await database.exec(await migrationText(file));
   return database;
 }
@@ -43,7 +43,7 @@ beforeAll(async()=>{
   legacy=createAssessment({...company,assessmentType:'quick'},'quick',{},(await bank(db)).filter(q=>q.active).map(q=>q.content),['hr']);
   legacy.answers[legacy.questionSnapshot[0].id]={value:'Established',updatedAt:legacy.updatedAt};
   await store(legacy);
-  const files=(await readdir(new URL('../../supabase/migrations/',import.meta.url))).filter(name=>name.endsWith('.sql')&&name>=NEW_MIGRATION&&name<HR_MIGRATION).sort();
+  const files=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url))).filter(name=>name.endsWith('.sql')&&name>=NEW_MIGRATION&&name<HR_MIGRATION).sort();
   for(const file of files)await db.exec(await migrationText(file));
   // Preserve published consultant edits and an intentional retirement, too.
   await db.exec(`UPDATE public.question_bank SET content=jsonb_set(content,'{question}','"Consultant-approved historical HR wording?"') WHERE id='HR-01-01';

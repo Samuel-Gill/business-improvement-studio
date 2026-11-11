@@ -9,7 +9,7 @@ const n=async(sql:string)=>Number((await db.query<{n:number}>(sql)).rows[0].n);
 beforeAll(async()=>{
   db=await createStudioDatabase();
   await db.exec(await migrationText());
-  const names=(await readdir(new URL('../../supabase/migrations/',import.meta.url)))
+  const names=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url)))
     .filter(name=>name.endsWith('.sql')&&name>'20261022000000_consultations_and_maturity_insights.sql').sort();
   for(const name of names)await db.exec(await migrationText(name));
 });

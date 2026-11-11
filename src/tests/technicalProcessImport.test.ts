@@ -12,7 +12,7 @@ const company:CompanyInfo={organizationName:'Technical Test',industry:'IT',conta
 async function rows(db:PGlite){return (await db.query<Row>('SELECT id,active,position,content FROM public.question_bank ORDER BY id')).rows;}
 async function beforeImport(){
   const db=await createStudioDatabase();
-  const previous=(await readdir(new URL('../../supabase/migrations/',import.meta.url)))
+  const previous=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url)))
     .filter(file=>file.endsWith('.sql')&&file>=NEW_MIGRATION&&file<FILE).sort();
   for(const file of previous)await db.exec(await migrationText(file));
   return db;

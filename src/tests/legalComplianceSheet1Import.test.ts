@@ -14,7 +14,7 @@ const company:CompanyInfo={organizationName:'Compliance Test',industry:'Services
 async function bank(db:PGlite){return (await db.query<Row>('SELECT id,active,position,content FROM public.question_bank ORDER BY id')).rows;}
 async function beforeLegalImport(){
   const db=await createStudioDatabase();
-  const migrations=(await readdir(new URL('../../supabase/migrations/',import.meta.url)))
+  const migrations=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url)))
     .filter(name=>name.endsWith('.sql') && name>=NEW_MIGRATION && name<IMPORT).sort();
   for(const file of migrations)await db.exec(await migrationText(file));
   return db;

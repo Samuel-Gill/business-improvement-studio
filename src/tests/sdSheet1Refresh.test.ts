@@ -18,7 +18,7 @@ async function bank(db:PGlite){
 }
 async function priorDb(){
   const db=await createStudioDatabase();
-  const files=(await readdir(new URL('../../supabase/migrations/',import.meta.url)))
+  const files=(await readdir(new URL('../../supabase/test-fixtures/legacy-migrations/',import.meta.url)))
     .filter(name=>name.endsWith('.sql')&&name>=NEW_MIGRATION&&name<FILE).sort();
   for(const name of files)await db.exec(await migrationText(name));
   return db;
