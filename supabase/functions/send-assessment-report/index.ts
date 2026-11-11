@@ -2,10 +2,9 @@
 // is handled separately by dispatch-assessment-notifications (Gmail/Apps Script).
 // This function never sends private reports or answers by email.
 import {createClient} from 'npm:@supabase/supabase-js@2';
+import {projectCredentials} from '../_shared/projectKeys.ts';
 
-const SB_URL=Deno.env.get('SUPABASE_URL')||'';
-const PUBLIC_KEY=Deno.env.get('SUPABASE_ANON_KEY')||'';
-const SERVICE_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
+const {url:SB_URL,publicKey:PUBLIC_KEY,serviceKey:SERVICE_KEY}=projectCredentials();
 const ORIGIN=Deno.env.get('APP_ORIGIN')||'';
 const cors={'Access-Control-Allow-Origin':ORIGIN||'null','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
