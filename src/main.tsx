@@ -1,10 +1,11 @@
 import {lazy,Suspense,StrictMode,useEffect,type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
-import {BrowserRouter,Routes,Route,Navigate,Outlet} from 'react-router-dom';
+import {BrowserRouter,Routes,Route,Navigate} from 'react-router-dom';
 import {AppLayout} from './components/layout/AppLayout';
 import {AuthProvider} from './auth/AuthProvider';
 import {RequireAuth} from './components/auth/RequireAuth';
 import {ClientAssessmentEntry} from './components/auth/ClientAssessmentEntry';
+import {OrganizationProfileRequired} from './components/auth/OrganizationProfileRequired';
 import {LoginPage} from './pages/LoginPage';
 import {ChangeTemporaryPasswordPage} from './pages/ChangeTemporaryPasswordPage';
 import {LandingPage} from './pages/LandingPage';
@@ -50,16 +51,7 @@ function WorkspaceBootstrap(){const {user}=useAuth();const hydrate=useStudioStor
 function AdminOnly({children}:{children:ReactNode}){
   const {user}=useAuth();return user?.role==='admin'?<>{children}</>:<Navigate to="/my-assessments" replace/>;
 }
-function OrganizationProfileRequired(){
-  const {user}=useAuth();
-  const profile=useStudioStore(s=>s.organizationProfile);
-  const error=useStudioStore(s=>s.profileError);
-  if(backendEnabled&&user?.role==='client'&&!user.organization){
-    if(error)return <div className="panel p-8" role="alert">Cannot verify your organization profile: {error}. Please refresh the page or contact support.</div>;
-    if(!profile)return <Navigate to="/organization-profile" replace/>;
-  }
-  return <Outlet/>;
-}
+
 function Bootstrap(){
   return <AuthProvider><Routes>
     <Route path="login" element={<LoginPage/>}/>

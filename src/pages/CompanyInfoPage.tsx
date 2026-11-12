@@ -42,6 +42,7 @@ export function CompanyInfoPage(){const navigate=useNavigate();const {user}=useA
     {(errors as Record<string,{message?:string}>)[name]?.message&&<p role="alert" className="text-rose-600 text-xs mt-1.5">{(errors as Record<string,{message?:string}>)[name].message}</p>}
   </div>;
   return <div className="mx-auto w-full min-w-0 max-w-[1030px]"><PageHeading eyebrow={backendEnabled?'ACCOUNT / ORGANIZATION':'STEP 02 / YOUR ORGANIZATION'} title={backendEnabled?'Organization Profile':'Tell us a little about your business'} description={backendEnabled?'Set up your organization once. You can update these details later from Organization Profile without repeating them for every assessment.':'This helps personalize the assessment. Required fields are marked with an asterisk; do not include sensitive employee or account details.'}/>
+    {backendEnabled&&user?.organization?.role==='company_admin'&&!profile&&<InfoBanner>Welcome! Before you can submit your company's assessment to TSG, complete this Organization Profile, select the authorization checkbox, and save. Your team can complete its sections in the meantime.</InfoBanner>}
     {(notice||profileError)&&<InfoBanner tone="warning">{notice||profileError}</InfoBanner>}
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <div className="panel p-6 sm:p-8"><h2 className="font-bold text-lg mb-6 text-navy-900 dark:text-white">Organization details</h2>
