@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
-import {CheckCircle2,ChevronDown,ChevronUp,Eye,EyeOff,Filter,KeyRound,Plus,Search,Settings2,ShieldCheck,UserRoundCheck,UserRoundX,Users} from 'lucide-react';
+import {CheckCircle2,Eye,EyeOff,Filter,KeyRound,Plus,Search,Settings2,ShieldCheck,UserRoundCheck,UserRoundX,Users} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
 import {getAssessmentAreaDefinition} from '../data/assessmentAreaDefinitions';
@@ -134,19 +134,49 @@ export function ClientDirectoryPage(){
         const current=scopes.find(s=>s.owner_id===profile.id);
         const scope=current?.domain_ids||available.map(d=>d.id);
         return <article className="panel p-5 space-y-4" key={profile.id}>
-          <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
-            <div className="min-w-0 space-y-1"><div className="flex flex-wrap gap-2 items-center"><h2 className="font-bold text-lg">{profile.organizationName||profile.display_name}</h2><span className={`tiny-badge ${profile.is_active?'':'opacity-70'}`}>{profile.is_active?'Active':'Inactive'}</span></div>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <div className="min-w-0 flex-1 space-y-1"><div className="flex flex-wrap gap-2 items-center"><h2 className="font-bold text-lg">{profile.organizationName||profile.display_name}</h2><span className={`tiny-badge ${profile.is_active?'':'opacity-70'}`}>{profile.is_active?'Active':'Inactive'}</span></div>
               {profile.organizationName&&<p className="text-sm muted">Contact: {profile.display_name}</p>}
               {profile.username&&<p className="text-sm font-semibold">Username: {profile.username}</p>}
               <p className="text-sm muted break-all">{profile.email?`Contact email: ${profile.email}`:'Contact email: awaiting organization profile'}</p>
               <p className="text-xs muted">{membership?`${organizations.find(o=>o.id===membership.organization_id)?.name||'Company'} · ${membership.member_role==='company_admin'?'Company Administrator':'Team Contributor'}`:`${profile.industry||'Industry not provided'} · ${scope.length} assigned area(s)`} · Created {new Date(profile.created_at).toLocaleDateString()}</p>
             </div>
-            <div className="flex flex-wrap gap-2 items-center">
-              <button className="btn-secondary" type="button" disabled={!!statusWorking} onClick={()=>void toggleStatus(profile)}>{statusWorking===profile.id?'Updating…':profile.is_active?<><UserRoundX size={17}/>Deactivate</>:<><UserRoundCheck size={17}/>Reactivate</>}</button>
-              <button className="btn-secondary" type="button" onClick={()=>{setResettingPasswordFor(current=>current===profile.id?null:profile.id);setError('');setMessage('');}}>
-                <KeyRound size={17}/>Reset password
+            <div className="client-card-actions self-end sm:self-center" role="group" aria-label={`Actions for ${profile.display_name}`}>
+              <button
+                className={`client-card-action ${profile.is_active?'text-rose-600 dark:text-rose-300':'text-emerald-600 dark:text-emerald-300'}`}
+                type="button"
+                data-tooltip={statusWorking===profile.id?'Updating account…':profile.is_active?'Deactivate account':'Reactivate account'}
+                aria-label={`${profile.is_active?'Deactivate':'Reactivate'} ${profile.display_name}`}
+                disabled={!!statusWorking}
+                onClick={()=>void toggleStatus(profile)}
+              >
+                {statusWorking===profile.id?<span className="client-action-spinner" aria-hidden="true"/>:profile.is_active?<UserRoundX size={20} aria-hidden="true"/>:<UserRoundCheck size={20} aria-hidden="true"/>}
               </button>
-              {membership?<Link className="btn-secondary" to="/admin/organizations"><Settings2 size={17}/>Configure company assessment</Link>:<button className="btn-secondary" type="button" onClick={()=>open(profile.id)}><Settings2 size={17}/>Assessment configuration{editing===profile.id?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>}
+              <button
+                className="client-card-action text-slate-600 dark:text-slate-200"
+                type="button"
+                data-tooltip="Reset password"
+                aria-label={`Reset password for ${profile.display_name}`}
+                aria-expanded={resettingPasswordFor===profile.id}
+                onClick={()=>{setResettingPasswordFor(current=>current===profile.id?null:profile.id);setError('');setMessage('');}}
+              >
+                <KeyRound size={20} aria-hidden="true"/>
+              </button>
+              {membership?
+                <Link
+                  className="client-card-action text-brand-700 dark:text-sky-300"
+                  to="/admin/organizations"
+                  data-tooltip="Configure company assessment"
+                  aria-label={`Configure company assessment for ${profile.display_name}`}
+                ><Settings2 size={20} aria-hidden="true"/></Link>
+                :<button
+                  className="client-card-action text-brand-700 dark:text-sky-300"
+                  type="button"
+                  data-tooltip="Configure assessments"
+                  aria-label={`Configure assessments for ${profile.display_name}`}
+                  aria-expanded={editing===profile.id}
+                  onClick={()=>open(profile.id)}
+                ><Settings2 size={20} aria-hidden="true"/></button>}
             </div>
           </div>
           {resettingPasswordFor===profile.id&&<ResetClientPasswordPanel key={profile.id} profile={profile} onClose={()=>setResettingPasswordFor(null)}/>}
