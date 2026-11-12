@@ -19,7 +19,10 @@ function getDetail(value:unknown):string|undefined{
   if(typeof payload.error==='string'&&payload.error.trim())return payload.error;
   return undefined;
 }
-export async function describeEdgeFunctionFailure(error:unknown,data:unknown,fallback:string):Promise<string>{
+export async function describeEdgeFunctionFailure(
+  error:unknown,data:unknown,fallback:string,
+  options?:{includeHttpStatus?:boolean}
+):Promise<string>{
   let detail=getDetail(data);
   let status:number|undefined;
   if(error&&typeof error==='object'&&'context' in error){
@@ -31,5 +34,5 @@ export async function describeEdgeFunctionFailure(error:unknown,data:unknown,fal
     }
   }
   if(!detail&&error instanceof Error&&error.message)detail=error.message;
-  return `${detail||fallback}${status?` (HTTP ${status})`:''}`;
+  return `${detail||fallback}${status&&options?.includeHttpStatus!==false?` (HTTP ${status})`:''}`;
 }

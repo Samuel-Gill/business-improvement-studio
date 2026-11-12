@@ -9,6 +9,13 @@ describe('Edge Function error reporting',()=>{
     expect(await describeEdgeFunctionFailure(error,null,'Email failed'))
       .toBe('Check Supabase Edge Function secrets: GOOGLE_APPS_SCRIPT_URL (HTTP 503)');
   });
+  it('hides technical HTTP codes on the client creation form',async()=>{
+    const response=new Response(JSON.stringify({error:'This company already has a Company Administrator. Choose Team Contributor.'}),
+      {status:409,headers:{'Content-Type':'application/json'}});
+    const error={message:'Edge Function returned a non-2xx status code',context:response};
+    expect(await describeEdgeFunctionFailure(error,null,'Could not create client',{includeHttpStatus:false}))
+      .toBe('This company already has a Company Administrator. Choose Team Contributor.');
+  });
   it('summarizes per-notification errors without printing a provider payload',async()=>{
     expect(await describeEdgeFunctionFailure(null,{accepted:false,results:[
       {kind:'client_receipt',error:'Quota reached'},

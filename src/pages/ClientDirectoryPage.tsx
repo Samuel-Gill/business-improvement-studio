@@ -12,6 +12,7 @@ import {configuredQuestionCount,selectScopedQuestions} from '../services/assessm
 import {QuestionSelectionPicker} from '../components/assessment/QuestionSelectionPicker';
 import {ResetClientPasswordPanel} from '../components/admin/ResetClientPasswordPanel';
 import {listCompanies,listCompanyMembers,type CompanyOrganization,type CompanyMember} from '../services/companyTeams';
+import {COMPANY_ADMIN_EXISTS_MESSAGE,companyAdminAlreadyAssigned} from '../services/companyAdminGuidance';
 
 export function ClientDirectoryPage(){
   const [profiles,setProfiles]=useState<ClientProfile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]);
@@ -25,6 +26,7 @@ export function ClientDirectoryPage(){
   const [resettingPasswordFor,setResettingPasswordFor]=useState<string|null>(null);
   const domains=useStudioStore(s=>s.domains),bank=useStudioStore(s=>s.bank);
   const available=domains.filter(d=>d.active);
+  const hasCompanyAdministrator=companyAdminAlreadyAssigned(organizationId,organizationRole,organizationMembers);
   const refresh=async()=>{
     const [users,assigned,orgs,members]=await Promise.all([listProfiles(),listClientScopes(),listCompanies(),listCompanyMembers()]);
     setProfiles(users);setScopes(assigned);setOrganizations(orgs);setOrganizationMembers(members);
@@ -67,6 +69,7 @@ export function ClientDirectoryPage(){
   };
   const create=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setError('');setMessage('');
+    if(hasCompanyAdministrator){setError(COMPANY_ADMIN_EXISTS_MESSAGE);return;}
     if(password.length<12){setError('Choose a temporary password with at least 12 characters.');return;}
     if(!isValidClientUsername(clientUsername)){setError('Username must be 3–32 characters, start with a letter, and contain only letters, numbers, _ or -.');return;}
     setSaving(true);
@@ -104,12 +107,13 @@ export function ClientDirectoryPage(){
         <div><label htmlFor="new-client-last-name" className="text-sm font-semibold block mb-2">Last name</label><input id="new-client-last-name" className="input" autoComplete="family-name" required minLength={1} maxLength={70} placeholder="Last name" value={lastName} onChange={e=>setLastName(e.target.value)}/></div>
         <div><label htmlFor="new-client-organization" className="text-sm font-semibold block mb-2">Organization membership (optional)</label><select id="new-client-organization" className="input" value={organizationId} onChange={e=>setOrganizationId(e.target.value)}><option value="">Standalone legacy client account</option>{organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select><p className="muted text-xs mt-2">Add companies in Admin → Company teams first.</p></div>
         <div><label htmlFor="new-client-org-role" className="text-sm font-semibold block mb-2">Company account role</label><select id="new-client-org-role" className="input" value={organizationRole} disabled={!organizationId} onChange={e=>setOrganizationRole(e.target.value as typeof organizationRole)}><option value="company_admin">Company Administrator</option><option value="contributor">Team Contributor</option></select></div>
+        {hasCompanyAdministrator&&<div className="md:col-span-2" role="alert"><InfoBanner tone="warning">{COMPANY_ADMIN_EXISTS_MESSAGE}</InfoBanner></div>}
         <div className="md:col-span-2"><label htmlFor="new-client-username" className="text-sm font-semibold block mb-2">Unique login username</label><input id="new-client-username" className="input" autoComplete="off" required minLength={3} maxLength={32} autoCapitalize="characters" spellCheck={false} placeholder="E.g. TSG01" value={clientUsername} onChange={e=>setClientUsername(e.target.value.toUpperCase())}/><p className="muted text-xs mt-2">Choose a unique username: 3–32 characters, beginning with a letter. Letters, numbers, hyphens and underscores only. Duplicate usernames are rejected by Supabase.</p></div>
         <div className="md:col-span-2"><label htmlFor="new-client-password" className="text-sm font-semibold block mb-2">Temporary password (12+ characters)</label>
           <div className="flex gap-2"><input id="new-client-password" className="input flex-1" type={showPassword?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Use a unique strong password"/>
             <button type="button" className="btn-secondary" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
           <p className="muted text-xs mt-2">Share the password via a secure channel; do not send it in ordinary email. It is not recoverable from this form.</p></div>
-        <div className="md:col-span-2 flex flex-wrap gap-3 items-center"><button className="btn-primary" type="submit" disabled={saving||password.length<12||!isValidClientUsername(clientUsername)||!firstName.trim()||!lastName.trim()}><KeyRound size={17}/>{saving?'Creating account…':'Create client account'}</button><button className="btn-secondary" type="button" onClick={()=>setCreating(false)} disabled={saving}>Cancel</button></div>
+        <div className="md:col-span-2 flex flex-wrap gap-3 items-center"><button className="btn-primary" type="submit" disabled={saving||hasCompanyAdministrator||password.length<12||!isValidClientUsername(clientUsername)||!firstName.trim()||!lastName.trim()}><KeyRound size={17}/>{saving?'Creating account…':'Create client account'}</button><button className="btn-secondary" type="button" onClick={()=>setCreating(false)} disabled={saving}>Cancel</button></div>
       </form>
     </section>}
     <section className="grid grid-cols-2 md:grid-cols-3 gap-3" aria-label="Client account totals">

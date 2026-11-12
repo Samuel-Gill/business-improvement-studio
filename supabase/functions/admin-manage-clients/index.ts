@@ -7,6 +7,7 @@ const origin=Deno.env.get('APP_ORIGIN')||'';
 const cors={'Access-Control-Allow-Origin':origin||'null','Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const companyAdminExistsMessage='This company already has a Company Administrator. Each company can have only one. Choose Team Contributor for this person, or select a different company.';
 Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response(null,{headers:cors});
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
@@ -82,6 +83,20 @@ Deno.serve(async req=>{
     const {data:duplicate,error:duplicateError}=await admin.from('profiles').select('id').ilike('username',username).maybeSingle();
     if(duplicateError)return json({error:'Could not verify username availability. Apply the client username SQL migration first.'},503);
     if(duplicate)return json({error:`Username ${username} already exists. Choose another.`},409);
+    const organizationId=typeof body.organizationId==='string'?body.organizationId:'';
+    const organizationRole=typeof body.organizationRole==='string'?body.organizationRole:'';
+    if(organizationId){
+      if(!uuid.test(organizationId)||!['company_admin','contributor'].includes(organizationRole))
+        return json({error:'Choose a valid company and account role.'},400);
+      if(organizationRole==='company_admin'){
+        // Guard before provisioning the Auth user. The unique index also
+        // enforces this rule if two administrators submit concurrently.
+        const {data:existingAdmin,error:checkError}=await admin.from('organization_memberships')
+          .select('user_id').eq('organization_id',organizationId).eq('member_role','company_admin').maybeSingle();
+        if(checkError)return json({error:'We could not check this company’s administrator. Please try again.'},503);
+        if(existingAdmin)return json({error:companyAdminExistsMessage,code:'COMPANY_ADMIN_EXISTS'},409);
+      }
+    }
     const name=`${firstName} ${lastName}`;
     // Supabase Auth requires an email login identifier. This non-deliverable internal
     // identity is NEVER a notification destination; the client supplies a real
@@ -97,13 +112,6 @@ Deno.serve(async req=>{
       return json({error:duplicateAuth?`Username ${username} already exists. Choose another.`:reason},duplicateAuth?409:400);
     }
     // Preserve existing trigger/RLS, and store the admin-chosen identity separately.
-    const organizationId=typeof body.organizationId==='string'?body.organizationId:'';
-    const organizationRole=typeof body.organizationRole==='string'?body.organizationRole:'';
-    if(organizationId){
-      if(!uuid.test(organizationId)||!['company_admin','contributor'].includes(organizationRole)){
-        await admin.auth.admin.deleteUser(created.user.id);return json({error:'Select a valid organization and account role'},400);
-      }
-    }
     const {data:clientProfile,error:profileError}=await admin.from('profiles')
       .update({username,first_name:firstName,last_name:lastName,display_name:name})
       .eq('id',created.user.id).eq('role','client').select('id').maybeSingle();
@@ -115,7 +123,15 @@ Deno.serve(async req=>{
     if(organizationId){
       const {error:membershipError}=await admin.from('organization_memberships')
         .insert({organization_id:organizationId,user_id:created.user.id,member_role:organizationRole});
-      if(membershipError){await admin.auth.admin.deleteUser(created.user.id);return json({error:'Account could not be assigned to the organization. Ensure it exists and has no other company administrator. Account creation was rolled back.'},409);}
+      if(membershipError){
+        const {error:cleanupError}=await admin.auth.admin.deleteUser(created.user.id);
+        if(cleanupError)return json({error:'We could not finish creating this account. Please contact support before trying again.'},500);
+        if(organizationRole==='company_admin'&&membershipError.code==='23505')
+          return json({error:companyAdminExistsMessage,code:'COMPANY_ADMIN_EXISTS'},409);
+        if(membershipError.code==='23503')
+          return json({error:'The selected company is no longer available. Please choose another company.'},404);
+        return json({error:'We could not add this person to the selected company. Please refresh and try again. No account was created.'},409);
+      }
     }
     return json({id:created.user.id,username,displayName:name});
   }
