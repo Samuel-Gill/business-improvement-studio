@@ -156,7 +156,7 @@ export async function listProfiles():Promise<ClientProfile[]>{
 }
 export async function createCloudClient(data:{firstName:string;lastName:string;username:string;password:string;organizationId?:string;organizationRole?:'company_admin'|'contributor'}):Promise<void>{
   const {data:result,error}=await client().functions.invoke('admin-manage-clients',{body:{action:'create',...data}});
-  if(error||result?.error)throw new Error(await describeEdgeFunctionFailure(error,result,'Could not create client'));
+  if(error||result?.error)throw new Error(await describeEdgeFunctionFailure(error,result,'Could not create client',{includeHttpStatus:false}));
 }
 /** A one-time temporary secret; do not store, log or place in any assessment data. */
 export async function resetCloudClientPassword(clientId:string):Promise<string>{

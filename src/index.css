@@ -84,3 +84,91 @@ aside.bg-navy-950 > .overflow-y-auto::-webkit-scrollbar-thumb:hover {
   @keyframes tsg-question-in {from { opacity: .6; transform: translateY(6px); } to {opacity: 1; transform: translateY(0);}}
   .tsg-question-enter { animation: tsg-question-in 180ms ease-out; }
 }
+
+/* Compact client-card actions: identical footprints, including for long company names. */
+.client-card-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+.dark .client-card-actions {
+  background: #183048;
+  border-color: #41556c;
+}
+.client-card-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-decoration: none;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.client-card-action:not(:disabled):hover,
+.client-card-action:focus-visible {
+  background: #e7eef6;
+}
+.dark .client-card-action:not(:disabled):hover,
+.dark .client-card-action:focus-visible {
+  background: #29435e;
+}
+.client-card-action:disabled { cursor: not-allowed; opacity: .5; }
+.client-card-action::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  z-index: 20;
+  width: max-content;
+  max-width: min(240px, 80vw);
+  white-space: normal;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: #fff;
+  background: #14283f;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 8px 18px rgb(8 20 40 / 18%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+}
+.client-card-action:last-child::after {
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
+}
+.client-card-action:not(:disabled):hover::after,
+.client-card-action:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.client-card-action:last-child:not(:disabled):hover::after,
+.client-card-action:last-child:focus-visible::after { transform: translateY(0); }
+.client-action-spinner {
+  width: 19px;
+  height: 19px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: client-action-spin .8s linear infinite;
+}
+@keyframes client-action-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .client-card-action, .client-card-action::after { transition: none; }
+  .client-action-spinner { animation: none; }
+}

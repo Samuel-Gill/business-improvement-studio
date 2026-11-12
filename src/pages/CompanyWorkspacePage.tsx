@@ -8,6 +8,7 @@ import {QuestionControl} from '../components/assessment/QuestionControl';
 import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
 import {isAnswered,isQuestionVisible} from '../services/assessmentService';
 import {nextUnansweredCompanySectionIndex,shouldAdvanceCompanySection} from '../services/companySectionNavigation';
+import {companySubmissionBlockers} from '../services/companySubmissionReadiness';
 import {scoreQuestion,scoreBand} from '../services/scoringService';
 import {dispatchCloudNotifications} from '../services/cloudService';
 import {finalizeCompanyCycle,hasCompanyAuthorization,listCompanyDirectory,listCompanies,listCompanyCycles,listCompanyMembers,listCompanySections,saveCompanySection,type CompanyCycle,type CompanyMember,type CompanyOrganization,type CompanySection,type CompanyTeamPerson} from '../services/companyTeams';
@@ -19,7 +20,7 @@ function useCompanyData(orgId:string|undefined){
  [authorized,setAuthorized]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const isCompanyAdmin=useAuth().user?.organization?.role==='company_admin';
  const refresh=async()=>{if(!orgId)return;const [companies,nextCycles,nextSections,nextMembers,authorization,people]=await Promise.all([
-  listCompanies(),listCompanyCycles(orgId),listCompanySections(),listCompanyMembers(orgId),hasCompanyAuthorization(orgId).catch(()=>false),
+  listCompanies(),listCompanyCycles(orgId),listCompanySections(),listCompanyMembers(orgId),hasCompanyAuthorization(orgId),
    isCompanyAdmin?listCompanyDirectory(orgId):Promise.resolve([] as CompanyTeamPerson[])]);
   setOrg(companies.find(o=>o.id===orgId)||null);setCycles(nextCycles);setSections(nextSections);setMembers(nextMembers);setAuthorized(authorization);setDirectory(people);
  };
@@ -55,16 +56,19 @@ export function CompanyWorkspacePage(){
   </div>
   {isAdmin&&<section className="panel p-5 sm:p-6 space-y-3">
    <h2 className="section-title flex gap-2 items-center"><ShieldCheck className="text-brand-600"/>Company profile and authorization</h2>
-   <p className="muted text-sm">Complete the organization profile and check the authorization box. Only the Company Administrator is asked for organization-level consent. Team members inherit the non-sensitive company context.</p>
+   <p className="muted text-sm">Complete and save the Organization Profile, including the authorization checkbox, before the company assessment can be sent to TSG. Only the Company Administrator completes this step; team members do not need to enter the company details.</p>
    <div className="flex flex-wrap gap-3 items-center"><span className="tiny-badge">{profile?'Profile saved':'Profile incomplete'}</span><span className="tiny-badge">{authorized?'Authorization recorded':'Authorization required'}</span>
     <Link className="btn-secondary" to="/organization-profile">{profile?'Review company profile':'Complete company profile'}<ArrowRight size={16}/></Link></div>
   </section>}
   {!isAdmin&&<InfoBanner>Organization details are maintained centrally by your Company Administrator. Your account does not need to repeat the company consent or edit organization tax/contact information.</InfoBanner>}
   <section className="space-y-4"><h2 className="section-title">Assessments</h2>
    {visibleCycles.map(({cycle,items})=>{
-    const done=items.filter(s=>s.status==='submitted').length,ready=items.length>0&&done===items.length,canSubmit=isAdmin&&cycle.status==='open'&&ready&&authorized&&Boolean(profile);
+    const done=items.filter(s=>s.status==='submitted').length;
+    const ready=items.length>0&&done===items.length;
+    const blockers=companySubmissionBlockers({totalSections:items.length,submittedSections:done,profileSaved:Boolean(profile),authorized});
+    const canSubmit=isAdmin&&cycle.status==='open'&&blockers.length===0;
     return <article className="panel p-5 sm:p-6 space-y-4" key={cycle.id}>
-     <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-extrabold text-lg">{cycle.title}</h3><p className="muted text-sm">{done} / {items.length} department sections submitted</p></div><span className={`tiny-badge ${cycle.status==='submitted'?'text-teal-600':''}`}>{cycle.status==='submitted'?'Sent to TSG':'Collecting team responses'}</span></div>
+     <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-extrabold text-lg">{cycle.title}</h3><p className="muted text-sm">{done} / {items.length} department sections submitted</p></div><span className={`tiny-badge ${cycle.status==='submitted'?'text-teal-600':''}`}>{cycle.status==='submitted'?'Sent to TSG':ready?'Waiting for final company submission':'Collecting team responses'}</span></div>
      <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden" role="progressbar" aria-valuenow={items.length?Math.round(done/items.length*100):0} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-teal-500 rounded-full" style={{width:`${items.length?done/items.length*100:0}%`}}/></div>
      {isAdmin&&<p className="muted text-xs">As Company Administrator you can review submitted department answers before sending the single company assessment.</p>}
      <div className="grid md:grid-cols-2 gap-3">{items.filter(s=>isAdmin||s.owner_id===user?.id).map(s=>{
@@ -80,9 +84,12 @@ export function CompanyWorkspacePage(){
      })}</div>
      {cycle.status==='submitted'?<div className="flex flex-wrap items-center gap-3"><span className="text-sm text-teal-700 dark:text-teal-300 font-semibold"><CheckCircle2 size={16} className="inline"/> Company assessment submitted</span>
        {isAdmin&&<Link to="/my-assessments" className="btn-secondary"><FileText size={16}/>Check report release</Link>}</div>:isAdmin&&<div className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-2">
-      <button type="button" className="btn-primary" disabled={!canSubmit||busy===cycle.id} onClick={()=>void finalize(cycle)}><ShieldCheck size={17}/>{busy===cycle.id?'Submitting company assessment…':'Submit company assessment to TSG'}</button>
-      {!ready&&<p className="muted text-xs">Every assigned department must submit its section before final company submission.</p>}
-      {!authorized&&<p className="text-xs text-amber-700 dark:text-amber-300">Complete the company profile and authorization to enable final submission.</p>}
+      <button type="button" className="btn-primary" disabled={!canSubmit||busy===cycle.id} aria-describedby={blockers.length?`submission-requirements-${cycle.id}`:undefined} onClick={()=>void finalize(cycle)}><ShieldCheck size={17}/>{busy===cycle.id?'Submitting company assessment…':'Submit company assessment to TSG'}</button>
+      {blockers.length>0&&<div role="status" id={`submission-requirements-${cycle.id}`} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/35 dark:text-amber-100 space-y-2">
+       <p className="font-bold">Before you can submit this company assessment:</p>
+       <ul className="list-disc pl-5 space-y-1">{blockers.map(reason=><li key={reason}>{reason}</li>)}</ul>
+       {(!profile||!authorized)&&<Link to="/organization-profile" className="inline-flex items-center gap-2 underline font-semibold">Complete Organization Profile and authorization<ArrowRight size={15}/></Link>}
+      </div>}
      </div>}
     </article>;
    })}

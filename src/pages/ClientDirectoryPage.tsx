@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
-import {CheckCircle2,ChevronDown,ChevronUp,Eye,EyeOff,Filter,KeyRound,Plus,Search,Settings2,ShieldCheck,UserRoundCheck,UserRoundX,Users} from 'lucide-react';
+import {CheckCircle2,Eye,EyeOff,Filter,KeyRound,Plus,Search,Settings2,ShieldCheck,UserRoundCheck,UserRoundX,Users} from 'lucide-react';
 import {PageHeading,InfoBanner} from '../components/ui/Elements';
 import {AssessmentAreaExplanation} from '../components/assessment/AssessmentAreaExplanation';
 import {getAssessmentAreaDefinition} from '../data/assessmentAreaDefinitions';
@@ -12,6 +12,7 @@ import {configuredQuestionCount,selectScopedQuestions} from '../services/assessm
 import {QuestionSelectionPicker} from '../components/assessment/QuestionSelectionPicker';
 import {ResetClientPasswordPanel} from '../components/admin/ResetClientPasswordPanel';
 import {listCompanies,listCompanyMembers,type CompanyOrganization,type CompanyMember} from '../services/companyTeams';
+import {COMPANY_ADMIN_EXISTS_MESSAGE,companyAdminAlreadyAssigned} from '../services/companyAdminGuidance';
 
 export function ClientDirectoryPage(){
   const [profiles,setProfiles]=useState<ClientProfile[]>([]),[scopes,setScopes]=useState<AssessmentScope[]>([]);
@@ -25,6 +26,7 @@ export function ClientDirectoryPage(){
   const [resettingPasswordFor,setResettingPasswordFor]=useState<string|null>(null);
   const domains=useStudioStore(s=>s.domains),bank=useStudioStore(s=>s.bank);
   const available=domains.filter(d=>d.active);
+  const hasCompanyAdministrator=companyAdminAlreadyAssigned(organizationId,organizationRole,organizationMembers);
   const refresh=async()=>{
     const [users,assigned,orgs,members]=await Promise.all([listProfiles(),listClientScopes(),listCompanies(),listCompanyMembers()]);
     setProfiles(users);setScopes(assigned);setOrganizations(orgs);setOrganizationMembers(members);
@@ -67,6 +69,7 @@ export function ClientDirectoryPage(){
   };
   const create=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setError('');setMessage('');
+    if(hasCompanyAdministrator){setError(COMPANY_ADMIN_EXISTS_MESSAGE);return;}
     if(password.length<12){setError('Choose a temporary password with at least 12 characters.');return;}
     if(!isValidClientUsername(clientUsername)){setError('Username must be 3–32 characters, start with a letter, and contain only letters, numbers, _ or -.');return;}
     setSaving(true);
@@ -104,12 +107,13 @@ export function ClientDirectoryPage(){
         <div><label htmlFor="new-client-last-name" className="text-sm font-semibold block mb-2">Last name</label><input id="new-client-last-name" className="input" autoComplete="family-name" required minLength={1} maxLength={70} placeholder="Last name" value={lastName} onChange={e=>setLastName(e.target.value)}/></div>
         <div><label htmlFor="new-client-organization" className="text-sm font-semibold block mb-2">Organization membership (optional)</label><select id="new-client-organization" className="input" value={organizationId} onChange={e=>setOrganizationId(e.target.value)}><option value="">Standalone legacy client account</option>{organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select><p className="muted text-xs mt-2">Add companies in Admin → Company teams first.</p></div>
         <div><label htmlFor="new-client-org-role" className="text-sm font-semibold block mb-2">Company account role</label><select id="new-client-org-role" className="input" value={organizationRole} disabled={!organizationId} onChange={e=>setOrganizationRole(e.target.value as typeof organizationRole)}><option value="company_admin">Company Administrator</option><option value="contributor">Team Contributor</option></select></div>
+        {hasCompanyAdministrator&&<div className="md:col-span-2" role="alert"><InfoBanner tone="warning">{COMPANY_ADMIN_EXISTS_MESSAGE}</InfoBanner></div>}
         <div className="md:col-span-2"><label htmlFor="new-client-username" className="text-sm font-semibold block mb-2">Unique login username</label><input id="new-client-username" className="input" autoComplete="off" required minLength={3} maxLength={32} autoCapitalize="characters" spellCheck={false} placeholder="E.g. TSG01" value={clientUsername} onChange={e=>setClientUsername(e.target.value.toUpperCase())}/><p className="muted text-xs mt-2">Choose a unique username: 3–32 characters, beginning with a letter. Letters, numbers, hyphens and underscores only. Duplicate usernames are rejected by Supabase.</p></div>
         <div className="md:col-span-2"><label htmlFor="new-client-password" className="text-sm font-semibold block mb-2">Temporary password (12+ characters)</label>
           <div className="flex gap-2"><input id="new-client-password" className="input flex-1" type={showPassword?'text':'password'} autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Use a unique strong password"/>
             <button type="button" className="btn-secondary" aria-label={showPassword?'Hide password':'Show password'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
           <p className="muted text-xs mt-2">Share the password via a secure channel; do not send it in ordinary email. It is not recoverable from this form.</p></div>
-        <div className="md:col-span-2 flex flex-wrap gap-3 items-center"><button className="btn-primary" type="submit" disabled={saving||password.length<12||!isValidClientUsername(clientUsername)||!firstName.trim()||!lastName.trim()}><KeyRound size={17}/>{saving?'Creating account…':'Create client account'}</button><button className="btn-secondary" type="button" onClick={()=>setCreating(false)} disabled={saving}>Cancel</button></div>
+        <div className="md:col-span-2 flex flex-wrap gap-3 items-center"><button className="btn-primary" type="submit" disabled={saving||hasCompanyAdministrator||password.length<12||!isValidClientUsername(clientUsername)||!firstName.trim()||!lastName.trim()}><KeyRound size={17}/>{saving?'Creating account…':'Create client account'}</button><button className="btn-secondary" type="button" onClick={()=>setCreating(false)} disabled={saving}>Cancel</button></div>
       </form>
     </section>}
     <section className="grid grid-cols-2 md:grid-cols-3 gap-3" aria-label="Client account totals">
@@ -130,19 +134,49 @@ export function ClientDirectoryPage(){
         const current=scopes.find(s=>s.owner_id===profile.id);
         const scope=current?.domain_ids||available.map(d=>d.id);
         return <article className="panel p-5 space-y-4" key={profile.id}>
-          <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
-            <div className="min-w-0 space-y-1"><div className="flex flex-wrap gap-2 items-center"><h2 className="font-bold text-lg">{profile.organizationName||profile.display_name}</h2><span className={`tiny-badge ${profile.is_active?'':'opacity-70'}`}>{profile.is_active?'Active':'Inactive'}</span></div>
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <div className="min-w-0 flex-1 space-y-1"><div className="flex flex-wrap gap-2 items-center"><h2 className="font-bold text-lg">{profile.organizationName||profile.display_name}</h2><span className={`tiny-badge ${profile.is_active?'':'opacity-70'}`}>{profile.is_active?'Active':'Inactive'}</span></div>
               {profile.organizationName&&<p className="text-sm muted">Contact: {profile.display_name}</p>}
               {profile.username&&<p className="text-sm font-semibold">Username: {profile.username}</p>}
               <p className="text-sm muted break-all">{profile.email?`Contact email: ${profile.email}`:'Contact email: awaiting organization profile'}</p>
               <p className="text-xs muted">{membership?`${organizations.find(o=>o.id===membership.organization_id)?.name||'Company'} · ${membership.member_role==='company_admin'?'Company Administrator':'Team Contributor'}`:`${profile.industry||'Industry not provided'} · ${scope.length} assigned area(s)`} · Created {new Date(profile.created_at).toLocaleDateString()}</p>
             </div>
-            <div className="flex flex-wrap gap-2 items-center">
-              <button className="btn-secondary" type="button" disabled={!!statusWorking} onClick={()=>void toggleStatus(profile)}>{statusWorking===profile.id?'Updating…':profile.is_active?<><UserRoundX size={17}/>Deactivate</>:<><UserRoundCheck size={17}/>Reactivate</>}</button>
-              <button className="btn-secondary" type="button" onClick={()=>{setResettingPasswordFor(current=>current===profile.id?null:profile.id);setError('');setMessage('');}}>
-                <KeyRound size={17}/>Reset password
+            <div className="client-card-actions self-end sm:self-center" role="group" aria-label={`Actions for ${profile.display_name}`}>
+              <button
+                className={`client-card-action ${profile.is_active?'text-rose-600 dark:text-rose-300':'text-emerald-600 dark:text-emerald-300'}`}
+                type="button"
+                data-tooltip={statusWorking===profile.id?'Updating account…':profile.is_active?'Deactivate account':'Reactivate account'}
+                aria-label={`${profile.is_active?'Deactivate':'Reactivate'} ${profile.display_name}`}
+                disabled={!!statusWorking}
+                onClick={()=>void toggleStatus(profile)}
+              >
+                {statusWorking===profile.id?<span className="client-action-spinner" aria-hidden="true"/>:profile.is_active?<UserRoundX size={20} aria-hidden="true"/>:<UserRoundCheck size={20} aria-hidden="true"/>}
               </button>
-              {membership?<Link className="btn-secondary" to="/admin/organizations"><Settings2 size={17}/>Configure company assessment</Link>:<button className="btn-secondary" type="button" onClick={()=>open(profile.id)}><Settings2 size={17}/>Assessment configuration{editing===profile.id?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>}
+              <button
+                className="client-card-action text-slate-600 dark:text-slate-200"
+                type="button"
+                data-tooltip="Reset password"
+                aria-label={`Reset password for ${profile.display_name}`}
+                aria-expanded={resettingPasswordFor===profile.id}
+                onClick={()=>{setResettingPasswordFor(current=>current===profile.id?null:profile.id);setError('');setMessage('');}}
+              >
+                <KeyRound size={20} aria-hidden="true"/>
+              </button>
+              {membership?
+                <Link
+                  className="client-card-action text-brand-700 dark:text-sky-300"
+                  to="/admin/organizations"
+                  data-tooltip="Configure company assessment"
+                  aria-label={`Configure company assessment for ${profile.display_name}`}
+                ><Settings2 size={20} aria-hidden="true"/></Link>
+                :<button
+                  className="client-card-action text-brand-700 dark:text-sky-300"
+                  type="button"
+                  data-tooltip="Configure assessments"
+                  aria-label={`Configure assessments for ${profile.display_name}`}
+                  aria-expanded={editing===profile.id}
+                  onClick={()=>open(profile.id)}
+                ><Settings2 size={20} aria-hidden="true"/></button>}
             </div>
           </div>
           {resettingPasswordFor===profile.id&&<ResetClientPasswordPanel key={profile.id} profile={profile} onClose={()=>setResettingPasswordFor(null)}/>}
