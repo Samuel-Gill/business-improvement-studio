@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {Link,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {ArrowLeft,CheckCircle2,Save,Trash2} from 'lucide-react';
 import {InfoBanner,PageHeading} from '../components/ui/Elements';
+import {ConsultationDownloadButton} from '../components/admin/ConsultationDownloadButton';
 import {deleteInitialConsultation,readConsultationAudit,readInitialConsultation,saveConsultationItem,saveConsultationReview,studioError} from '../services/consultationService';
 import {CONSULTATION_STATUS_LABELS,type ConsultationAuditEntry,type ConsultationItem,type ConsultationStatus,type InitialConsultation} from '../types/consultation';
 
@@ -68,10 +69,11 @@ export function InitialConsultationDetailPage(){
   const leavePage=()=>!unsaved||window.confirm('Some review edits have not been saved. Leave this page?');
   return <div className="max-w-6xl space-y-6">
     <Link className="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 dark:text-sky-300" to="/admin/consultations" onClick={e=>{if(!leavePage())e.preventDefault();}}><ArrowLeft size={16}/>Initial Consultations</Link>
-    <PageHeading eyebrow="ADMIN / CONSULTATION REVIEW" title={record.title} description={`${record.original_client_name} · ${record.original_username} · ${record.original_organization_name||'Organization not provided'}`} action={<button className="btn-secondary" onClick={()=>{if(leavePage())void load();}}>Reload saved review</button>}/>
+    <PageHeading eyebrow="ADMIN / CONSULTATION REVIEW" title={record.title} description={`${record.original_client_name} · ${record.original_username} · ${record.original_organization_name||'Organization not provided'}`} action={<div className="flex flex-wrap items-start gap-2"><button type="button" className="btn-secondary" disabled={saving||deleting} onClick={()=>{if(leavePage())void load();}}>Reload saved review</button><ConsultationDownloadButton key={record.id} id={record.id} disabled={unsaved||saving||deleting||record.id!==id}/></div>}/>
     {state?.imported&&<InfoBanner tone="success">{state.duplicate?'This identical consultation already exists. Its original record and saved review are shown below.':'Consultation imported successfully. Questions and answers are securely saved.'}</InfoBanner>}
     {error&&<div role="alert"><InfoBanner tone="warning">{error}</InfoBanner></div>}{message&&<div role="status"><InfoBanner tone="success">{message}</InfoBanner></div>}
-    {unsaved&&<InfoBanner tone="warning">You have unsaved review changes. Use the question and summary Save buttons before leaving.</InfoBanner>}
+    {unsaved&&<InfoBanner tone="warning">You have unsaved review changes. Use the question and summary Save buttons before leaving or downloading Excel.</InfoBanner>}
+    <p className="text-xs muted">Download Excel includes all saved questions, original answers, ratings, remarks and the consultant summary, regardless of the filters below. Internal TSG use only.</p>
     <section className="panel p-5 space-y-4"><div className="flex flex-wrap gap-2"><span className="tiny-badge">{CONSULTATION_STATUS_LABELS[record.status]}</span><span className="tiny-badge">Import complete</span>{record.industry&&<span className="tiny-badge">{record.industry}</span>}</div>
       <div className="grid sm:grid-cols-3 gap-4 text-sm"><div><span className="muted">Consultation date</span><p className="font-semibold mt-1">{record.consultation_date}</p></div><div><span className="muted">Imported</span><p className="font-semibold mt-1">{new Date(record.created_at).toLocaleString()}</p></div><div><span className="muted">Source</span><p className="font-semibold mt-1 break-words">{record.source_filename} · {record.source_worksheet}</p></div></div>
     </section>

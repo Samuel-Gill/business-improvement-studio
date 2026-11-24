@@ -36,6 +36,16 @@ export async function readInitialConsultation(id:string){
   }
   return {consultation:data as InitialConsultation,items};
 }
+/** Read a complete saved review and reject a mixed revision if another admin edits it during pagination. */
+export async function readSavedConsultationForExport(id:string){
+  const snapshot=await readInitialConsultation(id);
+  const {data,error}=await client().from('initial_consultations').select('revision').eq('id',id).maybeSingle();
+  if(error)throw error;
+  if(!data||data.revision!==snapshot.consultation.revision||snapshot.items.length!==snapshot.consultation.item_count){
+    throw new Error('The saved consultation changed or could not be fully retrieved. Please try downloading again.');
+  }
+  return snapshot;
+}
 export async function readConsultationAudit(id:string):Promise<ConsultationAuditEntry[]>{
   const {data,error}=await client().from('initial_consultation_audit').select('*').eq('consultation_id',id).order('id',{ascending:false}).limit(50);
   if(error)throw error;return data as ConsultationAuditEntry[]||[];
