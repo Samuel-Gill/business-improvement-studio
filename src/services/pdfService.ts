@@ -113,16 +113,16 @@ export async function makePdf(record:AssessmentRecord,audience:ReportAudience='c
   newPage('Executive Summary');
   continuationLabel='Executive Summary (Continued)';
   head('Executive Summary');
+  // Saved executive summary text leads the section, without a separate label.
+  if(record.executiveSummaryRemarks?.trim()){
+    para(record.executiveSummaryRemarks,{size:10,spaceAfter:5});
+  }
   para(`This ${record.type} assessment reviews ${data.domains.length} selected business area(s) for ${record.company.organizationName}. Results reflect client-supplied responses, not independent verification.`);
   para(`Assessed areas: ${data.domains.map(d=>domainLabel(d.domain)).join(', ')}. Other business domains were outside this assessment scope and have not been evaluated.`,{size:9.1,color:MUTED});
   chip('Overall Maturity',scoreText(data.overall));chip('Classification',data.overall===null?'Insufficient data':data.classification.label);
   chip('Assessment Completion',`${data.completion}% (${data.answered} of ${data.total} questions)`);
   chip('Evidence Indicated',`${data.evidenceConfidence} (self-reported, unverified)`);
   if(record.type==='quick')para('PRELIMINARY FINDINGS: This short assessment samples a limited number of controls and cannot establish verified compliance or maturity.',{size:9.5,bold:true,color:[146,93,37]});
-  if(record.executiveSummaryRemarks?.trim()){
-    minihead('Consultant Remarks');
-    para(record.executiveSummaryRemarks,{size:10,spaceAfter:5});
-  }
   minihead('Strongest Assessed Domains');
   const strengths=[...data.domains].filter(d=>d.score!==null).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,3);
   strengths.forEach(d=>para(`${domainLabel(d.domain)}: ${scoreText(d.score)}`,{size:9.5,spaceAfter:1}));

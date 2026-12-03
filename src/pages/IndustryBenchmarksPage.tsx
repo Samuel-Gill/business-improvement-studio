@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {Bar,BarChart,CartesianGrid,Cell,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {Activity,ArrowDownRight,ArrowUpRight,Building2,ChartNoAxesCombined,Eye,EyeOff,Filter,FlaskConical,LockKeyhole,RefreshCw,ShieldCheck,Trash2,TrendingUp} from 'lucide-react';
 import {InfoBanner,PageHeading} from '../components/ui/Elements';
+import {IndustryComparisonLegend,INDUSTRY_ORGANIZATION_COLOR} from '../components/admin/IndustryComparisonLegend';
 import {readOrganizationGroupedMaturityAssessments} from '../services/industryOrganizationGrouping';
 import {INDUSTRY_SAMPLE_ASSESSMENTS,INDUSTRY_SAMPLE_ORGANIZATIONS,SAMPLE_DEFAULT_INDUSTRY,SAMPLE_DEFAULT_OWNER} from '../services/industryBenchmarkSample';
 import {studioError} from '../services/consultationService';
@@ -29,10 +30,11 @@ function ComparisonChart({title,description,rows}:{title:string;description:stri
           <CartesianGrid stroke="var(--chart-tooltip-border)" strokeDasharray="3 3" horizontal={false}/><XAxis type="number" domain={[0,5]} ticks={[0,1,2,3,4,5]} tick={{fill:'var(--chart-label)',fontSize:11}}/>
           <YAxis type="category" dataKey="label" width={155} tick={{fill:'var(--chart-label)',fontSize:11}} tickFormatter={value=>String(value).length>24?`${String(value).slice(0,22)}…`:String(value)}/>
           <Tooltip contentStyle={tooltipStyle} formatter={value=>[`${Number(value).toFixed(2)} / 5`, 'Maturity']}/>
-          <Legend wrapperStyle={{fontSize:12}}/><Bar dataKey="peerScore" name="Industry peers" radius={[0,5,5,0]} maxBarSize={15} isAnimationActive={false}>{shown.map(row=><Cell key={row.id} fill={colorFor(row.peerScore)}/>)}</Bar>
-          <Bar dataKey="organizationScore" name="Selected organization" fill="#4688e5" radius={[0,5,5,0]} maxBarSize={15} isAnimationActive={false}/>
+          <Bar dataKey="peerScore" name="Industry peers" radius={[0,5,5,0]} maxBarSize={15} isAnimationActive={false}>{shown.map(row=><Cell key={row.id} fill={colorFor(row.peerScore)}/>)}</Bar>
+          <Bar dataKey="organizationScore" name="Selected organization" fill={INDUSTRY_ORGANIZATION_COLOR} radius={[0,5,5,0]} maxBarSize={15} isAnimationActive={false}/>
         </BarChart></ResponsiveContainer>
       </div>
+      <IndustryComparisonLegend rows={shown}/>
       {sorted.length>shown.length&&<p className="muted text-xs">Showing {shown.length} of {sorted.length} scored areas. Use the full table for the remaining areas.</p>}
     </>}
     <details><summary className="cursor-pointer text-sm font-semibold text-brand-700 dark:text-sky-300">See exact scores, gaps and coverage</summary>
@@ -144,7 +146,7 @@ export function IndustryBenchmarksPage(){
               <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-tooltip-border)"/><XAxis dataKey="period" tick={{fontSize:11,fill:'var(--chart-label)'}}/><YAxis domain={[1,5]} ticks={[1,2,3,4,5]} tick={{fontSize:11,fill:'var(--chart-label)'}}/>
               <Tooltip contentStyle={tooltipStyle} formatter={value=>[`${Number(value).toFixed(2)} / 5`,'Maturity']}/><Legend wrapperStyle={{fontSize:12}}/>
               <Line type="monotone" dataKey="peerScore" name="Industry peers" stroke="#218d85" strokeWidth={3} dot={{r:4}} connectNulls={false} isAnimationActive={false}/>
-              <Line type="monotone" dataKey="organizationScore" name="Selected organization" stroke="#4688e5" strokeWidth={3} dot={{r:4}} connectNulls={false} isAnimationActive={false}/>
+              <Line type="monotone" dataKey="organizationScore" name="Selected organization" stroke={INDUSTRY_ORGANIZATION_COLOR} strokeWidth={3} dot={{r:4}} connectNulls={false} isAnimationActive={false}/>
             </LineChart></ResponsiveContainer></div>}
             <p className="muted text-xs mt-3">Missing points indicate insufficient peer sample or no score, not zero maturity. A rising industry trend may reflect changes in cohort membership.</p>
           </section>
