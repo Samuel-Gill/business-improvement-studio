@@ -29,13 +29,22 @@ it('prints remarks, statuses and title-case headings for both PDF audiences',asy
   const record:AssessmentRecord={...original,executiveSummaryRemarks:'Review cash forecasting.\nAgree management priorities.',recommendationEdits:{[first.id]:{status:'To be Reviewed'},[second.id]:{status:'Completed'}}};
   for(const audience of ['client','admin'] as const){
     const pdf=await makePdf(record,audience);const content=text(pdf);
-    for(const label of ['Executive Summary','Consultant Remarks','Methodology And Limitations','Prioritized Improvement Blueprint','Review cash forecasting.','Agree management priorities.','Recommendation Status: To be Reviewed','Recommendation Status: Completed'])assert.ok(content.includes(label),`Missing PDF text: ${label}`);
+    for(const label of ['Executive Summary','Methodology And Limitations','Prioritized Improvement Blueprint','Review cash forecasting.','Agree management priorities.','Recommendation Status: To be Reviewed','Recommendation Status: Completed'])assert.ok(content.includes(label),`Missing PDF text: ${label}`);
     for(const old of ['Proposed','In progress','Done'])assert.ok(!content.includes(`Recommendation Status: ${old}`));
-    assert.ok(content.indexOf('Consultant Remarks')<content.indexOf('Strongest Assessed Domains'));
+    assert.ok(!content.includes('Consultant Remarks'));
+    // Remarks must precede the generated overview and all score cards.
+    const summary=content.indexOf('(Executive Summary) Tj',content.indexOf('(Executive Summary) Tj')+1);
+    const firstRemark=content.indexOf('Review cash forecasting.');
+    const lastRemark=content.indexOf('Agree management priorities.');
+    const overview=content.indexOf('This detailed assessment reviews');
+    assert.ok(summary>=0 && summary<firstRemark && firstRemark<lastRemark && lastRemark<overview);
+    assert.ok(overview<content.indexOf('Overall Maturity'));
     if(audience==='admin')assert.ok(content.includes('Full Assessment Response Register'));
   }
   const noRemarks=text(await makePdf({...record,executiveSummaryRemarks:'  '},'client'));
   assert.ok(!noRemarks.includes('Consultant Remarks'));
+  assert.ok(!noRemarks.includes('Review cash forecasting.'));
+  assert.ok(noRemarks.includes('This detailed assessment reviews'));
 });
 it('keeps long multiline remarks and their final sentence on continuation pages',async()=>{
   const record={...makeDemoRecord('detailed'),executiveSummaryRemarks:Array.from({length:45},(_,i)=>`Review point ${i+1}: Validate evidence and agree priorities with management.`).join('\n')+'\nFINAL REMARK END.'};
@@ -43,5 +52,5 @@ it('keeps long multiline remarks and their final sentence on continuation pages'
   assert.ok(record.executiveSummaryRemarks.length<=4000);
   assert.ok(content.includes('Executive Summary \\(Continued\\)')||content.includes('Executive Summary (Continued)'));
   assert.ok(content.includes('FINAL REMARK END.'));
-  assert.ok(content.indexOf('FINAL REMARK END.')<content.indexOf('Strongest Assessed Domains'));
+  assert.ok(content.indexOf('FINAL REMARK END.')<content.indexOf('This detailed assessment reviews'));
 });
