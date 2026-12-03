@@ -2,10 +2,10 @@ import type {AssessmentRecord,Recommendation} from '../types/assessment';
 import {getQuestions} from './assessmentService';
 import {recommendationRules,fallbackRules} from '../data/recommendationRules';
 import {scoreQuestion} from './scoringService';
-// Done remains a valid historical value; the current interface presents it as Completed.
-export const recommendationStatuses=['Proposed','In progress','To be Reviewed','Completed'] as const;
+// Keep historical stored values intact; normalize them for display and new edits.
+export const recommendationStatuses=['To be Reviewed','Completed'] as const;
 export function recommendationStatusLabel(status:Recommendation['status']):typeof recommendationStatuses[number]{
-  return status==='Done'?'Completed':status||'Proposed';
+  return status==='Done'||status==='Completed'?'Completed':'To be Reviewed';
 }
 export function getRecommendations(record:AssessmentRecord):Recommendation[]{
   const quick=record.type==='quick';
@@ -24,7 +24,7 @@ export function getRecommendations(record:AssessmentRecord):Recommendation[]{
       rootCauseHypothesis:`Possible cause to validate: the ${q.subcategory.toLowerCase()} practice may lack a consistent owner, documented method, or review cadence.`,
       impact:rule.impact,effort:rule.effort,priority,timeframe,suggestedOwner:rule.owner,successIndicator:rule.indicator,
       confidence,
-      score,status:'Proposed' as const}];
+      score,status:'To be Reviewed' as const}];
   });
   // Group identical practical actions so the roadmap is not dominated by duplicates.
   // Every contributing question ID and response remains traceable.

@@ -28,7 +28,7 @@ export function BlueprintPage(){const {user}=useAuth();const {id}=useParams(),na
       const recommendation=getRecommendations(record).find(item=>item.id===id);
       if(!recommendation)throw new Error('This action is no longer available. Refresh the assessment.');
       const edit={action:(draft.action||'').trim(),suggestedOwner:draft.suggestedOwner||'',
-        timeframe:draft.timeframe||recommendation.timeframe,status:draft.status||'Proposed'} as const;
+        timeframe:draft.timeframe||recommendation.timeframe,status:recommendationStatusLabel(draft.status)} as const;
       if(!edit.action)throw new Error('Recommended action cannot be blank.');
       if(backendEnabled&&!record.isDemo){
         await saveCloudBlueprintEdit(record.id,id,edit,record.recommendationRevision||0);
@@ -63,14 +63,14 @@ export function BlueprintPage(){const {user}=useAuth();const {id}=useParams(),na
       {editing===r.id?<div className="space-y-4"><div><label className="field-label" htmlFor={`action-${r.id}`}>Recommended action</label><textarea id={`action-${r.id}`} maxLength={1200} rows={3} value={draft.action||''} className="input" onChange={e=>setDraft({...draft,action:e.target.value})}/></div>
         <div className="grid sm:grid-cols-3 gap-4"><div><label className="field-label" htmlFor={`owner-${r.id}`}>Suggested owner</label><input id={`owner-${r.id}`} maxLength={100} className="input" value={draft.suggestedOwner||''} onChange={e=>setDraft({...draft,suggestedOwner:e.target.value})}/></div>
           <div><label className="field-label" htmlFor={`time-${r.id}`}>Timeframe</label><select id={`time-${r.id}`} className="input" value={draft.timeframe} onChange={e=>setDraft({...draft,timeframe:e.target.value as Recommendation['timeframe']})}>{timeframes.map(t=><option key={t}>{t}</option>)}</select></div>
-          <div><label className="field-label" htmlFor={`status-${r.id}`}>Recommendation Status</label><select id={`status-${r.id}`} className="input" value={draft.status||'Proposed'} onChange={e=>setDraft({...draft,status:e.target.value as Recommendation['status']})}>{recommendationStatuses.map(t=><option key={t}>{t}</option>)}</select></div></div>
+          <div><label className="field-label" htmlFor={`status-${r.id}`}>Recommendation Status</label><select id={`status-${r.id}`} className="input" value={recommendationStatusLabel(draft.status)} onChange={e=>setDraft({...draft,status:e.target.value as Recommendation['status']})}>{recommendationStatuses.map(t=><option key={t}>{t}</option>)}</select></div></div>
         <div><button className="btn-primary" disabled={!draft.action?.trim()||saving} onClick={()=>void persist(r.id)}><Save size={17}/>{saving?'Saving…':'Save consultant revision'}</button></div></div>:
         <><h3 className="font-bold text-lg leading-relaxed">{r.action}</h3><p className="muted text-sm mt-3">{r.expectedOutcome}</p>
           <div className="grid sm:grid-cols-3 gap-3 mt-5"><div className="soft-panel p-4"><div className="text-xs muted">Timeframe / owner</div><div className="font-semibold text-sm mt-1">{r.timeframe}<br/>{r.suggestedOwner}</div></div>
             <div className="soft-panel p-4"><div className="text-xs muted">Impact / effort</div><div className="font-semibold text-sm mt-1">{r.impact} impact · {r.effort} effort</div></div>
             <div className="soft-panel p-4"><div className="text-xs muted">Success indicator</div><div className="font-semibold text-sm mt-1">{r.successIndicator}</div></div></div>
           <details className="text-sm mt-5"><summary className="font-semibold cursor-pointer text-brand-700 dark:text-sky-300">Supporting response and confidence</summary><p className="muted mt-3">{r.evidence}</p><p className="muted mt-2">Confidence: {r.confidence}. Human review required.</p></details></>}
-    </article>)}{!list.length&&<div className="panel text-center p-10"><CheckCircle2 className="mx-auto text-teal-600"/><p className="font-semibold mt-3">No proposed actions in this phase</p><p className="muted text-sm mt-2">Check another timeframe or questionnaire coverage.</p></div>}</div>
+    </article>)}{!list.length&&<div className="panel text-center p-10"><CheckCircle2 className="mx-auto text-teal-600"/><p className="font-semibold mt-3">No recommended actions in this phase</p><p className="muted text-sm mt-2">Check another timeframe or questionnaire coverage.</p></div>}</div>
     <div className="text-xs muted flex gap-2 items-start"><Clock3 size={15} className="shrink-0"/>The improvement roadmap is a suggested planning tool, not a promise of results or a substitute for professional advice.</div>
   </div>;
 }
