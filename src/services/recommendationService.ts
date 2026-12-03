@@ -2,6 +2,11 @@ import type {AssessmentRecord,Recommendation} from '../types/assessment';
 import {getQuestions} from './assessmentService';
 import {recommendationRules,fallbackRules} from '../data/recommendationRules';
 import {scoreQuestion} from './scoringService';
+// Done remains a valid historical value; the current interface presents it as Completed.
+export const recommendationStatuses=['Proposed','In progress','To be Reviewed','Completed'] as const;
+export function recommendationStatusLabel(status:Recommendation['status']):typeof recommendationStatuses[number]{
+  return status==='Done'?'Completed':status||'Proposed';
+}
 export function getRecommendations(record:AssessmentRecord):Recommendation[]{
   const quick=record.type==='quick';
   const raw:Recommendation[]=getQuestions(record).flatMap(q=>{
@@ -32,7 +37,10 @@ export function getRecommendations(record:AssessmentRecord):Recommendation[]{
     if(rec.score<existing.score){existing.score=rec.score;existing.priority=rec.priority;existing.timeframe=rec.timeframe;}
     if(rec.confidence==='Low')existing.confidence='Low';
   }
-  return [...grouped.values()].map(rec=>({...rec,...(record.recommendationEdits?.[rec.id]||{})}))
+  return [...grouped.values()].map(rec=>{
+    const revised={...rec,...(record.recommendationEdits?.[rec.id]||{})};
+    return {...revised,status:recommendationStatusLabel(revised.status)};
+  })
     .sort((a,b)=>priorityValue(b.priority)-priorityValue(a.priority)||a.score-b.score||a.questionId.localeCompare(b.questionId));
 }
 const priorityValue=(p:Recommendation['priority'])=>({Critical:4,High:3,Medium:2,Low:1})[p];

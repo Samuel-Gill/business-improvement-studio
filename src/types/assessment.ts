@@ -65,7 +65,7 @@ export interface AssessmentRecord {
   questionBankVersion:string; questionSnapshot:AssessmentQuestion[]; selectedDomains?:string[]; domainNames?:Record<string,string>; lastQuestionId?:string;
   createdAt:string; updatedAt:string; submittedAt?:string; isDemo?:boolean;
   stage:'draft'|'submitted'; reviewStatus?:'pending'|'ready'; emailStatus: EmailStatus; deliveryId?:string; emailError?:string;
-  parentId?:string; recommendationEdits?:Record<string,Partial<Recommendation>>; recommendationRevision?:number; importedFromFile?:boolean;
+  parentId?:string; recommendationEdits?:Record<string,Partial<Recommendation>>; recommendationRevision?:number; executiveSummaryRemarks?:string; importedFromFile?:boolean;
 }
 export interface ScoreBand { label:'Critical'|'Developing'|'Needs Improvement'|'Established'|'Optimized'; color:string; }
 export interface DomainScore {domain:Domain; score:number|null; answered:number; available:number; coverage:number; subcategories: {name:string;score:number|null}[]; }
@@ -81,6 +81,6 @@ export interface Recommendation {
   effort:'High'|'Medium'|'Low'; priority:'Critical'|'High'|'Medium'|'Low';
   timeframe:'0–30 days'|'31–60 days'|'61–90 days'|'Longer term';
   suggestedOwner:string; successIndicator:string; confidence:'Low'|'Moderate'|'Higher';
-  score:number; status?:'Proposed'|'In progress'|'Done';
+  score:number; status?:'Proposed'|'In progress'|'To be Reviewed'|'Completed'|'Done';
 }
 export interface QuestionOverride {question?:string; weight?:number; quickAssessment?:boolean; required?:boolean;}
