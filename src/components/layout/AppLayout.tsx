@@ -6,6 +6,7 @@ import {getQuestions,isAnswered} from '../../services/assessmentService';
 import {backendEnabled} from '../../services/supabaseClient';
 import {useStudioStore} from '../../store/useStudioStore';
 import {useAuth} from '../../auth/AuthProvider';
+import '../../styles/tsg-brand-surfaces.css';
 const currentLinks=[
   {name:'Overview',to:'/',icon:Home},
   {name:'New assessment',to:'/assess',icon:ClipboardCheck},
@@ -85,12 +86,12 @@ export function AppLayout(){
   const navTo=(to:string)=>['/findings','/process-map','/blueprint'].includes(to)&&last?`${to}/${last.id}`:to;
   return <div className="min-h-screen flex">
     {!inAssessmentFlow&&menu&&<button type="button" aria-label="Close navigation" onClick={()=>setMenu(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden"/>}
-    {!inAssessmentFlow&&<aside className={`fixed z-50 lg:sticky top-0 left-0 h-screen w-[264px] bg-navy-950 text-white flex flex-col transition-transform lg:translate-x-0 ${menu?'translate-x-0':'-translate-x-full'}`}>
+    {!inAssessmentFlow&&<aside className={`tsg-brand-sidebar fixed z-50 lg:sticky top-0 left-0 h-screen w-[264px] bg-navy-950 text-white flex flex-col transition-transform lg:translate-x-0 ${menu?'translate-x-0':'-translate-x-full'}`}>
       <div className="px-6 pt-7 pb-7 border-b border-white/10 flex items-center gap-3">
         <button type="button" onClick={()=>void goHome()} disabled={goingHome} aria-label="Go to workspace home and save assessment progress"
           className="flex min-w-0 items-center gap-3 text-left rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#85e0db] hover:opacity-90 disabled:opacity-60">
-          <img src={appConfig.branding.appMark} alt="" className="w-12 h-12 shrink-0 rounded-xl bg-white/10 p-1.5 object-contain"/>
-          <span><span className="block font-extrabold text-lg leading-5">{appConfig.branding.appShortName}<span className="text-[#7ad8d9]"> Studio</span></span>
+          <img src={appConfig.branding.appMark} alt="" className="tsg-brand-sidebar-mark w-12 h-12 shrink-0 rounded-xl bg-white/10 p-1.5 object-contain"/>
+          <span><span className="block font-extrabold text-lg leading-5">{appConfig.branding.appShortName}<span className="tsg-brand-accent text-[#7ad8d9]"> Studio</span></span>
             <span className="block text-xs text-slate-300 mt-1 leading-snug">{appConfig.branding.appName}</span></span>
         </button>
         <button onClick={()=>setMenu(false)} className="ml-auto lg:hidden" aria-label="Close menu"><X/></button>
@@ -99,7 +100,7 @@ export function AppLayout(){
         <nav className="space-y-1" aria-label="Main navigation">{links.filter(link=>user?.role!=='admin'||link.to!=='/').map(({name,to,icon:Icon})=><NavLink key={name} to={navTo(to)} end={backendEnabled&&to!=='/admin/consultations'} onClick={()=>setMenu(false)}
           className={({isActive})=>`flex items-center gap-3.5 px-4 py-3 text-sm font-semibold rounded-xl transition-colors ${isActive?'bg-[#225174] text-white':'text-slate-300 hover:bg-white/10 hover:text-white'}`}>
           <Icon size={19}/>{name}</NavLink>)}</nav>
-        <div className="p-4 mt-7 rounded-2xl bg-[#1a3650] border border-[#2e4a64]">
+        <div className="tsg-brand-sidebar-card p-4 mt-7 rounded-2xl bg-[#1a3650] border border-[#2e4a64]">
           <ShieldCheck className="text-[#85e0db] mb-3" size={25}/>
           <div className="font-semibold text-sm">Built for clarity</div><p className="text-xs text-slate-300 mt-2 leading-5">Focused assessment areas. Practical improvement priorities.</p>
           <button onClick={()=>{setMenu(false);navigate(backendEnabled&&user?.role==='admin'?'/admin':user?.organization?'/company':'/assess');}} className="text-[#8ce4e5] text-sm font-bold inline-flex items-center gap-1 mt-3">{backendEnabled&&user?.role==='admin'?'Open dashboard':user?.organization?'Open company workspace':'Start assessment'}<ChevronsRight size={17}/></button>
