@@ -16,7 +16,8 @@ describe('consultant blueprint overlays do not alter assessment evidence',()=>{
     const edited=getRecommendations(revised).find(rec=>rec.id===first.id);
     expect(edited?.action).toBe('Consultant-approved plan for the next reporting cycle');
     expect(edited?.suggestedOwner).toBe('Operations director');
-    expect(edited?.status).toBe('In progress');
+    expect(edited?.status).toBe('To be Reviewed');
+    expect(revised.recommendationEdits[first.id].status).toBe('In progress');
     expect(edited?.timeframe).toBe('0–30 days');
     expect(original.answers).toEqual(revised.answers);
     expect(analyzeAssessment(original).overall).toEqual(analyzeAssessment(revised).overall);
@@ -33,5 +34,7 @@ describe('consultant blueprint overlays do not alter assessment evidence',()=>{
     const pdf=await makePdf(revised,'client');
     const commands=((pdf.internal as unknown as {pages:string[][]}).pages).flat().join('\n');
     expect(commands).toContain('Approve the revised invoice and onboarding control plan');
+    expect(commands).toContain('Recommendation Status: To be Reviewed');
+    expect(commands).not.toContain('Recommendation Status: Proposed');
   });
 });
