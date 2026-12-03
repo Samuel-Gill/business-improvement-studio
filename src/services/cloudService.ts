@@ -18,18 +18,21 @@ export async function readCloudAssessments():Promise<AssessmentRecord[]>{
   }
   // Consultant edits are stored separately from the immutable client submission.
   // RLS exposes them to TSG admins and only to owners of released findings.
-  const revisions=new Map<string,{edits:Record<string,Partial<Recommendation>>;revision:number}>();
+  const revisions=new Map<string,{edits:Record<string,Partial<Recommendation>>;revision:number;remarks:string}>();
   for(let start=0;start<rows.length;start+=100){
     const ids=rows.slice(start,start+100).map(row=>(row.data as AssessmentRecord).id);
+    // Read this small RLS-protected overlay as a row so existing assessment reads
+    // remain compatible during rollout, even before the remarks column exists.
     const {data:blueprints,error:blueprintError}=await client().from('assessment_blueprint_edits')
-      .select('assessment_id,edits,revision').in('assessment_id',ids);
+      .select('*').in('assessment_id',ids);
     if(blueprintError)throw blueprintError;
     for(const item of blueprints||[])revisions.set(item.assessment_id,{
-      edits:item.edits as Record<string,Partial<Recommendation>>,revision:item.revision as number});
+      edits:item.edits as Record<string,Partial<Recommendation>>,revision:item.revision as number,remarks:item.executive_summary_remarks as string||''});
   }
   return rows.map(row=>({...row.data as AssessmentRecord,
     recommendationEdits:revisions.get((row.data as AssessmentRecord).id)?.edits||{},
     recommendationRevision:revisions.get((row.data as AssessmentRecord).id)?.revision||0,
+    executiveSummaryRemarks:revisions.get((row.data as AssessmentRecord).id)?.remarks||undefined,
     reviewStatus:row.review_status,
     emailStatus:row.delivery_status==='sent'?'sent':row.delivery_status==='failed'?'failed':'not_sent',
     deliveryId:row.delivery_id||undefined}));
@@ -43,6 +46,31 @@ export async function saveCloudBlueprintEdit(
   });
   if(error)throw error;
   return data as number;
+}
+
+/** Save client-visible consultant remarks under the same revision lock as blueprint edits. */
+export async function saveCloudExecutiveSummaryRemarks(assessmentId:string,remarks:string,expectedRevision:number):Promise<number>{
+  const {data,error}=await client().rpc('save_assessment_executive_summary_remarks',{
+    p_assessment_id:assessmentId,p_remarks:remarks,p_expected_revision:expectedRevision
+  });
+  if(error){
+    if(error.code==='PGRST202')throw new Error('Executive Summary remarks are not enabled on this database yet. Apply the report remarks migration first.');
+    throw new Error(error.message);
+  }
+  return data as number;
+}
+
+/** Fetch a current report snapshot. Never trust consultant fields from client-submitted JSON. */
+export async function readCloudReportRecord(assessmentId:string):Promise<AssessmentRecord>{
+  const {data:row,error:readError}=await client().from('assessments')
+    .select('data,stage,review_status').eq('id',assessmentId).maybeSingle();
+  if(readError||!row||row.stage!=='submitted')throw new Error('Submitted assessment not found.');
+  const {data:revision,error:revisionError}=await client().from('assessment_blueprint_edits')
+    .select('*').eq('assessment_id',assessmentId).maybeSingle();
+  if(revisionError)throw new Error('Unable to read the latest consultant revisions.');
+  return {...row.data as AssessmentRecord,stage:row.stage,reviewStatus:row.review_status,
+    recommendationEdits:revision?.edits as Record<string,Partial<Recommendation>>||{},
+    recommendationRevision:revision?.revision||0,executiveSummaryRemarks:revision?.executive_summary_remarks||''};
 }
 
 export async function writeCloudAssessment(record:AssessmentRecord,expectedOwnerId:string):Promise<void>{
@@ -181,7 +209,7 @@ export async function changeCloudClientStatus(clientId:string,active:boolean):Pr
   if(error||result?.error)throw new Error(result?.error||error?.message||'Could not change client status');
 }
 /** Client-created PDFs are never authorized solely using an old cached report. */
-export async function assertCloudReportAccess(assessmentId:string,audience:'admin'|'client'):Promise<void>{
+export async function assertCloudReportAccess(assessmentId:string,audience:'admin'|'client'):Promise<{isAdmin:boolean;reviewStatus:string}>{
   const {data:{user},error:userError}=await client().auth.getUser();
   if(userError||!user)throw new Error('Please sign in before downloading a report.');
   const {data:profile,error:profileError}=await client().from('profiles')
@@ -193,6 +221,7 @@ export async function assertCloudReportAccess(assessmentId:string,audience:'admi
   if(assessmentError||!record)throw new Error('This assessment is not accessible to your account.');
   if(profile.role!=='admin'&&(record.owner_id!==user.id||record.stage!=='submitted'||record.review_status!=='ready'))
     throw new Error('The consultant has not released these findings.');
+  return {isAdmin:profile.role==='admin',reviewStatus:record.review_status};
 }
 
 /** Legacy releases retain their original browser-generated client-PDF behavior. */

@@ -15,6 +15,7 @@ import {DomainRadar,DomainBars,RiskPie,PriorityMatrix} from '../components/chart
 import {PageHeading,InfoBanner,PriorityBadge} from '../components/ui/Elements';
 import {TurnstileWidget} from '../components/assessment/TurnstileWidget';
 import {backendEnabled} from '../services/supabaseClient';
+import {ExecutiveSummaryRemarksEditor} from '../components/admin/ExecutiveSummaryRemarksEditor';
 const timeframes=['0–30 days','31–60 days','61–90 days','Longer term'] as const;
 export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navigate=useNavigate(),location=useLocation(),records=useStudioStore(s=>s.records),upsert=useStudioStore(s=>s.updateRecord);
   const record=records.find(r=>r.id===id),[downloading,setDownloading]=useState(false),[retrying,setRetrying]=useState(false),[token,setToken]=useState(''),[alert,setAlert]=useState('');
@@ -39,6 +40,7 @@ export function ResultsPage(){const {user}=useAuth();const {id}=useParams(),navi
     {record.isDemo&&<InfoBanner tone="warning"><strong>DEMO DATA:</strong> Riverbend Supply Co. is fictional. All scores, charts and actions below are generated from sample answers.</InfoBanner>}
     {record.type==='quick'&&<InfoBanner tone="warning"><strong>Preliminary findings.</strong> A short screening assessment does not provide the same depth or confidence as a detailed review. Seek consultant validation before decisions.</InfoBanner>}
     {(notice||alert)&&<InfoBanner tone={alert?'warning':isPresentationMode&&!shouldSendReportEmail||record.emailStatus==='sent'?'success':'warning'}>{alert||notice}</InfoBanner>}
+    {backendEnabled&&user?.role==='admin'&&!record.isDemo&&<ExecutiveSummaryRemarksEditor key={record.id} record={record}/>}
     <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <div className="panel p-6 sm:col-span-2 xl:col-span-1"><div className="text-sm font-semibold muted">Overall business maturity</div>
         <div className="mt-5 flex items-center gap-5"><div className="w-[112px] h-[112px] shrink-0 rounded-full flex items-center justify-center" style={{background:`conic-gradient(#2985db ${(data.overall||0)/5*100}%,#d8e6f3 0)`}}>

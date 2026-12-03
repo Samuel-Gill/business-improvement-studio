@@ -1,4 +1,4 @@
-import type {AssessmentRecord,Recommendation} from '../types/assessment';
+import {readCloudReportRecord} from './cloudService';
 import {makePdf} from './pdfService';
 import {supabase} from './supabaseClient';
 import {describeEdgeFunctionFailure} from './edgeFunctionErrors';
@@ -8,16 +8,7 @@ export async function publishConsultantReport(assessmentId:string):Promise<void>
   if(!supabase)throw new Error('Cloud report publishing requires Supabase.');
   // Fetch exactly one fresh database snapshot; don't reuse potentially stale
   // UI state or paginate the whole TSG assessment directory for each release.
-  const {data:row,error:readError}=await supabase.from('assessments')
-    .select('data,stage,review_status').eq('id',assessmentId).maybeSingle();
-  if(readError||!row||row.stage!=='submitted')throw new Error('Submitted assessment not found.');
-  const {data:revision,error:revisionError}=await supabase.from('assessment_blueprint_edits')
-    .select('edits,revision').eq('assessment_id',assessmentId).maybeSingle();
-  if(revisionError)throw new Error('Unable to read the latest consultant revisions.');
-  const record:AssessmentRecord={...row.data as AssessmentRecord,
-    reviewStatus:row.review_status,
-    recommendationEdits:revision?.edits as Record<string,Partial<Recommendation>>||{},
-    recommendationRevision:revision?.revision||0};
+  const record=await readCloudReportRecord(assessmentId);
   if(record.isDemo)throw new Error('Demo assessments cannot be released.');
   if(record.reviewStatus==='ready')throw new Error('Withdraw release before republishing this report.');
   const pdf=await makePdf(record,'client');
